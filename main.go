@@ -348,6 +348,7 @@ func run() error {
 	// Each session gets its own PTY-backed handler.
 	mgrOpts := []terminal.ManagerOption{
 		terminal.WithManagerLogger(slog.Default()),
+		terminal.WithErrors(errorResponder),
 	}
 	if cfg.idleReaper > 0 {
 		mgrOpts = append(mgrOpts, terminal.WithIdleReaper(cfg.idleReaper))

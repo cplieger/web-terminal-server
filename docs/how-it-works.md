@@ -62,7 +62,7 @@ The image runs `web-terminal-server health` every 30 seconds. It asks `/healthz`
 - `/api/sessions/events` streams terminal status to the page.
 - `/healthz` reports readiness, answers `GET` and `HEAD` only, and needs no login.
 
-A refusal from the server itself is a JSON body with `code`, `message`, `remediation` and `request_id`: `host_not_allowed` (403), `cross_origin_refused` (403), `rate_limited` (429, too many new terminals at once), `too_many_auth_failures` (429), `non_canonical_path` (400, a path under `/api/sessions` or `/healthz` with an empty, dot or dot-dot segment), `method_not_allowed` (405) and `internal_error` (500). `remediation` says what to change before trying again. Refusals from the terminal routes themselves, such as an unknown terminal id, are still plain text.
+A refusal from the server itself is a JSON body with `code`, `message`, `remediation` and `request_id`: `host_not_allowed` (403), `cross_origin_refused` (403), `rate_limited` (429, too many new terminals at once), `too_many_auth_failures` (429), `non_canonical_path` (400, a path under `/api/sessions` or `/healthz` with an empty, dot or dot-dot segment), `method_not_allowed` (405) and `internal_error` (500). `remediation` says what to change before trying again. The terminal routes answer the same JSON body with codes of their own, such as `session_unknown` (404) for a terminal id that was closed or never existed; [the engine's list of them](https://github.com/cplieger/web-terminal-engine/blob/main/docs/sessions.md#refusals) gives each one's status. A request to `/ws` that is not a WebSocket upgrade still gets a plain-text `426`.
 
 ## What this repository holds
 

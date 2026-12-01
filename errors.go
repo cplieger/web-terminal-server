@@ -5,6 +5,7 @@ import (
 
 	"github.com/cplieger/go/httpserver/v2"
 	"github.com/cplieger/go/httpwire"
+	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
 // codeSpecs are the codes this app answers that no library lists;
@@ -13,7 +14,8 @@ var codeSpecs = map[httpserver.ErrorCode]httpserver.CodeSpec{
 	"non_canonical_path": {Status: http.StatusBadRequest, Remediation: "Send the route path exactly as documented, without empty, dot or dot-dot segments.", NoEffect: true},
 }
 
-// catalog is every code the listener answers, with its status and
+// catalog is every code the listener answers, the engine's session routes
+// included, with its status and
 // remediation. Its codes are program data, so a refusal to add one is a bug
 // in this file and stops the process at start.
 var catalog = func() *httpwire.Catalog {
@@ -22,6 +24,9 @@ var catalog = func() *httpwire.Catalog {
 		if err := c.Add(code, spec); err != nil {
 			panic(err)
 		}
+	}
+	if err := c.AddOwned(terminal.CodeSpecs()); err != nil {
+		panic(err)
 	}
 	for code, words := range map[httpserver.ErrorCode]string{
 		"host_not_allowed": "Add the host name you browse to to ALLOWED_HOSTS, or browse to one it lists.",
