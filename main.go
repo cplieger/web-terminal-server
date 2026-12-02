@@ -236,7 +236,7 @@ func loadConfig() (config, error) {
 }
 
 // checkWorkDir refuses a WORK_DIR that is not a directory this process can
-// list and enter. Its error names the key and the shape but never the path,
+// enter. Its error names the key and the shape but never the path,
 // which a miswired variable could fill with a credential (CWE-532).
 func checkWorkDir(dir string) error {
 	fi, err := os.Stat(dir)
@@ -252,13 +252,8 @@ func checkWorkDir(dir string) error {
 	case !fi.IsDir():
 		return errors.New("WORK_DIR is not a directory")
 	}
-	// Stat needs neither permission on the directory itself, so a mode-000
-	// WORK_DIR passes it: opening needs read, and resolving dir/. needs search.
-	f, err := os.Open(dir)
-	if err != nil {
-		return workDirUnreadable(err)
-	}
-	_ = f.Close()
+	// Stat needs no permission on the directory itself, so a mode-000 WORK_DIR
+	// passes it; resolving dir/. needs search, which a terminal starting there needs.
 	//nolint:gocritic // preferFilepathJoin: Join cleans the "." away, and resolving it is the search check.
 	if _, err := os.Stat(dir + string(os.PathSeparator) + "."); err != nil {
 		return workDirUnreadable(err)

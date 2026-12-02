@@ -28,7 +28,7 @@ A password made only of spaces gives almost no protection, and the server warns 
 ## What each terminal runs
 
 - `SESSION_CMD` is the command each terminal runs. It defaults to `/bin/bash`. The value is split on spaces and nothing else, so put a command with quotes or pipes in a script and point `SESSION_CMD` at the script. An empty value stops startup.
-- `WORK_DIR` is the folder each new terminal starts in. It must be an existing directory the server can list and enter. A missing folder, one it cannot list or enter, and a file each stop startup with their own message. Unset, terminals start in the server's own working directory.
+- `WORK_DIR` is the folder each new terminal starts in. It must be an existing directory the server can enter. A missing folder, one it cannot enter, and a file each stop startup with their own message. Unset, terminals start in the server's own working directory.
 - `IDLE_TIMEOUT` closes a terminal that no browser has had open for that long. Write it as a duration such as `30m` or `2h`. Unset or `0` keeps terminals until they exit or the container stops. A negative or unreadable value stops startup.
 
 ## Scrollback

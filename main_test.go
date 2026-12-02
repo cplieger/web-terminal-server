@@ -2333,6 +2333,14 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 	}
 }
 
+// A terminal only needs to enter WORK_DIR, so a search-only directory must start.
+func TestLoadConfigAcceptsASearchOnlyWorkDir(t *testing.T) {
+	setServerEnv(t, map[string]string{"WORK_DIR": lockedDir(t, 0o100)})
+	if _, err := loadConfig(); err != nil {
+		t.Fatalf("loadConfig() with a mode-0100 WORK_DIR = %v, want nil", err)
+	}
+}
+
 // unreadableChildPath returns a path whose PARENT denies traversal, so os.Stat fails with
 // a permission error rather than fs.ErrNotExist.
 func unreadableChildPath(t *testing.T) string {
