@@ -3,11 +3,15 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/masked"
@@ -49,8 +53,8 @@ func TestHealthCommand_readsTheServedVerdict(t *testing.T) {
 			if got := healthCommand(&out, addr); got != tc.want {
 				t.Fatalf("healthCommand(%q) = %d, want %d (output %q)", addr, got, tc.want, out.String())
 			}
-			if tc.want != 0 && !strings.Contains(out.String(), "503") {
-				t.Errorf("output = %q, want the failure to name the 503", out.String())
+			if tc.want != 0 && (!strings.Contains(out.String(), "503") || !strings.Contains(out.String(), "LISTEN_ADDR")) {
+				t.Errorf("output = %q, want the failure to name LISTEN_ADDR and the 503", out.String())
 			}
 		})
 	}
@@ -71,6 +75,113 @@ func TestHealthCommand_badListenAddr(t *testing.T) {
 		}
 		if strings.Contains(out.String(), addr) {
 			t.Errorf("output = %q, want the rejected value left out", out.String())
+		}
+	}
+}
+
+// roundTripFunc is an http.RoundTripper made of one function.
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+const (
+	healthHost = "hunter2-cred-7f3a91.invalid"
+	healthPort = "47123"
+)
+
+// TestHealthCommand_failedRequestOmitsTheAddress pins that a well-formed
+// LISTEN_ADDR whose request fails is reported by key and a reason that carries
+// no part of the address: the request error quotes the URL, the host and the
+// port, and a peer's status phrase is its own text.
+func TestHealthCommand_failedRequestOmitsTheAddress(t *testing.T) {
+	addr := net.JoinHostPort(healthHost, healthPort)
+	dial := func(err error) error { return &net.OpError{Op: "dial", Net: "tcp", Err: err} }
+	dnsErr := func(e net.DNSError) error { e.Name = healthHost; return dial(&e) }
+	for name, tc := range map[string]struct {
+		resp *http.Response
+		err  error
+		want string
+	}{
+		"host does not resolve": {err: dnsErr(net.DNSError{Err: "no such host", IsNotFound: true}), want: "the host does not resolve"},
+		"lookup timed out": {
+			err:  dnsErr(net.DNSError{Err: "i/o timeout", IsTimeout: true, UnwrapErr: context.DeadlineExceeded}),
+			want: "the host lookup timed out",
+		},
+		"lookup failed temporarily": {err: dnsErr(net.DNSError{Err: "server misbehaving", IsTemporary: true}), want: "the host lookup failed temporarily"},
+		"nothing listening": {
+			err: &net.OpError{
+				Op: "dial", Net: "tcp", Addr: &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 47123},
+				Err: &os.SyscallError{Syscall: "connect", Err: syscall.ECONNREFUSED},
+			},
+			want: syscall.ECONNREFUSED.Error(),
+		},
+		"unknown failure": {err: errors.New(addr), want: "the request failed"},
+		"peer's status phrase": {
+			resp: &http.Response{StatusCode: http.StatusServiceUnavailable, Status: "503 " + healthHost, Body: http.NoBody},
+			want: "answered 503 Service Unavailable",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			prev := healthClient
+			healthClient = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return tc.resp, tc.err
+			})}
+			t.Cleanup(func() { healthClient = prev })
+
+			var out bytes.Buffer
+			if got := healthCommand(&out, addr); got != 1 {
+				t.Fatalf("healthCommand(%q) = %d, want 1", addr, got)
+			}
+			if want := "unhealthy: " + healthzPath + " on LISTEN_ADDR: " + tc.want + "\n"; out.String() != want {
+				t.Errorf("output = %q, want %q", out.String(), want)
+			}
+		})
+	}
+}
+
+// TestHealthGetFailure_noAnswerNeedsTheProbeDeadline pins that only the
+// probe's own expired deadline reads as no answer: a resolver's shorter timeout
+// wraps the same sentinel while the probe still has time.
+func TestHealthGetFailure_noAnswerNeedsTheProbeDeadline(t *testing.T) {
+	err := &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{
+		Err: "i/o timeout", Name: healthHost, IsTimeout: true, UnwrapErr: context.DeadlineExceeded,
+	}}
+	expired, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		want string
+	}{
+		"probe deadline live":    {ctx: t.Context(), want: "the host lookup timed out"},
+		"probe deadline expired": {ctx: expired, want: "no answer within " + healthProbeTimeout.String()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := healthGetFailure(tc.ctx, err); got != tc.want {
+				t.Errorf("healthGetFailure() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestHealthCommand_childStderrOmitsTheAddress runs the image's health command
+// through main and pins its whole stderr, so a second channel such as a log
+// line cannot print the address beside the diagnostic.
+func TestHealthCommand_childStderrOmitsTheAddress(t *testing.T) {
+	setServerEnv(t, map[string]string{"LISTEN_ADDR": net.JoinHostPort(healthHost, healthPort)})
+
+	stderr, _, code := runMainChild(t, childRun{args: []string{"health"}, plain: true})
+
+	if code != 1 {
+		t.Errorf("exit status = %d, want 1 (stderr %q)", code, stderr)
+	}
+	prefix := "unhealthy: " + healthzPath + " on LISTEN_ADDR: "
+	reason, ok := strings.CutPrefix(stderr, prefix)
+	if !ok || strings.Count(stderr, "\n") != 1 || strings.TrimSpace(reason) == "" {
+		t.Errorf("stderr = %q, want one %q line with a reason", stderr, prefix)
+	}
+	for _, part := range []string{healthHost, healthPort} {
+		if strings.Contains(stderr, part) {
+			t.Errorf("stderr = %q carries %q", stderr, part)
 		}
 	}
 }

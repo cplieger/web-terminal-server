@@ -24,19 +24,19 @@ On the first reconnect, the stored lines are checked against the running server.
 
 ## Startup failures
 
-A startup failure produces exactly one `ERROR` line, `web-terminal-server exited with error`. Its `error` field carries the remedy, and its `stage` field names the step that failed:
+A startup failure ends with exactly one final `ERROR` line, `web-terminal-server exited with error`. A listener that fails while serving can log a retried `ERROR` line before it. A `LOG_LEVEL` above `error`, such as `error+1`, hides every other log line and still shows this one. Its `error` field carries the remedy, and its `stage` field names the step that failed:
 
 | `stage` | What failed |
 | --- | --- |
 | `config` | The environment is invalid, such as a bad `WORK_DIR`, an empty `SESSION_CMD`, or an unreadable `PERSIST_SCROLLBACK`, `SCROLLBACK` or `IDLE_TIMEOUT`. |
 | `static` | The bundled web page or its Content-Security-Policy is unusable. This is a build defect, not a setting, and no environment change fixes it. |
 | `listen` | The address in `LISTEN_ADDR` could not be bound. |
-| `serve` | The HTTP server stopped with an error while running. |
+| `serve` | The HTTP server stopped with an error while running, such as the listener failing to accept connections. |
 | `unknown` | A failure no step claimed. |
 
 Key log searches on `stage` rather than on the message text. The values are a stable contract with a test behind them, and the wording is not.
 
-A rejected environment value never appears in that line. Only the variable's name and the accepted shape do, because a compose mistake is what puts a password on the wrong variable.
+No setting's value appears in that final line, in a startup warning or in a listener error the server logs while it runs, whether startup accepted the value or refused it. Each names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable. The promise covers those messages only. The `web-terminal-server listening` line at `info` records the settings it started with (the address, the command, `WORK_DIR`, the scrollback depth and the idle timeout), and Go's own resolver debugging (`GODEBUG=netdns=go+2`) prints the host names it looks up.
 
 ## Logs
 

@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -146,10 +147,8 @@ func TestLoadConfigErrors(t *testing.T) {
 // half of the strict env validators: these errors render into main's ONE
 // startup ERROR line, and a compose interpolation mistake can put a
 // credential on any variable, so a rejection names the KEY and accepted
-// shape only (CWE-532) — the same rule LOG_LEVEL and envx's BoolStrict
-// follow. The out-of-range cases are the exception (those values PARSED,
-// so naming the number/duration is actionable); the duration case also
-// pins %q on time.Duration rendering a rune literal (int64 underneath).
+// shape only (CWE-532), a parsed out-of-range value included: the same rule
+// LOG_LEVEL and envx's BoolStrict follow.
 func TestLoadConfigRejectionNamesTheKeyAndNeverTheValue(t *testing.T) {
 	// A value shaped like a credential, so a regression prints something obviously wrong.
 	const secretish = "not-a-real-credential-AAAAAAAAAAAA"
@@ -161,10 +160,10 @@ func TestLoadConfigRejectionNamesTheKeyAndNeverTheValue(t *testing.T) {
 	}{
 		{"unparseable int names the key only", map[string]string{"SCROLLBACK": "  lots\t"}, "SCROLLBACK must be an integer >= 0", "lots"},
 		{"unparseable int never leaks a secret-shaped value", map[string]string{"SCROLLBACK": secretish}, "SCROLLBACK must be an integer >= 0", secretish},
-		{"below-min int names the parsed number", map[string]string{"SCROLLBACK": "-5"}, "got -5", `"-5"`},
+		{"below-min int names the key only", map[string]string{"SCROLLBACK": "-5"}, "SCROLLBACK must be an integer >= 0", "-5"},
 		{"unparseable duration names the key only", map[string]string{"IDLE_TIMEOUT": " 5x "}, "IDLE_TIMEOUT must be a non-negative Go duration", "5x"},
 		{"unparseable duration never leaks a secret-shaped value", map[string]string{"IDLE_TIMEOUT": secretish}, "IDLE_TIMEOUT must be a non-negative Go duration", secretish},
-		{"negative duration names the parsed duration", map[string]string{"IDLE_TIMEOUT": "-5s"}, `"-5s"`, ""},
+		{"negative duration names the key only", map[string]string{"IDLE_TIMEOUT": "-5s"}, "IDLE_TIMEOUT must be a non-negative Go duration", "-5"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -236,6 +235,8 @@ func TestLoadConfigScrollbackZeroAllowed(t *testing.T) {
 // retains its whole legacy buffer, so asking for less server history costs MORE
 // phone memory. Clamping up and warning beats obeying that quietly.
 func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
+	var buf bytes.Buffer
+	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	shallow := terminal.MinPagingCapacity - 1
 	setServerEnv(t, map[string]string{"SCROLLBACK": strconv.Itoa(shallow)})
 	cfg, err := loadConfig()
@@ -245,6 +246,9 @@ func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
 	if cfg.scrollback == nil || *cfg.scrollback != terminal.MinPagingCapacity {
 		t.Errorf("scrollback = %v, want %d (clamped up to the paging floor)",
 			cfg.scrollback, terminal.MinPagingCapacity)
+	}
+	if log := buf.String(); !strings.Contains(log, "SCROLLBACK") || strings.Contains(log, strconv.Itoa(shallow)) {
+		t.Errorf("clamp warning = %q, want it to name SCROLLBACK without the operator's value", log)
 	}
 }
 
@@ -299,7 +303,7 @@ func TestWarnIfExposed(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn, ReplaceAttr: dropTime})))
 
 			warnIfExposed(tc.addr, masked.NewSecret(tc.pass))
 
@@ -308,8 +312,34 @@ func TestWarnIfExposed(t *testing.T) {
 				t.Errorf("warnIfExposed(addr=%q, passwordSet=%t) warned=%v, want %v (log=%q)",
 					tc.addr, tc.pass != "", gotWarn, tc.wantWarn, buf.String())
 			}
+			for _, part := range addrParts(tc.addr) {
+				if strings.Contains(buf.String(), part) {
+					t.Errorf("warning = %q carries %q from the LISTEN_ADDR value", buf.String(), part)
+				}
+			}
+			if tc.wantWarn && !strings.Contains(buf.String(), "LISTEN_ADDR") {
+				t.Errorf("warning = %q, want it to name LISTEN_ADDR", buf.String())
+			}
 		})
 	}
+}
+
+// addrParts returns the host and the port of addr, or addr whole when it has
+// no port, so an absence check catches a message that logs either.
+func addrParts(addr string) []string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return []string{addr}
+	}
+	return slices.DeleteFunc([]string{host, port}, func(s string) bool { return s == "" })
+}
+
+// dropTime removes a record's timestamp, whose digits could match a port.
+func dropTime(groups []string, a slog.Attr) slog.Attr {
+	if len(groups) == 0 && a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
 }
 
 // basicAuthRequest drives a request through basicAuth with the given
@@ -2257,6 +2287,32 @@ func TestStageValuesAreStable(t *testing.T) {
 //
 // Not parallel: t.Setenv forbids it, and run installs the process-global slog
 // handler, which the swap restores so the rest of the package keeps its own.
+func TestTeardownAfterServeErrorRunsOnlyBeforeASignal(t *testing.T) {
+	signalled, cancel := context.WithCancel(t.Context())
+	cancel()
+	for _, tc := range []struct {
+		name string
+		ctx  context.Context
+		want int
+	}{
+		{"serve error before any signal", t.Context(), 1},
+		{"after a signal Run already tore down", signalled, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runs := 0
+			teardownAfterServeError(tc.ctx, func(tctx context.Context) {
+				runs++
+				if _, ok := tctx.Deadline(); !ok {
+					t.Error("teardown context has no grace deadline")
+				}
+			})
+			if runs != tc.want {
+				t.Fatalf("teardown ran %d times, want %d", runs, tc.want)
+			}
+		})
+	}
+}
+
 func TestRunReturnsAnAttributedConfigFailureInsteadOfExiting(t *testing.T) {
 	capture.SwapDefault(t, slog.Default())
 
@@ -2279,13 +2335,12 @@ func TestRunReturnsAnAttributedConfigFailureInsteadOfExiting(t *testing.T) {
 	}
 }
 
-// TestLoadConfigWorkDirNamesTheShapeItRejected pins that the three work-dir failures keep
-// three distinct remedies. One message for all three used to tell an operator whose mount
-// is present but unreadable to add a mount that is already there.
+// TestLoadConfigWorkDirNamesTheShapeItRejected pins that the work-dir failures keep
+// distinct remedies: one message for all of them would tell an operator whose mount is
+// present but unreadable to add a mount that is already there.
 //
-// The unreadable case needs a directory the process cannot stat through, so it is skipped
-// as root: root traverses a 0000 parent, which makes the case describe the container
-// rather than the rule.
+// The unreadable cases are skipped as root, which reads and traverses a 0000 directory, so
+// they would describe the container rather than the rule.
 func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "no-such-dir")
 
@@ -2302,10 +2357,13 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 		"absent":       {path: absent, want: "does not exist"},
 		"regular file": {path: regular, want: "not a directory"},
 		"unreadable":   {path: unreadableChildPath(t), want: "not readable", skip: os.Geteuid() == 0},
+		// Stat succeeds through a searchable parent, so only an access check sees it.
+		"mode 000 under a searchable parent": {path: lockedDir(t, 0o000), want: "not readable", skip: os.Geteuid() == 0},
+		"listable but not enterable":         {path: lockedDir(t, 0o400), want: "not readable", skip: os.Geteuid() == 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if tc.skip {
-				t.Skip("running as root: a 0000 parent is traversable, so this case cannot fail closed")
+				t.Skip("running as root: a 0000 directory is readable and traversable, so this case cannot fail closed")
 			}
 			setServerEnv(t, map[string]string{"WORK_DIR": tc.path})
 			_, err := loadConfig()
@@ -2315,7 +2373,18 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 			if !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("loadConfig() with WORK_DIR=%q error = %q, want it to mention %q", tc.path, err, tc.want)
 			}
+			if strings.Contains(err.Error(), tc.path) {
+				t.Errorf("loadConfig() error = %q carries the WORK_DIR value", err)
+			}
 		})
+	}
+}
+
+// A terminal only needs to enter WORK_DIR, so a search-only directory must start.
+func TestLoadConfigAcceptsASearchOnlyWorkDir(t *testing.T) {
+	setServerEnv(t, map[string]string{"WORK_DIR": lockedDir(t, 0o100)})
+	if _, err := loadConfig(); err != nil {
+		t.Fatalf("loadConfig() with a mode-0100 WORK_DIR = %v, want nil", err)
 	}
 }
 
@@ -2336,6 +2405,20 @@ func unreadableChildPath(t *testing.T) string {
 	}
 	t.Cleanup(func() { _ = os.Chmod(parent, 0o700) })
 	return child
+}
+
+// lockedDir returns a directory with mode perm inside a searchable parent.
+func lockedDir(t *testing.T, perm os.FileMode) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "workdir")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatalf("Mkdir: %v", err)
+	}
+	if err := os.Chmod(dir, perm); err != nil {
+		t.Fatalf("Chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	return dir
 }
 
 // TestStaticCacheControl covers the policy FUNCTION's two branches. The wiring into
