@@ -238,7 +238,6 @@ func loadConfig() (config, error) {
 // names the key and the shape but never the path, which a miswired variable
 // could fill with a credential (CWE-532).
 func checkWorkDir(dir string) error {
-	// Operator-supplied configuration, not untrusted request input.
 	fi, err := os.Stat(dir)
 	switch {
 	// Three shapes, three remedies: one message for all three would tell an
@@ -246,11 +245,8 @@ func checkWorkDir(dir string) error {
 	case errors.Is(err, fs.ErrNotExist):
 		return errors.New("WORK_DIR does not exist")
 	case err != nil:
-		// os.Stat's *PathError quotes the path; its errno does not.
-		if pe, ok := errors.AsType[*fs.PathError](err); ok {
-			return fmt.Errorf("WORK_DIR is not readable: %w", pe.Err)
-		}
-		return errors.New("WORK_DIR is not readable")
+		// os.Stat's *PathError quotes the path; the errno it wraps does not.
+		return fmt.Errorf("WORK_DIR is not readable: %w", errors.Unwrap(err))
 	// The engine sets cmd.Dir here, so a regular file passes startup and fails
 	// only when the PTY child can't spawn on first connect.
 	case !fi.IsDir():

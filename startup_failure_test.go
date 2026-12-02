@@ -93,9 +93,14 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 		env   map[string]string
 		stage string
 		value string
+		// reason, when set, must reach stderr through the real error chain.
+		reason string
 	}{
-		"WORK_DIR missing":       {env: map[string]string{"WORK_DIR": "/" + credential}, stage: "stage=config", value: credential},
-		"LISTEN_ADDR portless":   {env: map[string]string{"LISTEN_ADDR": credential}, stage: "stage=listen", value: credential},
+		"WORK_DIR missing": {env: map[string]string{"WORK_DIR": "/" + credential}, stage: "stage=config", value: credential},
+		"LISTEN_ADDR portless": {
+			env: map[string]string{"LISTEN_ADDR": credential}, stage: "stage=listen", value: credential,
+			reason: "missing port in address",
+		},
 		"SCROLLBACK unparseable": {env: map[string]string{"SCROLLBACK": credential}, stage: "stage=config", value: credential},
 		"SCROLLBACK negative":    {env: map[string]string{"SCROLLBACK": numeric}, stage: "stage=config", value: numeric[1:]},
 		"IDLE_TIMEOUT unparseable": {
@@ -116,6 +121,9 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 			}
 			if strings.Contains(stderr, tc.value) {
 				t.Errorf("stderr carries the setting's value %q: %q", tc.value, stderr)
+			}
+			if tc.reason != "" && !strings.Contains(stderr, tc.reason) {
+				t.Errorf("stderr = %q, want the reason %q", stderr, tc.reason)
 			}
 		})
 	}
