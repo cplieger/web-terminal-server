@@ -3,13 +3,13 @@ module github.com/cplieger/web-terminal-server
 go 1.27.4
 
 require (
-	github.com/cplieger/go/envx/v2 v2.0.0-dev.2
+	github.com/cplieger/go/envx/v2 v2.0.0-dev.3
 	github.com/cplieger/go/health/v2 v2.0.0
-	github.com/cplieger/go/httpserver/v2 v2.0.0-dev.14
+	github.com/cplieger/go/httpserver/v2 v2.0.0-dev.15
 	github.com/cplieger/go/httpwire v1.0.0-dev.11
 	github.com/cplieger/go/masked v1.0.0
 	github.com/cplieger/go/slogx v1.1.0
-	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.11
+	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.12
 )
 
 require (
