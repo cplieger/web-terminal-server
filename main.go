@@ -257,11 +257,22 @@ func main() {
 		os.Exit(healthCommand(os.Stderr, listenAddr()))
 	}
 	if err := run(); err != nil {
-		// stage is what a log query keys on: a stable value beats prose,
-		// which any message edit would rewrite.
-		slog.Error("web-terminal-server exited with error", "stage", stageOf(err), "error", err)
+		reportStartupFailure(err)
 		os.Exit(1)
 	}
+}
+
+// logFormat is the encoding of both the app's handler and the failure record.
+const logFormat = slogx.Text
+
+// reportStartupFailure writes the one record of a failed start through a
+// private handler fixed at ERROR: LOG_LEVEL accepts levels above error, which
+// would filter the record out, and lowering the shared level instead would let
+// an in-flight request's own ERROR past the operator's filter. stage is what a
+// log query keys on, so it stays a stable value.
+func reportStartupFailure(err error) {
+	h, _ := slogx.NewHandler(slogx.Options{Format: logFormat, Level: slog.LevelError})
+	slog.New(h).Error("web-terminal-server exited with error", "stage", stageOf(err), "error", err)
 }
 
 // shutdownGrace bounds the whole graceful stop. The engine's own teardown
@@ -313,7 +324,7 @@ func stageOf(err error) string {
 // diagnosable-not-fatal: warn and run at info.
 func setupLogging() {
 	logLevel, logLevelOK := slogx.ParseLevel(envx.String("LOG_LEVEL"), slog.LevelInfo)
-	slogx.Setup(slogx.Options{Level: logLevel})
+	slogx.Setup(slogx.Options{Format: logFormat, Level: logLevel})
 	if !logLevelOK {
 		// Field-name-only: a compose expansion mistake could put a secret in
 		// the value.
