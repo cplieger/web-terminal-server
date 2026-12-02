@@ -341,10 +341,7 @@ func TestApplyBoolEnvAcceptsTheUsualSpellings(t *testing.T) {
 func TestPersistScrollbackDefaultsOn(t *testing.T) {
 	// An opt-OUT rather than opt-in: an off-by-default entry in an env
 	// table is off for everyone in practice.
-	t.Setenv("SESSION_CMD", "/bin/true")
-	// Cleared explicitly, since an ambient value would make the default
-	// this asserts unobservable.
-	t.Setenv("PERSIST_SCROLLBACK", "")
+	setServerEnv(t, map[string]string{"SESSION_CMD": "/bin/true"})
 	cfg, err := loadConfig()
 	if err != nil {
 		t.Fatalf("loadConfig(): %v", err)
@@ -355,8 +352,7 @@ func TestPersistScrollbackDefaultsOn(t *testing.T) {
 }
 
 func TestPersistScrollbackHonoursTheOptOut(t *testing.T) {
-	t.Setenv("SESSION_CMD", "/bin/true")
-	t.Setenv("PERSIST_SCROLLBACK", "false")
+	setServerEnv(t, map[string]string{"SESSION_CMD": "/bin/true", "PERSIST_SCROLLBACK": "false"})
 	cfg, err := loadConfig()
 	if err != nil {
 		t.Fatalf("loadConfig(): %v", err)
@@ -369,9 +365,8 @@ func TestPersistScrollbackHonoursTheOptOut(t *testing.T) {
 func TestPersistScrollbackRejectsAMalformedOptOut(t *testing.T) {
 	// A typo must abort startup rather than silently leaving the default
 	// on: an operator writing "flase" was trying to turn this OFF.
-	t.Setenv("SESSION_CMD", "/bin/true")
-	t.Setenv("PERSIST_SCROLLBACK", "flase")
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("loadConfig() accepted PERSIST_SCROLLBACK=flase")
+	setServerEnv(t, map[string]string{"SESSION_CMD": "/bin/true", "PERSIST_SCROLLBACK": "flase"})
+	if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "PERSIST_SCROLLBACK") {
+		t.Fatalf("loadConfig() with PERSIST_SCROLLBACK=flase = %v, want an error naming PERSIST_SCROLLBACK", err)
 	}
 }

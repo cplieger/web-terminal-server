@@ -58,7 +58,8 @@ func shutdownManager(t *testing.T, mgr *terminal.SessionManager) {
 // regardless of the host shell or test ordering. The names are bare rather than
 // app-prefixed, which makes an ambient value likelier, so the clear list must
 // cover every key loadConfig and setupLogging touch. t.Setenv restores the prior
-// values at test end.
+// values at test end. Each key is unset, not set empty: an empty
+// AUTH_PASSWORD_FILE is a refused secret path, not an absent one.
 func setServerEnv(t *testing.T, over map[string]string) {
 	t.Helper()
 	for _, k := range []string{
@@ -66,7 +67,10 @@ func setServerEnv(t *testing.T, over map[string]string) {
 		"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_PASSWORD_FILE", "IDLE_TIMEOUT", "TRUSTED_PROXIES",
 		"ALLOWED_HOSTS", "PERSIST_SCROLLBACK", "LOG_LEVEL",
 	} {
-		t.Setenv(k, "")
+		t.Setenv(k, "") // registers the restore of the prior value
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatalf("unset %s: %v", k, err)
+		}
 	}
 	for k, v := range over {
 		t.Setenv(k, v)
@@ -2900,5 +2904,38 @@ func TestLoadConfigReadsAuthPasswordAsASecret(t *testing.T) {
 	}
 	if s := fmt.Sprint(cfg.password); strings.Contains(s, "from-file") {
 		t.Errorf("fmt prints the password: %q", s)
+	}
+}
+
+// TestLoadConfigRefusesABlankAuthPasswordFile pins that an AUTH_PASSWORD_FILE
+// set to the empty string stops the start, with or without AUTH_PASSWORD: a
+// compose interpolation that blanked the path must neither fall back to the
+// variable nor start without a login, and the error never carries the password.
+func TestLoadConfigRefusesABlankAuthPasswordFile(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		password string
+	}{
+		{name: "no AUTH_PASSWORD"},
+		{name: "AUTH_PASSWORD set", password: "test-password-7f3a"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			over := map[string]string{"AUTH_PASSWORD_FILE": ""}
+			if tc.password != "" {
+				over["AUTH_PASSWORD"] = tc.password
+			}
+			setServerEnv(t, over)
+			_, err := loadConfig()
+			if err == nil {
+				t.Fatal("loadConfig() accepted a blank AUTH_PASSWORD_FILE")
+			}
+			msg := err.Error()
+			if !strings.Contains(msg, "AUTH_PASSWORD_FILE") || !strings.Contains(msg, "blank") {
+				t.Errorf("error = %q, want it to name AUTH_PASSWORD_FILE and the blank path", msg)
+			}
+			if tc.password != "" && strings.Contains(msg, tc.password) {
+				t.Errorf("error = %q carries the password", msg)
+			}
+		})
 	}
 }
