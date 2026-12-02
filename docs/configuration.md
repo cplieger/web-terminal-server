@@ -42,9 +42,9 @@ A password made only of spaces gives almost no protection, and the server warns 
 
 - `LISTEN_ADDR` is the listen address as `host:port`. The image listens on `:7681`, every interface inside the container. A binary built from source defaults to `127.0.0.1:7681`. The healthcheck asks `/healthz` at the host and port this value names, or on `127.0.0.1` when the host part is empty, `0.0.0.0` or `::`, so changing the port or naming one IP address is safe. A host given as a name other than `localhost` must also be in `ALLOWED_HOSTS` when that is set, or the healthcheck is refused and the container reports `unhealthy`.
 - `TRUSTED_PROXIES` is a comma-separated list of reverse-proxy CIDRs or bare IPs, such as `10.0.0.0/8,192.0.2.10`. Only a request from one of them has its `X-Forwarded-For` header read for the access log's `client_ip`. A malformed entry is skipped with a warning. Unset, the log records the direct peer. [How it works](how-it-works.md#logs) has the details.
-- `LOG_LEVEL` is `debug`, `info`, `warn` or `error`, in any case. A level offset such as `warn+1` also works. An unknown value falls back to `info` with a warning. Log timestamps are UTC whatever the container's `TZ`.
+- `LOG_LEVEL` is `debug`, `info`, `warn` or `error`, in any case. A level offset such as `warn+1` also works. A level above `error` still shows the one line a failed start writes. An unknown value falls back to `info` with a warning. Log timestamps are UTC whatever the container's `TZ`.
 
-A rejected value never appears in a log line or an error. The message names the variable and the shape it accepts, because a compose mistake can put a password on the wrong variable.
+No setting's value appears in a startup error or warning. The message names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.
 
 ## A variable you see but do not set
 
