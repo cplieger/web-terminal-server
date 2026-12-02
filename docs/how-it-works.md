@@ -36,7 +36,7 @@ A startup failure ends with exactly one final `ERROR` line, `web-terminal-server
 
 Key log searches on `stage` rather than on the message text. The values are a stable contract with a test behind them, and the wording is not.
 
-No setting's value appears in that final line, in a startup warning or in a listener error the server logs while it runs, whether startup accepted the value or refused it. Each names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable. The promise covers those messages only. The `web-terminal-server listening` line at `info` records the address it bound, and Go's own resolver debugging (`GODEBUG=netdns=go+2`) prints the host names it looks up.
+No setting's value appears in that final line, in a startup warning or in a listener error the server logs while it runs, whether startup accepted the value or refused it. Each names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable. The promise covers those messages only. The `web-terminal-server listening` line at `info` records the settings it started with (the address, the command, `WORK_DIR`, the scrollback depth and the idle timeout), and Go's own resolver debugging (`GODEBUG=netdns=go+2`) prints the host names it looks up.
 
 ## Logs
 

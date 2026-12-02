@@ -457,16 +457,24 @@ func run() error {
 			cancelBase()
 			slog.Info("shutting down", "cause", context.Cause(ctx))
 		})); err != nil {
-		// httpserver.Run does not run its teardown on a fatal serve error (it
-		// returns before the graceful sequence), so this is the only
-		// teardown on this path, with its own budget.
-		tctx, cancelTeardown := context.WithTimeout(context.Background(), shutdownGrace)
-		shutdownSessions(tctx)
-		cancelTeardown()
+		teardownAfterServeError(ctx, shutdownSessions)
 		return atStage(stageServe, fmt.Errorf("http server exited: %w", err))
 	}
 	slog.Info("web-terminal-server stopped")
 	return nil
+}
+
+// teardownAfterServeError runs teardown on its own grace budget when
+// httpserver.Run failed before any signal: Run skips its teardown on a fatal
+// serve error, but after a signal it has already run it, and a second pass
+// would add a grace window to the stop.
+func teardownAfterServeError(signalCtx context.Context, teardown func(context.Context)) {
+	if signalCtx.Err() != nil {
+		return
+	}
+	tctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
+	defer cancel()
+	teardown(tctx)
 }
 
 // listen binds LISTEN_ADDR. The net errors of a bind, and of the listener's
