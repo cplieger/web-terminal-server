@@ -5,12 +5,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
 	"os/exec"
 	"strings"
 	"syscall"
 	"testing"
+	"time"
+
+	"github.com/cplieger/go/slogx/capture"
 )
 
 // mainChildEnv makes the test binary run main instead of the tests, so a
@@ -27,14 +31,20 @@ func TestMain(m *testing.M) {
 }
 
 // runMainChild runs main in a fresh process under the current environment and
-// returns its stderr and exit code.
+// returns its stderr and exit code. The bound fails a child that started
+// serving instead of hanging the run until go test's own timeout.
 func runMainChild(t *testing.T) (stderr string, code int) {
 	t.Helper()
 	t.Setenv(mainChildEnv, "1")
-	cmd := exec.CommandContext(t.Context(), os.Args[0])
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0])
 	var out bytes.Buffer
 	cmd.Stderr = &out
 	err := cmd.Run()
+	if ctx.Err() != nil {
+		t.Fatalf("child did not exit: %v (stderr %q)", ctx.Err(), out.String())
+	}
 	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		return out.String(), exitErr.ExitCode()
 	}
@@ -77,6 +87,28 @@ func TestFailedStartLogsAboveTheErrorLevel(t *testing.T) {
 		if !strings.Contains(records[0], want) {
 			t.Errorf("record = %q, want it to contain %q", records[0], want)
 		}
+	}
+}
+
+// TestStartupFailureLeavesTheSharedLoggerAlone pins that the failure record
+// never lowers or replaces the shared logger, which would let an unrelated
+// ERROR past an operator's level above error.
+func TestStartupFailureLeavesTheSharedLoggerAlone(t *testing.T) {
+	var buf bytes.Buffer
+	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelError + 1})))
+	before := slog.Default()
+
+	reportStartupFailure(atStage(stageConfig, errors.New("x")))
+
+	if slog.Default() != before {
+		t.Fatal("reportStartupFailure replaced the shared logger")
+	}
+	if slog.Default().Enabled(t.Context(), slog.LevelError) {
+		t.Error("the shared logger now enables ERROR")
+	}
+	slog.Error("unrelated")
+	if buf.Len() != 0 {
+		t.Errorf("the shared logger wrote %q, want nothing", buf.String())
 	}
 }
 
