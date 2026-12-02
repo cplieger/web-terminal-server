@@ -2,10 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -73,5 +77,81 @@ func TestFailedStartLogsAboveTheErrorLevel(t *testing.T) {
 		if !strings.Contains(records[0], want) {
 			t.Errorf("record = %q, want it to contain %q", records[0], want)
 		}
+	}
+}
+
+// TestStartupOutputNeverCarriesASettingValue pins that no startup error or
+// warning echoes a setting: a miswired compose variable can put the password
+// on any of them (CWE-532). Each case puts a credential where the operator
+// would have meant something else and fails the start.
+func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
+	const credential = "hunter2-cred-7f3a91"
+	// Credentials that parse, so they meet the range checks; the duration's
+	// String() reprints its digits.
+	const numeric, duration = "-7039187", "-2039187h"
+	for name, tc := range map[string]struct {
+		env   map[string]string
+		stage string
+		value string
+	}{
+		"WORK_DIR missing":       {env: map[string]string{"WORK_DIR": "/" + credential}, stage: "stage=config", value: credential},
+		"LISTEN_ADDR portless":   {env: map[string]string{"LISTEN_ADDR": credential}, stage: "stage=listen", value: credential},
+		"SCROLLBACK unparseable": {env: map[string]string{"SCROLLBACK": credential}, stage: "stage=config", value: credential},
+		"SCROLLBACK negative":    {env: map[string]string{"SCROLLBACK": numeric}, stage: "stage=config", value: numeric[1:]},
+		"IDLE_TIMEOUT unparseable": {
+			env: map[string]string{"IDLE_TIMEOUT": credential}, stage: "stage=config", value: credential,
+		},
+		"IDLE_TIMEOUT negative": {env: map[string]string{"IDLE_TIMEOUT": duration}, stage: "stage=config", value: duration[1:8]},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setServerEnv(t, tc.env)
+
+			stderr, code := runMainChild(t)
+
+			if code != 1 {
+				t.Errorf("exit status = %d, want 1 (stderr %q)", code, stderr)
+			}
+			if !strings.Contains(stderr, tc.stage) {
+				t.Errorf("stderr = %q, want a %s failure", stderr, tc.stage)
+			}
+			if strings.Contains(stderr, tc.value) {
+				t.Errorf("stderr carries the setting's value %q: %q", tc.value, stderr)
+			}
+		})
+	}
+}
+
+// TestListenFailureNamesTheKeyAndAFixedReason pins the translation of each
+// bind failure shape: the wrapped net errors quote the address.
+func TestListenFailureNamesTheKeyAndAFixedReason(t *testing.T) {
+	const credential = "hunter2-cred-7f3a91"
+	opErr := func(err error) error {
+		return fmt.Errorf("httpserver: LISTEN_ADDR %q: %w", credential, &net.OpError{
+			Op: "listen", Net: "tcp", Err: &os.SyscallError{Syscall: "bind", Err: err},
+		})
+	}
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		err  error
+		want string
+	}{
+		"port in use":   {ctx: t.Context(), err: opErr(syscall.EADDRINUSE), want: "port already in use"},
+		"other errno":   {ctx: t.Context(), err: opErr(syscall.EACCES), want: syscall.EACCES.Error()},
+		"missing port":  {ctx: t.Context(), err: &net.AddrError{Err: "missing port in address", Addr: credential}, want: "missing port in address"},
+		"unresolvable":  {ctx: t.Context(), err: &net.DNSError{Err: "no such host", Name: credential}, want: "does not resolve"},
+		"interrupted":   {ctx: canceled, err: context.Canceled, want: "interrupted"},
+		"unknown shape": {ctx: t.Context(), err: errors.New(credential), want: "cannot be bound"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := listenFailure(tc.ctx, tc.err).Error()
+			if !strings.HasPrefix(got, "cannot listen on LISTEN_ADDR: ") || !strings.Contains(got, tc.want) {
+				t.Errorf("listenFailure() = %q, want LISTEN_ADDR and %q", got, tc.want)
+			}
+			if strings.Contains(got, credential) {
+				t.Errorf("listenFailure() = %q carries the address", got)
+			}
+		})
 	}
 }

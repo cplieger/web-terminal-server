@@ -59,16 +59,13 @@ const reasonNotServing = "starting up or shutting down"
 // applyIntEnv parses an integer env var into *dst, leaving it unchanged when
 // unset/empty, and rejects a non-integer or a value below min.
 //
-// A rejection names the key and accepted shape only, never the value: a
-// compose interpolation mistake can put a credential on any variable, and
-// this error reaches main's one startup log line (CWE-532).
+// A rejection names the key and accepted shape only, never the value, even a
+// parsed one: a compose interpolation mistake can put a credential on any
+// variable, and this error reaches main's one startup log line (CWE-532).
 func applyIntEnv(key envx.Key, minVal int, dst *int) error {
 	n, ok, err := envx.IntStrict(key)
-	if err != nil {
+	if err != nil || (ok && n < minVal) {
 		return fmt.Errorf("%s must be an integer >= %d", key, minVal)
-	}
-	if ok && n < minVal {
-		return fmt.Errorf("%s must be an integer >= %d, got %d", key, minVal, n)
 	}
 	if ok {
 		*dst = n
@@ -77,15 +74,11 @@ func applyIntEnv(key envx.Key, minVal int, dst *int) error {
 }
 
 // applyDurationEnv parses a Go duration env var into *dst, same name-only
-// rejection as applyIntEnv. String() on the negative arm is deliberate: %q on
-// a time.Duration renders a rune literal (its underlying kind is int64).
+// rejection as applyIntEnv.
 func applyDurationEnv(key envx.Key, dst *time.Duration) error {
 	d, ok, err := envx.DurationStrict(key)
-	if err != nil {
+	if err != nil || (ok && d < 0) {
 		return fmt.Errorf("%s must be a non-negative Go duration", key)
-	}
-	if ok && d < 0 {
-		return fmt.Errorf("%s must be a non-negative Go duration, got %q", key, d.String())
 	}
 	if ok {
 		*dst = d
@@ -224,29 +217,46 @@ func loadConfig() (config, error) {
 		// The shallow-but-nonzero middle is honoured by the ring yet too
 		// shallow for demand-paged history; the engine owns this clamp so all
 		// three consumers apply it identically.
+		// The engine's reason quotes the operator's number, so the warning is
+		// this app's own fixed text; negatives were refused above.
 		capacity, reason := terminal.ClampScrollbackCapacity(scrollbackLines)
 		if reason != "" {
-			slog.Warn(reason)
+			slog.Warn(terminal.ScrollbackEnvVar+" is below the depth demand-paged history needs; using the minimum",
+				"lines", capacity)
 		}
 		c.scrollback = &capacity
 	}
 	if c.workDir != "" {
-		// Operator-supplied configuration, not untrusted request input.
-		fi, err := os.Stat(c.workDir)
-		switch {
-		// Three shapes, three remedies: one message for all three would tell
-		// an operator with an unreadable mount to add a mount already there.
-		case errors.Is(err, fs.ErrNotExist):
-			return config{}, fmt.Errorf("WORK_DIR does not exist: %q", c.workDir)
-		case err != nil:
-			return config{}, fmt.Errorf("WORK_DIR is not readable: %w", err)
-		// The engine sets cmd.Dir here, so a regular file passes startup and
-		// fails only when the PTY child can't spawn on first connect.
-		case !fi.IsDir():
-			return config{}, fmt.Errorf("WORK_DIR is not a directory: %q", c.workDir)
+		if err := checkWorkDir(c.workDir); err != nil {
+			return config{}, err
 		}
 	}
 	return c, nil
+}
+
+// checkWorkDir refuses a WORK_DIR that is not a readable directory. Its error
+// names the key and the shape but never the path, which a miswired variable
+// could fill with a credential (CWE-532).
+func checkWorkDir(dir string) error {
+	// Operator-supplied configuration, not untrusted request input.
+	fi, err := os.Stat(dir)
+	switch {
+	// Three shapes, three remedies: one message for all three would tell an
+	// operator with an unreadable mount to add a mount already there.
+	case errors.Is(err, fs.ErrNotExist):
+		return errors.New("WORK_DIR does not exist")
+	case err != nil:
+		// os.Stat's *PathError quotes the path; its errno does not.
+		if pe, ok := errors.AsType[*fs.PathError](err); ok {
+			return fmt.Errorf("WORK_DIR is not readable: %w", pe.Err)
+		}
+		return errors.New("WORK_DIR is not readable")
+	// The engine sets cmd.Dir here, so a regular file passes startup and fails
+	// only when the PTY child can't spawn on first connect.
+	case !fi.IsDir():
+		return errors.New("WORK_DIR is not a directory")
+	}
+	return nil
 }
 
 // main is the process's ONLY exit site. Everything else lives in run, which
@@ -414,7 +424,7 @@ func run() error {
 
 	ln, err := httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: cfg.addr})
 	if err != nil {
-		return atStage(stageListen, err)
+		return atStage(stageListen, listenFailure(ctx, err))
 	}
 
 	// The effective retained-history depth, resolved for the log: when this
@@ -452,6 +462,32 @@ func run() error {
 	}
 	slog.Info("web-terminal-server stopped")
 	return nil
+}
+
+// listenFailure restates a bind error as LISTEN_ADDR plus a fixed reason:
+// httpserver.Listen and the net errors it wraps quote the address, which a
+// miswired variable could fill with a credential (CWE-532).
+func listenFailure(ctx context.Context, err error) error {
+	return fmt.Errorf("cannot listen on LISTEN_ADDR: %s", listenFailureReason(ctx, err))
+}
+
+func listenFailureReason(ctx context.Context, err error) string {
+	if ctx.Err() != nil {
+		return "interrupted before the listener was bound"
+	}
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return "port already in use"
+	}
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
+		return "the host or port does not resolve"
+	}
+	if addrErr, ok := errors.AsType[*net.AddrError](err); ok {
+		return addrErr.Err // a fixed phrase such as "missing port in address"; Addr holds the value
+	}
+	if errno, ok := errors.AsType[syscall.Errno](err); ok {
+		return errno.Error()
+	}
+	return "the address cannot be bound"
 }
 
 // sessionCreateGate throttles session creation in aggregate, because each
@@ -709,6 +745,8 @@ func warnIfPID1() {
 //
 // A portless LISTEN_ADDR is classified as a bare host rather than left
 // unrecognized, so a portless loopback stays silent. Fail-public otherwise.
+// The warning omits the address, which a miswired variable could fill with a
+// credential.
 func warnIfExposed(addr string, password masked.Secret) {
 	class := httpserver.ClassifyBind(addr)
 	if class == httpserver.BindInvalid {
@@ -720,12 +758,10 @@ func warnIfExposed(addr string, password masked.Secret) {
 	switch {
 	case password.IsZero():
 		slog.Warn("listening on a non-loopback address WITHOUT authentication",
-			"addr", addr,
 			"risk", "anyone who can reach this address gets an interactive shell",
 			"fix", "set AUTH_PASSWORD, bind 127.0.0.1, or front with an authenticating reverse proxy")
 	case strings.TrimSpace(password.Reveal()) == "":
 		slog.Warn("listening on a non-loopback address with a whitespace-only AUTH_PASSWORD",
-			"addr", addr,
 			"risk", "a blank/whitespace password provides negligible protection for a remote shell",
 			"fix", "set a strong AUTH_PASSWORD or front with an authenticating reverse proxy")
 	}

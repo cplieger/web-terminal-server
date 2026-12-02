@@ -146,10 +146,8 @@ func TestLoadConfigErrors(t *testing.T) {
 // half of the strict env validators: these errors render into main's ONE
 // startup ERROR line, and a compose interpolation mistake can put a
 // credential on any variable, so a rejection names the KEY and accepted
-// shape only (CWE-532) — the same rule LOG_LEVEL and envx's BoolStrict
-// follow. The out-of-range cases are the exception (those values PARSED,
-// so naming the number/duration is actionable); the duration case also
-// pins %q on time.Duration rendering a rune literal (int64 underneath).
+// shape only (CWE-532), a parsed out-of-range value included: the same rule
+// LOG_LEVEL and envx's BoolStrict follow.
 func TestLoadConfigRejectionNamesTheKeyAndNeverTheValue(t *testing.T) {
 	// A value shaped like a credential, so a regression prints something obviously wrong.
 	const secretish = "not-a-real-credential-AAAAAAAAAAAA"
@@ -161,10 +159,10 @@ func TestLoadConfigRejectionNamesTheKeyAndNeverTheValue(t *testing.T) {
 	}{
 		{"unparseable int names the key only", map[string]string{"SCROLLBACK": "  lots\t"}, "SCROLLBACK must be an integer >= 0", "lots"},
 		{"unparseable int never leaks a secret-shaped value", map[string]string{"SCROLLBACK": secretish}, "SCROLLBACK must be an integer >= 0", secretish},
-		{"below-min int names the parsed number", map[string]string{"SCROLLBACK": "-5"}, "got -5", `"-5"`},
+		{"below-min int names the key only", map[string]string{"SCROLLBACK": "-5"}, "SCROLLBACK must be an integer >= 0", "-5"},
 		{"unparseable duration names the key only", map[string]string{"IDLE_TIMEOUT": " 5x "}, "IDLE_TIMEOUT must be a non-negative Go duration", "5x"},
 		{"unparseable duration never leaks a secret-shaped value", map[string]string{"IDLE_TIMEOUT": secretish}, "IDLE_TIMEOUT must be a non-negative Go duration", secretish},
-		{"negative duration names the parsed duration", map[string]string{"IDLE_TIMEOUT": "-5s"}, `"-5s"`, ""},
+		{"negative duration names the key only", map[string]string{"IDLE_TIMEOUT": "-5s"}, "IDLE_TIMEOUT must be a non-negative Go duration", "-5"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -236,6 +234,8 @@ func TestLoadConfigScrollbackZeroAllowed(t *testing.T) {
 // retains its whole legacy buffer, so asking for less server history costs MORE
 // phone memory. Clamping up and warning beats obeying that quietly.
 func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
+	var buf bytes.Buffer
+	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	shallow := terminal.MinPagingCapacity - 1
 	setServerEnv(t, map[string]string{"SCROLLBACK": strconv.Itoa(shallow)})
 	cfg, err := loadConfig()
@@ -245,6 +245,9 @@ func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
 	if cfg.scrollback == nil || *cfg.scrollback != terminal.MinPagingCapacity {
 		t.Errorf("scrollback = %v, want %d (clamped up to the paging floor)",
 			cfg.scrollback, terminal.MinPagingCapacity)
+	}
+	if log := buf.String(); !strings.Contains(log, "SCROLLBACK") || strings.Contains(log, strconv.Itoa(shallow)) {
+		t.Errorf("clamp warning = %q, want it to name SCROLLBACK without the operator's value", log)
 	}
 }
 
@@ -307,6 +310,9 @@ func TestWarnIfExposed(t *testing.T) {
 			if gotWarn != tc.wantWarn {
 				t.Errorf("warnIfExposed(addr=%q, passwordSet=%t) warned=%v, want %v (log=%q)",
 					tc.addr, tc.pass != "", gotWarn, tc.wantWarn, buf.String())
+			}
+			if strings.Contains(buf.String(), tc.addr) {
+				t.Errorf("warning = %q carries the LISTEN_ADDR value", buf.String())
 			}
 		})
 	}
@@ -2314,6 +2320,9 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("loadConfig() with WORK_DIR=%q error = %q, want it to mention %q", tc.path, err, tc.want)
+			}
+			if strings.Contains(err.Error(), tc.path) {
+				t.Errorf("loadConfig() error = %q carries the WORK_DIR value", err)
 			}
 		})
 	}
