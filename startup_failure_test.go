@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -24,44 +26,81 @@ import (
 // mainChildEnv and mainChildArg together make the test binary run main instead
 // of the tests, so a subprocess test exercises the real exit path and the
 // handler setupLogging installs. Both are required, so an exported marker alone
-// never turns a plain go test run into a server.
+// never turns a plain go test run into a server. Arguments after mainChildArg
+// are main's own.
 const (
 	mainChildEnv = "WTS_TEST_RUN_MAIN"
 	mainChildArg = "-wts-test-run-main"
+	// mainChildListenerEnv names a fakeListeners entry the child's listen
+	// wraps instead of binding LISTEN_ADDR.
+	mainChildListenerEnv = "WTS_TEST_LISTENER"
 )
 
 func TestMain(m *testing.M) {
-	if len(os.Args) == 2 && os.Args[1] == mainChildArg && os.Getenv(mainChildEnv) == "1" {
-		os.Args = os.Args[:1]
+	if len(os.Args) >= 2 && os.Args[1] == mainChildArg && os.Getenv(mainChildEnv) == "1" {
+		os.Args = append(os.Args[:1], os.Args[2:]...)
+		if name := os.Getenv(mainChildListenerEnv); name != "" {
+			fake, ok := fakeListeners[name]
+			if !ok {
+				panic("unknown " + mainChildListenerEnv + " " + name)
+			}
+			bind = func(context.Context, string) (net.Listener, error) { return fake(), nil }
+		}
 		main()
 		return
 	}
 	m.Run()
 }
 
+// childRun shapes one runMainChild call.
+type childRun struct {
+	args []string
+	// plain marks stderr as plain text, as the health command writes, rather
+	// than log records.
+	plain bool
+	// onRecord sees each record as the child writes it, so a test can signal
+	// the child once it reaches a state.
+	onRecord func(rec map[string]string, child *os.Process)
+}
+
 // runMainChild runs main in a fresh process under the current environment and
-// returns its stderr records and exit code. The bound fails a child that
-// started serving instead of hanging the run until go test's own timeout.
-func runMainChild(t *testing.T) (stderr string, records []map[string]string, code int) {
+// returns its stderr, its records and its exit code. The bound fails a child
+// that never exits, such as one serving or retrying forever, instead of
+// hanging the run until go test's own timeout.
+func runMainChild(t *testing.T, run childRun) (stderr string, records []map[string]string, code int) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], mainChildArg)
+	cmd := exec.CommandContext(ctx, os.Args[0], append([]string{mainChildArg}, run.args...)...)
 	cmd.Env = append(os.Environ(), mainChildEnv+"=1")
-	var out bytes.Buffer
-	cmd.Stderr = &out
-	err := cmd.Run()
+	pipe, err := cmd.StderrPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start child: %v", err)
+	}
+	var out strings.Builder
+	lines := bufio.NewScanner(pipe)
+	for lines.Scan() {
+		out.WriteString(lines.Text() + "\n")
+		if run.plain {
+			continue
+		}
+		rec := logfmtFields(t, lines.Text())
+		records = append(records, rec)
+		if run.onRecord != nil {
+			run.onRecord(rec, cmd.Process)
+		}
+	}
+	err = cmd.Wait()
 	if ctx.Err() != nil {
 		t.Fatalf("child did not exit: %v (stderr %q)", ctx.Err(), out.String())
 	}
-	code = 0
 	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		code = exitErr.ExitCode()
 	} else if err != nil {
 		t.Fatalf("run child: %v", err)
-	}
-	for line := range strings.Lines(out.String()) {
-		records = append(records, logfmtFields(t, strings.TrimSuffix(line, "\n")))
 	}
 	return out.String(), records, code
 }
@@ -108,7 +147,7 @@ func TestFailedStartLogsAboveTheErrorLevel(t *testing.T) {
 		"AUTH_PASSWORD":      password,
 	})
 
-	stderr, records, code := runMainChild(t)
+	stderr, records, code := runMainChild(t, childRun{})
 
 	if code != 1 {
 		t.Errorf("exit status = %d, want 1", code)
@@ -231,13 +270,14 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 		},
 		"AUTH_PASSWORD_FILE missing": {
 			env:   map[string]string{"AUTH_PASSWORD_FILE": "/" + credential, "AUTH_PASSWORD": credential},
-			stage: stageConfig, value: credential, reason: "AUTH_PASSWORD_FILE",
+			stage: stageConfig, value: credential,
+			reason: "AUTH_PASSWORD_FILE: secret file could not be read: open: " + syscall.ENOENT.Error(),
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			setServerEnv(t, tc.env)
 
-			stderr, records, code := runMainChild(t)
+			stderr, records, code := runMainChild(t, childRun{})
 
 			if code != 1 {
 				t.Errorf("exit status = %d, want 1 (stderr %q)", code, stderr)
@@ -245,8 +285,11 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 			if strings.Contains(stderr, tc.value) {
 				t.Errorf("stderr carries the setting's value %q: %q", tc.value, stderr)
 			}
-			var failures, warnings int
+			var errorRecords, failures, warnings int
 			for _, rec := range records {
+				if rec["level"] == "ERROR" {
+					errorRecords++
+				}
 				switch {
 				case rec["msg"] == failedStartMsg:
 					failures++
@@ -255,10 +298,13 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 					}
 				case tc.warning != "" && rec["msg"] == tc.warning:
 					warnings++
+					if rec["level"] != "WARN" {
+						t.Errorf("warning record %v, want level WARN", rec)
+					}
 				}
 			}
-			if failures != 1 {
-				t.Errorf("stderr = %q, want one %q record", stderr, failedStartMsg)
+			if failures != 1 || errorRecords != 1 {
+				t.Errorf("stderr = %q, want one %q record and no other ERROR", stderr, failedStartMsg)
 			}
 			if tc.warning != "" && warnings != 1 {
 				t.Errorf("stderr = %q, want one %q warning", stderr, tc.warning)
@@ -314,57 +360,159 @@ func TestListenFailureNamesTheKeyAndAFixedReason(t *testing.T) {
 // miswired LISTEN_ADDR would give after a successful bind.
 type credentialAddr struct{}
 
+const addrCredential = "7039187-hunter2"
+
 func (credentialAddr) Network() string { return "tcp" }
-func (credentialAddr) String() string  { return "127.0.0.1:7039187-hunter2" }
+func (credentialAddr) String() string  { return "127.0.0.1:" + addrCredential }
+
+// opError is the error Go's TCPListener gives, with the local address in it.
+func opError(op string, errno syscall.Errno) error {
+	return &net.OpError{Op: op, Net: "tcp", Addr: credentialAddr{}, Err: &os.SyscallError{Syscall: op, Err: errno}}
+}
 
 // failingListener answers Accept with a temporary EMFILE, which net/http logs
-// and retries, then a permanent EPERM, which ends Serve. Go's TCPListener puts
-// the local address in both *net.OpError values.
+// and retries, then a permanent EPERM, which ends Serve.
 type failingListener struct{ accepts atomic.Int32 }
 
 func (l *failingListener) Accept() (net.Conn, error) {
-	errno := syscall.EMFILE
 	if l.accepts.Add(1) > 1 {
-		errno = syscall.EPERM
+		return nil, opError("accept", syscall.EPERM)
 	}
-	return nil, &net.OpError{Op: "accept", Net: "tcp", Addr: credentialAddr{}, Err: &os.SyscallError{Syscall: "accept4", Err: errno}}
+	return nil, opError("accept", syscall.EMFILE)
 }
 
-func (*failingListener) Close() error {
-	return &net.OpError{Op: "close", Net: "tcp", Addr: credentialAddr{}, Err: &os.SyscallError{Syscall: "close", Err: syscall.EIO}}
-}
-
+func (*failingListener) Close() error   { return nil }
 func (*failingListener) Addr() net.Addr { return credentialAddr{} }
 
-// TestServeErrorsNeverCarryTheAddress pins that a listener failure after a
-// successful bind, the retried line net/http logs and the final stage=serve
-// record alike, names LISTEN_ADDR and the errno but never the address.
-func TestServeErrorsNeverCarryTheAddress(t *testing.T) {
-	const credential = "7039187-hunter2"
-	var logged bytes.Buffer
-	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&logged, nil)))
-	inner := &failingListener{}
-	srv := httpserver.New(http.NotFoundHandler(), httpserver.WithSlogErrorLog(slog.LevelError))
+// closeFailingListener blocks Accept until Close, which fails with EIO, so a
+// shutdown returns the Close error. Shutdown closes only a listener Serve has
+// reached, so the first Accept closes accepting and logs acceptingMsg.
+type closeFailingListener struct {
+	once, accept      sync.Once
+	closed, accepting chan struct{}
+}
 
-	err := httpserver.Run(t.Context(), srv, valueFreeListener{inner})
-	var record bytes.Buffer
-	reportStartupFailure(&record, atStage(stageServe, fmt.Errorf("http server exited: %w", err)))
+const acceptingMsg = "test listener accepting"
 
-	if inner.accepts.Load() != 2 {
-		t.Errorf("Accept calls = %d, want 2: the temporary error must still be retried", inner.accepts.Load())
+func newCloseFailingListener() *closeFailingListener {
+	return &closeFailingListener{closed: make(chan struct{}), accepting: make(chan struct{})}
+}
+
+func (l *closeFailingListener) Accept() (net.Conn, error) {
+	l.accept.Do(func() {
+		slog.Info(acceptingMsg)
+		close(l.accepting)
+	})
+	<-l.closed
+	return nil, opError("accept", syscall.EINVAL)
+}
+
+func (l *closeFailingListener) Close() error {
+	l.once.Do(func() { close(l.closed) })
+	return opError("close", syscall.EIO)
+}
+
+func (*closeFailingListener) Addr() net.Addr { return credentialAddr{} }
+
+// fakeListeners are the listeners a main child can be handed in place of a
+// bind, by name in mainChildListenerEnv.
+var fakeListeners = map[string]func() net.Listener{
+	"accept-fails": func() net.Listener { return &failingListener{} },
+	"close-fails":  func() net.Listener { return newCloseFailingListener() },
+}
+
+// listenOver makes listen wrap ln instead of binding, for the test's lifetime.
+func listenOver(t *testing.T, ln net.Listener) net.Listener {
+	t.Helper()
+	prev := bind
+	bind = func(context.Context, string) (net.Listener, error) { return ln, nil }
+	t.Cleanup(func() { bind = prev })
+	wrapped, err := listen(t.Context(), ":7681")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(logged.String(), "LISTEN_ADDR listener accept failed: "+syscall.EMFILE.Error()) {
-		t.Errorf("retry log = %q, want the EMFILE named under LISTEN_ADDR", logged.String())
-	}
-	if !strings.Contains(record.String(), "LISTEN_ADDR listener accept failed: "+syscall.EPERM.Error()) {
-		t.Errorf("record = %q, want the EPERM named under LISTEN_ADDR", record.String())
-	}
-	if !errors.Is(err, syscall.EPERM) {
-		t.Errorf("Run() = %v, want the errno reachable with errors.Is", err)
-	}
-	for _, out := range []string{logged.String(), record.String(), valueFreeListener{inner}.Close().Error()} {
-		if strings.Contains(out, credential) {
-			t.Errorf("output %q carries the address", out)
+	return wrapped
+}
+
+// TestServeErrorsKeepTheirCause pins that the listener listen returns keeps
+// net/http's retry of a temporary Accept error and every error's cause.
+func TestServeErrorsKeepTheirCause(t *testing.T) {
+	capture.SwapDefault(t, slog.New(slog.DiscardHandler))
+	t.Run("accept", func(t *testing.T) {
+		inner := &failingListener{}
+		// The bound stops a retry that never ends; Run then returns nil.
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		err := httpserver.Run(ctx, httpserver.New(http.NotFoundHandler()), listenOver(t, inner))
+		if inner.accepts.Load() != 2 {
+			t.Errorf("Accept calls = %d, want 2: the temporary error must still be retried", inner.accepts.Load())
 		}
+		if !errors.Is(err, syscall.EPERM) {
+			t.Errorf("Run() = %v, want the EPERM reachable with errors.Is", err)
+		}
+	})
+	t.Run("close on shutdown", func(t *testing.T) {
+		inner := newCloseFailingListener()
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() { <-inner.accepting; cancel() }()
+		err := httpserver.Run(ctx, httpserver.New(http.NotFoundHandler()), listenOver(t, inner))
+		if !errors.Is(err, syscall.EIO) {
+			t.Errorf("Run() = %v, want the Close EIO reachable with errors.Is", err)
+		}
+	})
+}
+
+// TestServeFailureRecordsNeverCarryTheAddress pins, through main, that a
+// listener failure after the bind names LISTEN_ADDR and the errno but never the
+// address: the line net/http logs while it retries, and the one stage=serve
+// record of an accept that fails or of a shutdown whose Close fails.
+func TestServeFailureRecordsNeverCarryTheAddress(t *testing.T) {
+	sigterm := func(rec map[string]string, child *os.Process) {
+		if rec["msg"] == acceptingMsg {
+			_ = child.Signal(syscall.SIGTERM)
+		}
+	}
+	for name, tc := range map[string]struct {
+		onRecord func(map[string]string, *os.Process)
+		retry    string
+		reason   string
+	}{
+		"accept-fails": {
+			retry:  "LISTEN_ADDR listener accept failed: " + syscall.EMFILE.Error(),
+			reason: "http server exited: LISTEN_ADDR listener accept failed: " + syscall.EPERM.Error(),
+		},
+		"close-fails": {
+			onRecord: sigterm,
+			reason:   "http server exited: LISTEN_ADDR listener close failed: " + syscall.EIO.Error(),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setServerEnv(t, map[string]string{"AUTH_PASSWORD": "pw"})
+			t.Setenv(mainChildListenerEnv, name)
+
+			stderr, records, code := runMainChild(t, childRun{onRecord: tc.onRecord})
+
+			if code != 1 {
+				t.Errorf("exit status = %d, want 1 (stderr %q)", code, stderr)
+			}
+			if strings.Contains(stderr, addrCredential) {
+				t.Errorf("stderr carries the address: %q", stderr)
+			}
+			var failures int
+			for _, rec := range records {
+				if rec["msg"] == failedStartMsg {
+					failures++
+					if rec["level"] != "ERROR" || rec["stage"] != stageServe || rec["error"] != tc.reason {
+						t.Errorf("failure record %v, want level ERROR, stage %s and the error %q", rec, stageServe, tc.reason)
+					}
+				}
+			}
+			if failures != 1 {
+				t.Errorf("stderr = %q, want one %q record", stderr, failedStartMsg)
+			}
+			if tc.retry != "" && !strings.Contains(stderr, tc.retry) {
+				t.Errorf("stderr = %q, want the retried %q", stderr, tc.retry)
+			}
+		})
 	}
 }

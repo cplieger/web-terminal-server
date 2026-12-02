@@ -246,25 +246,22 @@ func checkWorkDir(dir string) error {
 	case errors.Is(err, fs.ErrNotExist):
 		return errors.New("WORK_DIR does not exist")
 	case err != nil:
-		return workDirUnreadable(err)
+		return workDirUnreadable(errors.Unwrap(err))
 	// The engine sets cmd.Dir here, so a regular file passes startup and fails
 	// only when the PTY child can't spawn on first connect.
 	case !fi.IsDir():
 		return errors.New("WORK_DIR is not a directory")
 	}
-	// Stat needs no permission on the directory itself, so a mode-000 WORK_DIR
-	// passes it; resolving dir/. needs search, which a terminal starting there needs.
-	//nolint:gocritic // preferFilepathJoin: Join cleans the "." away, and resolving it is the search check.
-	if _, err := os.Stat(dir + string(os.PathSeparator) + "."); err != nil {
-		return workDirUnreadable(err)
+	if errno := searchErrno(dir); errno != nil {
+		return workDirUnreadable(errno)
 	}
 	return nil
 }
 
-// workDirUnreadable keeps only the errno: the *fs.PathError around it quotes
+// workDirUnreadable takes the errno alone: the *fs.PathError around it quotes
 // the path.
-func workDirUnreadable(err error) error {
-	return fmt.Errorf("WORK_DIR is not readable: %w", errors.Unwrap(err))
+func workDirUnreadable(errno error) error {
+	return fmt.Errorf("WORK_DIR is not readable: %w", errno)
 }
 
 // main is the process's ONLY exit site. Everything else lives in run, which
@@ -477,11 +474,17 @@ func run() error {
 // fill with a credential (CWE-532), so every error this listener yields names
 // the key and a fixed reason instead.
 func listen(ctx context.Context, addr string) (net.Listener, error) {
-	ln, err := httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: addr})
+	ln, err := bind(ctx, addr)
 	if err != nil {
 		return nil, listenFailure(ctx, err)
 	}
 	return valueFreeListener{ln}, nil
+}
+
+// bind is the socket bind listen wraps, a variable so a test can hand the
+// wrapper a listener whose errors quote an address.
+var bind = func(ctx context.Context, addr string) (net.Listener, error) {
+	return httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: addr})
 }
 
 func listenFailure(ctx context.Context, err error) error {

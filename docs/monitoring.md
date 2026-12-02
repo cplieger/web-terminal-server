@@ -15,7 +15,7 @@ This page says how to know that web-terminal-server is up and what its log recor
 
 The server writes logfmt lines to standard error, with UTC timestamps. `LOG_LEVEL` sets the level, `info` by default.
 
-No alert rule reads the log. Search it by the `stage` key when the server does not start. Its one `ERROR` line, `web-terminal-server exited with error`, carries `stage` and the remedy in `error`. [Startup failures](how-it-works.md#startup-failures) lists the stage values, which stay the same between releases. The `terminal attach attempt` line records each request that presents a terminal id, with a shortened id, the client address and the request id. [Logs](how-it-works.md#logs) describes the request lines.
+No alert rule reads the log. Search it by the `stage` key when the server does not start. Its one final `ERROR` line, `web-terminal-server exited with error`, carries `stage` and the remedy in `error`. [Startup failures](how-it-works.md#startup-failures) lists the stage values, which stay the same between releases. The `terminal attach attempt` line records each request that presents a terminal id, with a shortened id, the client address and the request id. [Logs](how-it-works.md#logs) describes the request lines.
 
 Every access line for `/healthz` is logged at `debug`, whatever its status, because a prober repeats the same answer every interval. The server logs `health state changed` at `INFO` with `healthy=true` once its listener is bound, and at `WARN` with `healthy=false draining=true` when a shutdown begins. A probe refused for its host name logs a `WARN` line from the host check.
 
@@ -27,7 +27,7 @@ Every access line for `/healthz` is logged at `debug`, whatever its status, beca
 
 **What healthy means.** The server is listening and is not shutting down. When a shutdown begins, `/healthz` answers `503` with the reason `starting up or shutting down` until the listener closes. Any other method answers `405`. The answer carries only that verdict, so it needs no login. A prober that still sends the login keeps working. A program that hangs in one tab affects only that tab, with you in front of it. The server answers for every tab, so it stays healthy.
 
-**Docker health.** The image checks itself every 30 seconds with `web-terminal-server health`, which asks `/healthz` on the container's loopback, or on the address `LISTEN_ADDR` names, and gives up after 4 seconds. A failed check writes one line to Docker's health log, such as `unhealthy: /healthz on LISTEN_ADDR: answered 503 Service Unavailable`, naming the variable and the reason but never the address. Docker marks the container unhealthy after 3 failures, and allows 15 seconds after a start. Docker's health status notifies nobody on its own, and Docker does not restart an unhealthy container.
+**Docker health.** The image checks itself every 30 seconds with `web-terminal-server health`, which asks `/healthz` on the container's loopback, or on the address `LISTEN_ADDR` names, and gives up after 4 seconds. A failed check writes one line to Docker's health log, such as `unhealthy: /healthz on LISTEN_ADDR: answered 503 Service Unavailable`, naming the variable and the reason but never the address, unless Go's resolver debugging (`GODEBUG=netdns=go+2`) is on. Docker marks the container unhealthy after 3 failures, and allows 15 seconds after a start. Docker's health status notifies nobody on its own, and Docker does not restart an unhealthy container.
 
 **Who is told.**
 

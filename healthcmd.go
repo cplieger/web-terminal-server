@@ -59,7 +59,7 @@ func healthGet(ctx context.Context, target string) string {
 	}
 	resp, err := healthClient.Do(req)
 	if err != nil {
-		return healthGetFailure(err)
+		return healthGetFailure(ctx, err)
 	}
 	_ = resp.Body.Close()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode > 299 {
@@ -68,8 +68,11 @@ func healthGet(ctx context.Context, target string) string {
 	return ""
 }
 
-func healthGetFailure(err error) string {
-	if errors.Is(err, context.DeadlineExceeded) {
+// healthGetFailure names why the GET failed. Only the probe's own expired
+// deadline is "no answer": a resolver's shorter timeout also wraps
+// context.DeadlineExceeded, and is a lookup failure.
+func healthGetFailure(ctx context.Context, err error) string {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return fmt.Sprintf("no answer within %v", healthProbeTimeout)
 	}
 	if dnsErr, ok := errors.AsType[*net.DNSError](err); ok {

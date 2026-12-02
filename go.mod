@@ -10,6 +10,7 @@ require (
 	github.com/cplieger/go/masked v1.0.0
 	github.com/cplieger/go/slogx v1.1.0
 	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.12
+	golang.org/x/sys v0.50.0
 )
 
 require (
@@ -22,5 +23,4 @@ require (
 	github.com/cplieger/go/urlform v1.2.0 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 )

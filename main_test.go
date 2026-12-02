@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -302,7 +303,7 @@ func TestWarnIfExposed(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn, ReplaceAttr: dropTime})))
 
 			warnIfExposed(tc.addr, masked.NewSecret(tc.pass))
 
@@ -311,14 +312,34 @@ func TestWarnIfExposed(t *testing.T) {
 				t.Errorf("warnIfExposed(addr=%q, passwordSet=%t) warned=%v, want %v (log=%q)",
 					tc.addr, tc.pass != "", gotWarn, tc.wantWarn, buf.String())
 			}
-			if strings.Contains(buf.String(), tc.addr) {
-				t.Errorf("warning = %q carries the LISTEN_ADDR value", buf.String())
+			for _, part := range addrParts(tc.addr) {
+				if strings.Contains(buf.String(), part) {
+					t.Errorf("warning = %q carries %q from the LISTEN_ADDR value", buf.String(), part)
+				}
 			}
 			if tc.wantWarn && !strings.Contains(buf.String(), "LISTEN_ADDR") {
 				t.Errorf("warning = %q, want it to name LISTEN_ADDR", buf.String())
 			}
 		})
 	}
+}
+
+// addrParts returns the host and the port of addr, or addr whole when it has
+// no port, so an absence check catches a message that logs either.
+func addrParts(addr string) []string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return []string{addr}
+	}
+	return slices.DeleteFunc([]string{host, port}, func(s string) bool { return s == "" })
+}
+
+// dropTime removes a record's timestamp, whose digits could match a port.
+func dropTime(groups []string, a slog.Attr) slog.Attr {
+	if len(groups) == 0 && a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
 }
 
 // basicAuthRequest drives a request through basicAuth with the given
@@ -2338,6 +2359,24 @@ func TestLoadConfigAcceptsASearchOnlyWorkDir(t *testing.T) {
 	setServerEnv(t, map[string]string{"WORK_DIR": lockedDir(t, 0o100)})
 	if _, err := loadConfig(); err != nil {
 		t.Fatalf("loadConfig() with a mode-0100 WORK_DIR = %v, want nil", err)
+	}
+}
+
+// A WORK_DIR one byte short of PATH_MAX passes Stat and chdir, so the search
+// check must not lengthen it.
+func TestLoadConfigAcceptsAWorkDirNearPathMax(t *testing.T) {
+	const pathMax = 4096 // Linux PATH_MAX, the terminating NUL included
+	dir := t.TempDir()
+	for len(dir) < pathMax-2 {
+		name := strings.Repeat("d", min(200, pathMax-2-len(dir)-1))
+		dir = filepath.Join(dir, name)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatalf("Mkdir at %d bytes: %v", len(dir), err)
+		}
+	}
+	setServerEnv(t, map[string]string{"WORK_DIR": dir})
+	if _, err := loadConfig(); err != nil {
+		t.Fatalf("loadConfig() with a %d-byte WORK_DIR = %v, want nil", len(dir), err)
 	}
 }
 
