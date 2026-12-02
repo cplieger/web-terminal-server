@@ -31,12 +31,12 @@ A startup failure produces exactly one `ERROR` line, `web-terminal-server exited
 | `config` | The environment is invalid, such as a bad `WORK_DIR`, an empty `SESSION_CMD`, or an unreadable `PERSIST_SCROLLBACK`, `SCROLLBACK` or `IDLE_TIMEOUT`. |
 | `static` | The bundled web page or its Content-Security-Policy is unusable. This is a build defect, not a setting, and no environment change fixes it. |
 | `listen` | The address in `LISTEN_ADDR` could not be bound. |
-| `serve` | The HTTP server stopped with an error while running. |
+| `serve` | The HTTP server stopped with an error while running, such as the listener failing to accept connections. |
 | `unknown` | A failure no step claimed. |
 
 Key log searches on `stage` rather than on the message text. The values are a stable contract with a test behind them, and the wording is not.
 
-No setting's value appears in that line or in a startup warning, whether startup accepted the value or refused it. Each message names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.
+No setting's value appears in that line, in a startup warning or in a listener error the server logs while it runs, whether startup accepted the value or refused it. Each message names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.
 
 ## Logs
 

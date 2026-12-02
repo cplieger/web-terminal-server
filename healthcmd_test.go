@@ -49,8 +49,8 @@ func TestHealthCommand_readsTheServedVerdict(t *testing.T) {
 			if got := healthCommand(&out, addr); got != tc.want {
 				t.Fatalf("healthCommand(%q) = %d, want %d (output %q)", addr, got, tc.want, out.String())
 			}
-			if tc.want != 0 && !strings.Contains(out.String(), "503") {
-				t.Errorf("output = %q, want the failure to name the 503", out.String())
+			if tc.want != 0 && (!strings.Contains(out.String(), "503") || !strings.Contains(out.String(), "LISTEN_ADDR")) {
+				t.Errorf("output = %q, want the failure to name LISTEN_ADDR and the 503", out.String())
 			}
 		})
 	}
@@ -72,6 +72,36 @@ func TestHealthCommand_badListenAddr(t *testing.T) {
 		if strings.Contains(out.String(), addr) {
 			t.Errorf("output = %q, want the rejected value left out", out.String())
 		}
+	}
+}
+
+// TestHealthCommand_failedRequestOmitsTheAddress pins that a well-formed
+// LISTEN_ADDR whose request fails is reported by key and reason: the request
+// error quotes the URL, which carries the host.
+func TestHealthCommand_failedRequestOmitsTheAddress(t *testing.T) {
+	const credential = "hunter2-cred-7f3a91"
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, closedPort, _ := net.SplitHostPort(ln.Addr().String())
+	_ = ln.Close()
+	for name, addr := range map[string]string{
+		"host does not resolve": credential + ".invalid:7681",
+		"nothing listening":     "127.0.0.1:" + closedPort,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+			if got := healthCommand(&out, addr); got != 1 {
+				t.Fatalf("healthCommand(%q) = %d, want 1", addr, got)
+			}
+			if !strings.HasPrefix(out.String(), "unhealthy: "+healthzPath+" on LISTEN_ADDR: ") {
+				t.Errorf("output = %q, want the failure named under LISTEN_ADDR", out.String())
+			}
+			if strings.Contains(out.String(), credential) || strings.Contains(out.String(), closedPort) {
+				t.Errorf("output = %q carries the address", out.String())
+			}
+		})
 	}
 }
 

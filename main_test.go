@@ -314,6 +314,9 @@ func TestWarnIfExposed(t *testing.T) {
 			if strings.Contains(buf.String(), tc.addr) {
 				t.Errorf("warning = %q carries the LISTEN_ADDR value", buf.String())
 			}
+			if tc.wantWarn && !strings.Contains(buf.String(), "LISTEN_ADDR") {
+				t.Errorf("warning = %q, want it to name LISTEN_ADDR", buf.String())
+			}
 		})
 	}
 }
@@ -2285,13 +2288,12 @@ func TestRunReturnsAnAttributedConfigFailureInsteadOfExiting(t *testing.T) {
 	}
 }
 
-// TestLoadConfigWorkDirNamesTheShapeItRejected pins that the three work-dir failures keep
-// three distinct remedies. One message for all three used to tell an operator whose mount
-// is present but unreadable to add a mount that is already there.
+// TestLoadConfigWorkDirNamesTheShapeItRejected pins that the work-dir failures keep
+// distinct remedies: one message for all of them would tell an operator whose mount is
+// present but unreadable to add a mount that is already there.
 //
-// The unreadable case needs a directory the process cannot stat through, so it is skipped
-// as root: root traverses a 0000 parent, which makes the case describe the container
-// rather than the rule.
+// The unreadable cases are skipped as root, which reads and traverses a 0000 directory, so
+// they would describe the container rather than the rule.
 func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "no-such-dir")
 
@@ -2308,10 +2310,13 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 		"absent":       {path: absent, want: "does not exist"},
 		"regular file": {path: regular, want: "not a directory"},
 		"unreadable":   {path: unreadableChildPath(t), want: "not readable", skip: os.Geteuid() == 0},
+		// Stat succeeds through a searchable parent, so only an access check sees it.
+		"mode 000 under a searchable parent": {path: lockedDir(t, 0o000), want: "not readable", skip: os.Geteuid() == 0},
+		"listable but not enterable":         {path: lockedDir(t, 0o400), want: "not readable", skip: os.Geteuid() == 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if tc.skip {
-				t.Skip("running as root: a 0000 parent is traversable, so this case cannot fail closed")
+				t.Skip("running as root: a 0000 directory is readable and traversable, so this case cannot fail closed")
 			}
 			setServerEnv(t, map[string]string{"WORK_DIR": tc.path})
 			_, err := loadConfig()
@@ -2345,6 +2350,20 @@ func unreadableChildPath(t *testing.T) string {
 	}
 	t.Cleanup(func() { _ = os.Chmod(parent, 0o700) })
 	return child
+}
+
+// lockedDir returns a directory with mode perm inside a searchable parent.
+func lockedDir(t *testing.T, perm os.FileMode) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "workdir")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatalf("Mkdir: %v", err)
+	}
+	if err := os.Chmod(dir, perm); err != nil {
+		t.Fatalf("Chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	return dir
 }
 
 // TestStaticCacheControl covers the policy FUNCTION's two branches. The wiring into

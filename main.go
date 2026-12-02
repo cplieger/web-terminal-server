@@ -15,6 +15,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -234,9 +235,9 @@ func loadConfig() (config, error) {
 	return c, nil
 }
 
-// checkWorkDir refuses a WORK_DIR that is not a readable directory. Its error
-// names the key and the shape but never the path, which a miswired variable
-// could fill with a credential (CWE-532).
+// checkWorkDir refuses a WORK_DIR that is not a directory this process can
+// list and enter. Its error names the key and the shape but never the path,
+// which a miswired variable could fill with a credential (CWE-532).
 func checkWorkDir(dir string) error {
 	fi, err := os.Stat(dir)
 	switch {
@@ -245,14 +246,30 @@ func checkWorkDir(dir string) error {
 	case errors.Is(err, fs.ErrNotExist):
 		return errors.New("WORK_DIR does not exist")
 	case err != nil:
-		// os.Stat's *PathError quotes the path; the errno it wraps does not.
-		return fmt.Errorf("WORK_DIR is not readable: %w", errors.Unwrap(err))
+		return workDirUnreadable(err)
 	// The engine sets cmd.Dir here, so a regular file passes startup and fails
 	// only when the PTY child can't spawn on first connect.
 	case !fi.IsDir():
 		return errors.New("WORK_DIR is not a directory")
 	}
+	// Stat needs neither permission on the directory itself, so a mode-000
+	// WORK_DIR passes it: opening needs read, and resolving dir/. needs search.
+	f, err := os.Open(dir)
+	if err != nil {
+		return workDirUnreadable(err)
+	}
+	_ = f.Close()
+	//nolint:gocritic // preferFilepathJoin: Join cleans the "." away, and resolving it is the search check.
+	if _, err := os.Stat(dir + string(os.PathSeparator) + "."); err != nil {
+		return workDirUnreadable(err)
+	}
 	return nil
+}
+
+// workDirUnreadable keeps only the errno: the *fs.PathError around it quotes
+// the path.
+func workDirUnreadable(err error) error {
+	return fmt.Errorf("WORK_DIR is not readable: %w", errors.Unwrap(err))
 }
 
 // main is the process's ONLY exit site. Everything else lives in run, which
@@ -263,7 +280,7 @@ func main() {
 		os.Exit(healthCommand(os.Stderr, listenAddr()))
 	}
 	if err := run(); err != nil {
-		reportStartupFailure(err)
+		reportStartupFailure(os.Stderr, err)
 		os.Exit(1)
 	}
 }
@@ -276,8 +293,8 @@ const logFormat = slogx.Text
 // would filter the record out, and lowering the shared level instead would let
 // an in-flight request's own ERROR past the operator's filter. stage is what a
 // log query keys on, so it stays a stable value.
-func reportStartupFailure(err error) {
-	h, _ := slogx.NewHandler(slogx.Options{Format: logFormat, Level: slog.LevelError})
+func reportStartupFailure(w io.Writer, err error) {
+	h, _ := slogx.NewHandler(slogx.Options{Output: w, Format: logFormat, Level: slog.LevelError})
 	slog.New(h).Error("web-terminal-server exited with error", "stage", stageOf(err), "error", err)
 }
 
@@ -418,9 +435,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	ln, err := httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: cfg.addr})
+	ln, err := listen(ctx, cfg.addr)
 	if err != nil {
-		return atStage(stageListen, listenFailure(ctx, err))
+		return atStage(stageListen, err)
 	}
 
 	// The effective retained-history depth, resolved for the log: when this
@@ -460,31 +477,104 @@ func run() error {
 	return nil
 }
 
-// listenFailure restates a bind error as LISTEN_ADDR plus a fixed reason:
-// httpserver.Listen and the net errors it wraps quote the address, which a
-// miswired variable could fill with a credential (CWE-532).
+// listen binds LISTEN_ADDR. The net errors of a bind, and of the listener's
+// later Accept and Close, quote the address, which a miswired variable could
+// fill with a credential (CWE-532), so every error this listener yields names
+// the key and a fixed reason instead.
+func listen(ctx context.Context, addr string) (net.Listener, error) {
+	ln, err := httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: addr})
+	if err != nil {
+		return nil, listenFailure(ctx, err)
+	}
+	return valueFreeListener{ln}, nil
+}
+
 func listenFailure(ctx context.Context, err error) error {
 	return fmt.Errorf("cannot listen on LISTEN_ADDR: %s", listenFailureReason(ctx, err))
 }
 
 func listenFailureReason(ctx context.Context, err error) string {
-	if ctx.Err() != nil {
+	// A signal racing a real bind failure must not hide the reason a restart
+	// would fail again.
+	if httpserver.CausedByCancellation(ctx, err) {
 		return "interrupted before the listener was bound"
 	}
 	if errors.Is(err, syscall.EADDRINUSE) {
 		return "port already in use"
 	}
-	if _, ok := errors.AsType[*net.DNSError](err); ok {
+	if dnsErr, ok := errors.AsType[*net.DNSError](err); ok {
+		switch {
+		case dnsErr.IsTimeout:
+			return "the host lookup timed out"
+		case dnsErr.IsTemporary:
+			return "the host lookup failed temporarily"
+		}
 		return "the host or port does not resolve"
 	}
 	if addrErr, ok := errors.AsType[*net.AddrError](err); ok {
 		return addrErr.Err // a fixed phrase such as "missing port in address"; Addr holds the value
 	}
+	return errnoOr(err, "the address cannot be bound")
+}
+
+// errnoOr returns the errno err wraps, whose text carries no address, or
+// fallback.
+func errnoOr(err error, fallback string) string {
 	if errno, ok := errors.AsType[syscall.Errno](err); ok {
 		return errno.Error()
 	}
-	return "the address cannot be bound"
+	return fallback
 }
+
+// valueFreeListener restates Accept and Close errors without the
+// *net.OpError's address. net/http prints an Accept error through
+// WithSlogErrorLog while it retries, Serve returns the last one, and Shutdown
+// returns Close's.
+type valueFreeListener struct{ net.Listener }
+
+func (l valueFreeListener) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err != nil {
+		return nil, newListenerError("accept", err)
+	}
+	return c, nil
+}
+
+func (l valueFreeListener) Close() error {
+	if err := l.Listener.Close(); err != nil {
+		return newListenerError("close", err)
+	}
+	return nil
+}
+
+// listenerError is a listener error whose text is LISTEN_ADDR, the operation
+// and a fixed reason. It keeps the net.Error verdicts, because net/http's
+// accept loop retries only an error whose Temporary reports true.
+type listenerError struct {
+	err                error
+	text               string
+	timeout, temporary bool
+}
+
+func newListenerError(op string, err error) *listenerError {
+	e := &listenerError{
+		err:  err,
+		text: "LISTEN_ADDR listener " + op + " failed: " + errnoOr(err, "the listener reported an error"),
+	}
+	if errors.Is(err, net.ErrClosed) {
+		e.text = "LISTEN_ADDR listener " + op + " failed: the listener is closed"
+	}
+	if ne, ok := errors.AsType[net.Error](err); ok {
+		//nolint:staticcheck // SA1019: net/http's accept loop still branches on Temporary.
+		e.timeout, e.temporary = ne.Timeout(), ne.Temporary()
+	}
+	return e
+}
+
+func (e *listenerError) Error() string   { return e.text }
+func (e *listenerError) Unwrap() error   { return e.err }
+func (e *listenerError) Timeout() bool   { return e.timeout }
+func (e *listenerError) Temporary() bool { return e.temporary }
 
 // sessionCreateGate throttles session creation in aggregate, because each
 // admitted POST forks a PTY: a burst of six absorbs a user opening several tabs
@@ -753,11 +843,11 @@ func warnIfExposed(addr string, password masked.Secret) {
 	}
 	switch {
 	case password.IsZero():
-		slog.Warn("listening on a non-loopback address WITHOUT authentication",
+		slog.Warn("LISTEN_ADDR is a non-loopback address and there is NO authentication",
 			"risk", "anyone who can reach this address gets an interactive shell",
 			"fix", "set AUTH_PASSWORD, bind 127.0.0.1, or front with an authenticating reverse proxy")
 	case strings.TrimSpace(password.Reveal()) == "":
-		slog.Warn("listening on a non-loopback address with a whitespace-only AUTH_PASSWORD",
+		slog.Warn("LISTEN_ADDR is a non-loopback address and AUTH_PASSWORD is whitespace-only",
 			"risk", "a blank/whitespace password provides negligible protection for a remote shell",
 			"fix", "set a strong AUTH_PASSWORD or front with an authenticating reverse proxy")
 	}
