@@ -69,9 +69,9 @@ COPY . ./
 # downloaded to a file (a pipe cannot be hashed before it is consumed) and
 # digest-verified before extraction.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.7
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.15
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=19ebcd510de5b8573f42ce18f410fb1df52fc702e0f08e1a9fecb2fda4eb76c9
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=f65443dc6d19ca7ac53b65266c81eb91c58d49d44431e8b111ca4c958af7112c
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
 ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.4
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
