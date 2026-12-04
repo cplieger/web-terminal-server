@@ -17,7 +17,7 @@ require (
 	github.com/coder/websocket v1.8.15 // indirect
 	github.com/cplieger/go/filesafe v1.2.0 // indirect
 	github.com/cplieger/go/pathinside v1.1.0 // indirect
-	github.com/cplieger/go/sealed v1.0.0-dev.5 // indirect
+	github.com/cplieger/go/sealed v1.0.0-dev.6 // indirect
 	github.com/cplieger/go/ssrf v1.1.0 // indirect
 	github.com/cplieger/go/textsafe v1.1.0 // indirect
 	github.com/cplieger/go/urlform v1.2.0 // indirect
