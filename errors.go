@@ -3,7 +3,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/cplieger/go/httpserver/v2"
+	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/httpwire"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )

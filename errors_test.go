@@ -4,8 +4,8 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/cplieger/go/httpserver/v2"
-	"github.com/cplieger/go/httpserver/v2/httpservertest"
+	"github.com/cplieger/go/httpserver/v3"
+	"github.com/cplieger/go/httpserver/v3/httpservertest"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
