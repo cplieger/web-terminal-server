@@ -10,13 +10,13 @@ require (
 	github.com/cplieger/go/masked v1.1.0-dev.1
 	github.com/cplieger/go/slogx v1.2.0-dev.2
 	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.25
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
 	github.com/coder/websocket v1.8.16 // indirect
 	github.com/cplieger/go/filesafe v1.3.0-dev.2 // indirect
-	github.com/cplieger/go/pathinside v1.2.0-dev.2 // indirect
+	github.com/cplieger/go/pathinside v1.2.0-dev.3 // indirect
 	github.com/cplieger/go/sealed v1.1.0-dev.3 // indirect
 	github.com/cplieger/go/ssrf v1.1.0 // indirect
 	github.com/cplieger/go/textsafe v1.2.0-dev.1 // indirect
