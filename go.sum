@@ -24,8 +24,8 @@ github.com/cplieger/go/textsafe v1.2.0-dev.1 h1:HgwI8adSjlg5SDZdmSEXoFm1CvsWC/Gs
 github.com/cplieger/go/textsafe v1.2.0-dev.1/go.mod h1:Rtaf+NDDYytxacLjtKbcyyf1BByRHr89W4Dr0FZ6dfI=
 github.com/cplieger/go/urlform v1.3.0-dev.1 h1:M2usqDIsKBYBo+zqZNBwbH7kLBh1ggYHWHCcu0IQA/M=
 github.com/cplieger/go/urlform v1.3.0-dev.1/go.mod h1:YkfZlnh8zFjWs7RuwHuM9NGEDQPX0tZPx+TSou+LU/U=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.27 h1:00rT19owhy670UnFe2ouYZGH4U292igObMjarVFLnPE=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.27/go.mod h1:nYrweIk603Y9fE/CY1rHQbJ6ZI1I7EtI4kCB585Zc3k=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.28 h1:oxGV9YJMGasqGLURNy3Y7KPpfSVlxmtzY/AlRqhmwzg=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.28/go.mod h1:nYrweIk603Y9fE/CY1rHQbJ6ZI1I7EtI4kCB585Zc3k=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
 golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=
