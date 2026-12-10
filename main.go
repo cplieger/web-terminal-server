@@ -30,7 +30,7 @@ import (
 
 	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/health/v2"
-	"github.com/cplieger/go/httpserver/v2"
+	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/masked"
 	"github.com/cplieger/go/slogx"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
@@ -374,7 +374,7 @@ func run() error {
 	// Each session gets its own PTY-backed handler.
 	mgrOpts := []terminal.ManagerOption{
 		terminal.WithManagerLogger(slog.Default()),
-		terminal.WithErrors(errorResponder),
+		terminal.WithErrors(terminal.ErrorResponder(errorResponder)),
 	}
 	if cfg.idleReaper > 0 {
 		mgrOpts = append(mgrOpts, terminal.WithIdleReaper(cfg.idleReaper))
