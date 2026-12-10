@@ -8,8 +8,8 @@ github.com/cplieger/go/health/v2 v2.1.0-dev.4 h1:lT0kIblFns9X1tf0N7lw9cqIl10tyVC
 github.com/cplieger/go/health/v2 v2.1.0-dev.4/go.mod h1:X9I5HLjT+ENlg61hNPZWNDldiW3wXPG3anNmcBRNPPM=
 github.com/cplieger/go/httpserver/v2 v2.0.0-dev.16 h1:cY0c40shHSwzcNFfA/WSATVvnwyLWjCJGRD2ro6qiCs=
 github.com/cplieger/go/httpserver/v2 v2.0.0-dev.16/go.mod h1:9hLy9zR2SLEC/2SNIjcJNbqDFlS54THthyUQ5gIB3rk=
-github.com/cplieger/go/httpwire v1.0.0-dev.26 h1:Dadbf7GcIlxNdsthLWkj3bgTGeabLE7gja7XwkLMgcc=
-github.com/cplieger/go/httpwire v1.0.0-dev.26/go.mod h1:9QOVbNw8A+rR86z5LSBr0IMEUZ0Wa+JGZK1GxFSwqTU=
+github.com/cplieger/go/httpwire v1.0.0-dev.27 h1:KmzrcRvsaXAvemDx+LpwBpK/u4G+3TBn1Pyii3bW3xs=
+github.com/cplieger/go/httpwire v1.0.0-dev.27/go.mod h1:99CGb3Niz644LAPqD9bnUIpMptfxceRIbIoEuLGjhFc=
 github.com/cplieger/go/masked v1.1.0-dev.2 h1:JLihRIuQxQQ39a0eSYr8FZ97ioYnX2HErOSy3YHG008=
 github.com/cplieger/go/masked v1.1.0-dev.2/go.mod h1:N0eIef0pWyTxOuLGCA1z0aWB1XDMk7SFRePPF39R/eQ=
 github.com/cplieger/go/pathinside v1.2.0-dev.4 h1:2PNIZMkGcaJ7hr/98SaxsNTb5ZoRU6CBNvjzj0onuzE=
