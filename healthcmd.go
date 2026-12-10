@@ -11,7 +11,7 @@ import (
 
 	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/health/v2/probe"
-	"github.com/cplieger/go/httpserver/v2"
+	"github.com/cplieger/go/httpserver/v3"
 )
 
 // healthProbeTimeout stays under the image's HEALTHCHECK --timeout=5s, so a hung
