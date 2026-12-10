@@ -69,13 +69,13 @@ COPY . ./
 # downloaded to a file (a pipe cannot be hashed before it is consumed) and
 # digest-verified before extraction.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.23
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.28
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=e5e45f3681f41b555610be45823ef0d7c87a15fd15a7c63f38dcef2f385becbd
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=993d98c7d729e23a94d325bcfac1ec06849aa8df403dd7b9e09a33271a5480c4
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.10
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.11
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=2a09f4ee1bca3863dced4ebd5688b20b956f06aee4ed1037cde62bae7e985845
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=454384f1057bd907963c83f872818b694b2c6b922b3e8a02822ac3ab898f2a72
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
