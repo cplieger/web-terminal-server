@@ -29,6 +29,9 @@ const WT_URL = process.env.WT_URL || "http://127.0.0.1:7681/";
 const SESSIONS_URL = new URL("/api/sessions", WT_URL);
 const SETTLE_MS = Number(process.env.SETTLE_MS || 3000); // burst renders + base accrues
 const AFTER_MS = Number(process.env.AFTER_MS || 3000); // trigger -> ED3 -> frame
+// The server refuses a write that does not prove it came from the page, so the
+// session calls send the header the page's own fetch carries.
+const PAGE_WRITE = { "Sec-Fetch-Site": "same-origin" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -41,7 +44,7 @@ function decodeScreen(buf) {
 }
 
 (async () => {
-  const createResponse = await fetch(SESSIONS_URL, { method: "POST" });
+  const createResponse = await fetch(SESSIONS_URL, { method: "POST", headers: PAGE_WRITE });
   if (!createResponse.ok) {
     throw new Error(
       `create session: ${createResponse.status} ${createResponse.statusText}: ${await createResponse.text()}`,
@@ -114,6 +117,7 @@ function decodeScreen(buf) {
   }
   await fetch(new URL(`/api/sessions/${encodeURIComponent(session.id)}`, WT_URL), {
     method: "DELETE",
+    headers: PAGE_WRITE,
   }).catch(() => {});
 
   console.log("=== observed ===");
