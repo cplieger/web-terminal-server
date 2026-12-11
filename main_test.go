@@ -2826,8 +2826,8 @@ func TestIsWebSocketUpgradeRequiresBothListTokens(t *testing.T) {
 }
 
 // pageRequest is httptest.NewRequest as the page's own fetch sends it to an
-// https or loopback address, with Sec-Fetch-Site: same-origin, which crossOrigin
-// needs on every write.
+// https or loopback address, with Sec-Fetch-Site: same-origin, which passes
+// crossOrigin on any host.
 func pageRequest(method, target string, body io.Reader) *http.Request {
 	req := httptest.NewRequest(method, target, body)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")

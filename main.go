@@ -687,7 +687,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// bucket meant for the real operator).
 		authThrottleMW,
 		authMW,
-		// httpserver.CrossOrigin exempts GET/HEAD/OPTIONS, and a
+		// httpserver.CrossOrigin exempts GET/HEAD/OPTIONS/TRACE, and a
 		// WebSocket handshake is a GET, so this layer never covers /ws — the
 		// cross-origin gate there is entirely the engine's.
 		crossOrigin(cfg.hostPolicy),
@@ -825,10 +825,8 @@ func warnIfPID1() {
 		"hint", "start the image with `docker run --init`, or set `init: true` on the compose service")
 }
 
-// warnIfNoAllowedHosts warns when ALLOWED_HOSTS is unset or blank. crossOrigin
-// then refuses every write over plain HTTP to a non-loopback address, opening a
-// tab included, because the browser sends such a write no Sec-Fetch-Site. DNS
-// rebinding rides the victim's browser, so it reaches even a loopback or LAN
+// warnIfNoAllowedHosts warns when ALLOWED_HOSTS is unset or blank, the case in
+// which crossOrigin refuses a plain-HTTP LAN write. DNS rebinding rides the victim's browser, so it reaches even a loopback or LAN
 // bind; AUTH_PASSWORD blocks it (the attacker's page can't present the
 // credentials), so only the unauthenticated posture names it.
 func warnIfNoAllowedHosts(hosts *httpserver.HostPolicy, password masked.Secret) {
