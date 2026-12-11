@@ -63,14 +63,14 @@ services:
 
 1. Save the file as `compose.yaml`.
 2. Replace `your-terminal-password` with a password of your own.
-3. Set `ALLOWED_HOSTS` to every host name or IP you will open the terminal at, for example `localhost,192.0.2.10,term.example.com`.
+3. Set `ALLOWED_HOSTS` to every host name or IP you will open the terminal at, for example `localhost,192.0.2.10,term.example.com`. Over plain HTTP, the page can open a terminal at a LAN address or name only when that address or name is in the list. HTTPS and `localhost` need nothing.
 4. Run `docker compose up -d` in the same folder. Docker creates the `work` folder next to the file.
 5. On the Docker host, open `http://localhost:7681`.
 6. Log in as `admin` with your password.
 
 Run `docker logs web-terminal-server`. You should see `web-terminal-server listening`. If the container stops with `web-terminal-server exited with error`, the `error` field of that line names the setting to fix.
 
-The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes. On a private network you can instead change the port line to `"7681:7681"` and keep the password.
+The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes. On a private network you can instead change the port line to `"7681:7681"`, keep the password, and add the address you browse to, such as `192.0.2.10`, to `ALLOWED_HOSTS`.
 
 ## Naming and arranging terminals
 
@@ -87,7 +87,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `AUTH_PASSWORD` | Password for HTTP Basic auth on every page and terminal connection. `/healthz` answers without it. Unset means no login. | _(unset)_ |
 | `AUTH_PASSWORD_FILE` | Path to a file holding the password, such as a Docker secret. It takes precedence over `AUTH_PASSWORD` and keeps the password out of `docker inspect`. | _(unset)_ |
 | `AUTH_USERNAME` | User name for that login, used only when `AUTH_PASSWORD` is set. | `admin` |
-| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at. Any other host name is refused. | _(unset)_ |
+| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at. Any other host name is refused. Required to open, rename or close terminals over plain HTTP at a LAN address or name; HTTPS and `localhost` need nothing. | _(unset)_ |
 | `WORK_DIR` | The folder each new terminal starts in. It must exist. | _(unset)_ |
 | `SESSION_CMD` | The command each terminal runs, split on spaces. Use a script for anything more complex. | `/bin/bash` |
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
@@ -125,6 +125,7 @@ An unhealthy container means the server is not answering its health check, or a 
 - `docker ps` shows `unhealthy` while the page works. This happens when `ALLOWED_HOSTS` is set and `LISTEN_ADDR` names a host name other than `localhost` that the list leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
 - The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
+- The page loads but cannot open a terminal, and the browser shows `cross-origin request refused`. Over plain HTTP at a LAN address or name, add that address or name to `ALLOWED_HOSTS`. HTTPS and `localhost` need nothing.
 - The container stops with `web-terminal-server exited with error`. Its `error` field names the problem and its `stage` field names the step that failed.
 
 [How it works](docs/how-it-works.md) lists every startup stage and what the logs record. [Monitoring](docs/monitoring.md) says how to probe the server.

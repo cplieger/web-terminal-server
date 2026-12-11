@@ -23,7 +23,8 @@ A password made only of spaces gives almost no protection, and the server warns 
 - Write bare names or IPs, such as `localhost,192.0.2.10,term.example.com`. A scheme, a path, a CIDR or a port does not belong here.
 - A request from a loopback client to a loopback host name is always accepted. That keeps the healthcheck and a `curl` on the same host working, while a remote client sending a loopback `Host` is still refused. When `LISTEN_ADDR` names one IP address, a request from that address to that address is accepted too, which is how the healthcheck reaches it. An uptime prober from outside must use a name in the list.
 - A malformed entry is dropped with a warning that gives only the count. If every entry is malformed, the server refuses every request except from loopback.
-- Unset, the server accepts any host name. Without `AUTH_PASSWORD` it then warns at startup that DNS rebinding is open.
+- The list is also what lets the page write over plain HTTP. A browser marks a write to an `https` or `localhost` address as coming from the page itself, but not a write to a plain-HTTP LAN address such as `http://192.0.2.10:7681`. The server accepts that write, such as opening, renaming or closing a terminal, only when its `Origin` is the address it was sent to and that host name or IP is in the list. Any other write is refused with `403` and the code `cross_origin_refused`.
+- Unset, the server accepts any host name and refuses every write over plain HTTP to a LAN address or name, so the page there cannot open a terminal. It warns at startup that such writes will be refused, and, without `AUTH_PASSWORD`, that DNS rebinding is open.
 
 ## What each terminal runs
 

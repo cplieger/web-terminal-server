@@ -33,14 +33,14 @@ func TestCatalogOwnsEngineCodes(t *testing.T) {
 	}
 }
 
-// The two httpserver codes this app rewords carry its words, so a misspelt key
+// The three httpserver codes this app rewords carry its words, so a misspelt key
 // in the catalog's set cannot leave the built-in words in place.
 func TestCatalogRewordsServerCodes(t *testing.T) {
 	base, err := httpwire.NewCatalog()
 	if err != nil {
 		t.Fatalf("NewCatalog() error: %v", err)
 	}
-	for _, code := range []errcode.Code{"host_not_allowed", "rate_limited"} {
+	for _, code := range []errcode.Code{"cross_origin_refused", "host_not_allowed", "rate_limited"} {
 		t.Run(string(code), func(t *testing.T) {
 			got, _ := catalog.Lookup(code)
 			builtin, _ := base.Lookup(code)

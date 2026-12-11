@@ -29,6 +29,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/cplieger/go/errcode"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/masked"
@@ -805,7 +806,7 @@ func TestHealthzMethods(t *testing.T) {
 
 			for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch} {
 				rec := httptest.NewRecorder()
-				h.ServeHTTP(rec, httptest.NewRequest(method, healthzPath, nil))
+				h.ServeHTTP(rec, pageRequest(method, healthzPath, nil))
 				if rec.Code != http.StatusMethodNotAllowed {
 					t.Errorf("%s /healthz = %d, want 405", method, rec.Code)
 				}
@@ -826,7 +827,7 @@ func TestHealthzMethods(t *testing.T) {
 func TestHealthzNeedsNoLogin(t *testing.T) {
 	cfg := config{username: "admin", password: masked.NewSecret("pw")}
 	get := func(h http.Handler, method, path string, creds *[2]string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, nil)
+		req := pageRequest(method, path, nil)
 		if creds != nil {
 			req.SetBasicAuth(creds[0], creds[1])
 		}
@@ -1180,7 +1181,7 @@ func hostPolicyFor(t *testing.T, entries ...string) *httpserver.HostPolicy {
 // TestHostAllowlistGatesRoutes pins the ALLOWED_HOSTS anti-DNS-rebinding
 // gate through the real middleware stack: a rebinding attack makes an
 // attacker-controlled hostname resolve to this server, so Origin and Host
-// AGREE and CrossOriginProtection alone admits the request — the exact-host
+// AGREE and an origin check alone admits the request — the exact-host
 // allowlist must reject it BEFORE the terminal routes, while an allowed
 // Host still reaches them. Also pins that X-Forwarded-Host cannot smuggle
 // an allowed name, the loopback peer+Host carve-out, and that a zero-value
@@ -1295,7 +1296,7 @@ func TestRouteSessionsReachesREST(t *testing.T) {
 		restHit.Store(false)
 		eventsHit.Store(false)
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(tc.method, tc.path, nil))
+		h.ServeHTTP(rec, pageRequest(tc.method, tc.path, nil))
 		if !restHit.Load() {
 			t.Errorf("%s %s did not reach the REST handler", tc.method, tc.path)
 		}
@@ -1462,7 +1463,7 @@ func TestCreateRateLimit(t *testing.T) {
 	}
 	post := func() int {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/sessions", nil))
+		h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
 		return rec.Code
 	}
 	// Seen acks from every open page draw no create token: more of them than the
@@ -1470,7 +1471,7 @@ func TestCreateRateLimit(t *testing.T) {
 	for i := range sessionCreateBurst + 1 {
 		restHit.Store(false)
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, "/api/sessions/x/seen", strings.NewReader(`{"seq":1}`)))
+		h.ServeHTTP(rec, pageRequest(http.MethodPut, "/api/sessions/x/seen", strings.NewReader(`{"seq":1}`)))
 		if rec.Code == http.StatusTooManyRequests || !restHit.Load() {
 			t.Fatalf("seen ack %d = %d (reached REST: %v), want it passed to the REST handler", i+1, rec.Code, restHit.Load())
 		}
@@ -1527,7 +1528,7 @@ func TestSessionSeenRoute(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, "/api/sessions/"+tc.id+"/seen", strings.NewReader(tc.body)))
+			h.ServeHTTP(rec, pageRequest(http.MethodPut, "/api/sessions/"+tc.id+"/seen", strings.NewReader(tc.body)))
 			if rec.Code != tc.want {
 				t.Errorf("PUT seen %s = %d, want %d; body %q", tc.body, rec.Code, tc.want, rec.Body.String())
 			}
@@ -1547,7 +1548,7 @@ func TestCreateRateLimitRefillsOverTime(t *testing.T) {
 		}
 		post := func() int {
 			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/sessions", nil))
+			h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
 			return rec.Code
 		}
 		for range sessionCreateBurst {
@@ -1734,7 +1735,7 @@ func TestAccessLogRedactsSessionTokenPaths(t *testing.T) {
 		{http.MethodGet, "/api/sessions"},
 		{http.MethodGet, "/healthz"},
 	} {
-		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(req.method, req.path, http.NoBody))
+		h.ServeHTTP(httptest.NewRecorder(), pageRequest(req.method, req.path, http.NoBody))
 	}
 
 	log := buf.String()
@@ -1816,7 +1817,7 @@ func TestProbeAccessLinesAtDebug(t *testing.T) {
 // wiring: a COMPLETED upgrade must emit NO access line, since the handshake
 // ends the HTTP exchange and a line would carry a session-length duration
 // and a status net/http never sent. A REFUSED handshake (the uniform 426, a
-// malformed key's 400, CrossOriginProtection's 403, basicAuth's 401) must
+// malformed key's 400, the engine's cross-origin 403, basicAuth's 401) must
 // still be logged — what an operator greps when a browser cannot attach.
 // WithSkipPaths("/ws") satisfies the first half but silently breaks the
 // second, which is the regression this pins.
@@ -2690,7 +2691,7 @@ func TestCanonicalPathGuardRefusesTheSideEffect(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "//api/sessions", nil))
+	h.ServeHTTP(rec, pageRequest(http.MethodPost, "//api/sessions", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("POST //api/sessions = %d, want 400", rec.Code)
 	}
@@ -2705,7 +2706,7 @@ func TestCanonicalPathGuardRefusesTheSideEffect(t *testing.T) {
 	// unreachable route.
 	restHit.Store(false)
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, terminal.SessionsPath, nil))
+	h.ServeHTTP(rec, pageRequest(http.MethodPost, terminal.SessionsPath, nil))
 	if !restHit.Load() {
 		t.Errorf("POST %s did not reach the session REST handler (status %d); the guard must pass a canonical request through", terminal.SessionsPath, rec.Code)
 	}
@@ -2824,59 +2825,132 @@ func TestIsWebSocketUpgradeRequiresBothListTokens(t *testing.T) {
 	}
 }
 
-// TestCrossOriginProtectionGatesUnsafeMethods pins the CSRF layer: no test
-// in this package sent an Origin header before, so the whole entry could be
-// deleted from httpserver.Chain with the suite green.
-// http.CrossOriginProtection returns early for GET, HEAD and OPTIONS as
-// safe methods, so the layer governs the state-changing session REST calls
-// and never the /ws handshake, which is a GET. The same-origin case is
-// asserted alongside the cross-origin one, since a handler that refused
-// everything would satisfy the negative test alone.
-func TestCrossOriginProtectionGatesUnsafeMethods(t *testing.T) {
-	var ready health.Status
-	ready.Set(true)
-	var restHit atomic.Bool
-	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{hit: &restHit}, Events: stubHandler{}}, &ready)
-	if err != nil {
-		t.Fatalf("newHandler() error: %v", err)
-	}
-
-	post := func(origin string) (*httptest.ResponseRecorder, bool) {
-		restHit.Store(false)
-		req := httptest.NewRequest(http.MethodPost, terminal.SessionsPath, nil)
-		req.Host = "term.example.com"
-		if origin != "" {
-			req.Header.Set("Origin", origin)
-		}
-		req.Header.Set("Sec-Fetch-Site", "cross-site")
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, req)
-		return rec, restHit.Load()
-	}
-
-	refused, reached := post("https://attacker.example.net")
-	if refused.Code != http.StatusForbidden {
-		t.Errorf("cross-origin POST %s = %d, want 403", terminal.SessionsPath, refused.Code)
-	}
-	var envelope httpserver.ErrorResponse
-	if err := json.Unmarshal(refused.Body.Bytes(), &envelope); err != nil || envelope.Code != "cross_origin_refused" || envelope.RequestID == "" {
-		t.Errorf("cross-origin refusal body = %q, want the cross_origin_refused envelope with a request id", refused.Body.String())
-	}
-	if reached {
-		t.Error("cross-origin POST reached the session REST handler; httpserver.CrossOrigin must refuse it")
-	}
-
-	// Same-origin must pass, or the assertion above is satisfied by a layer that refuses
-	// everything.
-	restHit.Store(false)
-	req := httptest.NewRequest(http.MethodPost, terminal.SessionsPath, nil)
-	req.Host = "term.example.com"
-	req.Header.Set("Origin", "http://term.example.com")
+// pageRequest is httptest.NewRequest as the page's own fetch sends it to an
+// https or loopback address, with Sec-Fetch-Site: same-origin, which crossOrigin
+// needs on every write.
+func pageRequest(method, target string, body io.Reader) *http.Request {
+	req := httptest.NewRequest(method, target, body)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if !restHit.Load() {
-		t.Errorf("same-origin POST %s did not reach the REST handler (status %d); the CSRF layer must admit it", terminal.SessionsPath, rec.Code)
+	return req
+}
+
+// TestCrossOriginChecksEveryWrite pins the write gate through the real chain.
+// A browser sends no Sec-Fetch-Site over plain HTTP to a LAN address, so such a
+// write passes only when its Origin is its own origin on a Host ALLOWED_HOSTS
+// lists; an unset list refuses it, and Sec-Fetch-Site: same-origin passes with
+// no list. Each pass is asserted beside the refusals, since a layer that refused
+// everything would satisfy them alone.
+func TestCrossOriginChecksEveryWrite(t *testing.T) {
+	setServerEnv(t, nil)
+	unset, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig() error: %v", err)
+	}
+	listed := hostPolicyFor(t, "term.example.com", "192.168.1.5")
+	for _, tc := range []struct {
+		name     string
+		policy   *httpserver.HostPolicy
+		host     string
+		remote   string
+		origin   string
+		site     string
+		wantCode errcode.Code // "" means the write reaches the REST handler
+	}{
+		{name: "own origin on a listed name", policy: listed, host: "term.example.com:7681", origin: "http://term.example.com:7681"},
+		{name: "own origin on a listed IP", policy: listed, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681"},
+		{name: "own origin with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", wantCode: "cross_origin_refused"},
+		// The host gate admits a loopback peer naming localhost unlisted, so
+		// this write reaches crossOrigin with a Host the list does not name.
+		{name: "own origin on an unlisted host", policy: listed, host: "localhost:7681", remote: "127.0.0.1:50000", origin: "http://localhost:7681", wantCode: "cross_origin_refused"},
+		{name: "own origin on an unlisted LAN host", policy: listed, host: "192.168.1.9:7681", origin: "http://192.168.1.9:7681", wantCode: "host_not_allowed"},
+		{name: "own origin over https on a plain-HTTP request", policy: listed, host: "term.example.com:7681", origin: "https://term.example.com:7681", wantCode: "cross_origin_refused"},
+		{name: "same-origin fetch metadata with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", site: "same-origin"},
+		{name: "cross-site fetch metadata", policy: listed, host: "term.example.com:7681", origin: "https://attacker.example.net", site: "cross-site", wantCode: "cross_origin_refused"},
+		{name: "cross-site origin without fetch metadata", policy: listed, host: "term.example.com:7681", origin: "http://attacker.example.net", wantCode: "cross_origin_refused"},
+		{name: "no origin and no fetch metadata", policy: listed, host: "term.example.com:7681", wantCode: "cross_origin_refused"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var ready health.Status
+			ready.Set(true)
+			var restHit atomic.Bool
+			h, err := newHandler(&config{hostPolicy: tc.policy}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{hit: &restHit}, Events: stubHandler{}}, &ready)
+			if err != nil {
+				t.Fatalf("newHandler() error: %v", err)
+			}
+			req := httptest.NewRequest(http.MethodPost, "http://"+tc.host+terminal.SessionsPath, nil)
+			if tc.remote != "" {
+				req.RemoteAddr = tc.remote
+			}
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.site != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.site)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			if tc.wantCode == "" {
+				if !restHit.Load() {
+					t.Errorf("POST %s = %d (body %q), want it to reach the REST handler", terminal.SessionsPath, rec.Code, rec.Body.String())
+				}
+				return
+			}
+			if restHit.Load() {
+				t.Errorf("POST %s reached the REST handler, want it refused with %s", terminal.SessionsPath, tc.wantCode)
+			}
+			var envelope httpserver.ErrorResponse
+			if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || rec.Code != http.StatusForbidden || envelope.Code != tc.wantCode || envelope.RequestID == "" {
+				t.Errorf("POST %s = %d %q, want 403 with the %s envelope and a request id", terminal.SessionsPath, rec.Code, rec.Body.String(), tc.wantCode)
+			}
+			if !strings.Contains(envelope.Remediation, "ALLOWED_HOSTS") {
+				t.Errorf("refusal remediation = %q, want it to name ALLOWED_HOSTS", envelope.Remediation)
+			}
+		})
+	}
+}
+
+// TestWarnIfNoAllowedHosts pins the startup warning for an unset ALLOWED_HOSTS:
+// it says plain-HTTP writes will be refused, with or without AUTH_PASSWORD, and
+// names DNS rebinding only without one. It carries no operator value. Serial:
+// it replaces the process-global logger.
+func TestWarnIfNoAllowedHosts(t *testing.T) {
+	const password = "pw-zzmarkerzz"
+	for _, tc := range []struct {
+		name          string
+		policy        *httpserver.HostPolicy
+		password      string
+		wantWarn      bool
+		wantRebinding bool
+	}{
+		{name: "listed, no password", policy: hostPolicyFor(t, "term.example.com")},
+		{name: "listed, password", policy: hostPolicyFor(t, "term.example.com"), password: password},
+		{name: "unset, no password", wantWarn: true, wantRebinding: true},
+		{name: "unset, password", password: password, wantWarn: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn, ReplaceAttr: dropTime})))
+
+			warnIfNoAllowedHosts(tc.policy, masked.NewSecret(tc.password))
+
+			log := buf.String()
+			if !tc.wantWarn {
+				if log != "" {
+					t.Errorf("warnIfNoAllowedHosts warned with ALLOWED_HOSTS set: %q", log)
+				}
+				return
+			}
+			if !strings.Contains(log, "ALLOWED_HOSTS") || !strings.Contains(log, "plain HTTP") || !strings.Contains(log, "refused") {
+				t.Errorf("warning = %q, want it to say plain-HTTP writes will be refused without ALLOWED_HOSTS", log)
+			}
+			if got := strings.Contains(log, "DNS rebinding open"); got != tc.wantRebinding {
+				t.Errorf("warning = %q, names DNS rebinding open = %v, want %v", log, got, tc.wantRebinding)
+			}
+			if strings.Contains(log, password) {
+				t.Errorf("warning = %q carries the AUTH_PASSWORD value", log)
+			}
+		})
 	}
 }
 
@@ -2936,7 +3010,7 @@ func TestSessionSurfaceIsNeverCacheable(t *testing.T) {
 		{http.MethodDelete, terminal.SessionsPath + "/does-not-exist"},
 	} {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(tc.method, tc.path, nil))
+		h.ServeHTTP(rec, pageRequest(tc.method, tc.path, nil))
 		cc := rec.Header().Get("Cache-Control")
 		if !strings.Contains(cc, "no-store") {
 			t.Errorf("%s %s (status %d) Cache-Control = %q, want it to carry no-store: the session id is an attach capability", tc.method, tc.path, rec.Code, cc)

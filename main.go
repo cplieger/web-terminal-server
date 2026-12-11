@@ -125,10 +125,11 @@ func parseTrustedProxies(key string) []netip.Prefix {
 }
 
 // parseAllowedHosts reads the comma-separated ALLOWED_HOSTS list into a
-// httpserver.HostPolicy. Closes the DNS-rebinding hole a same-origin check alone
-// leaves open: rebinding makes Origin and Host agree, so CrossOriginProtection
-// admits it (CWE-346). Unset yields an inactive policy; all-malformed yields
-// an active empty policy (deny-all but loopback).
+// httpserver.HostPolicy. Closes the DNS-rebinding hole an origin check alone
+// leaves open: rebinding makes Origin and Host agree (CWE-346). The same policy
+// is the list crossOrigin admits a plain-HTTP write's own origin by. Unset
+// yields an inactive policy; all-malformed yields an active empty policy
+// (deny-all but loopback).
 func parseAllowedHosts(key string) *httpserver.HostPolicy {
 	policy, invalid := httpserver.ParseHostList(strings.Split(os.Getenv(key), ","),
 		httpserver.WithLoopbackExempt(true),
@@ -361,15 +362,7 @@ func run() error {
 
 	warnIfExposed(cfg.addr, cfg.password)
 	warnIfPID1()
-
-	// DNS rebinding rides the victim's browser, so it reaches even a
-	// loopback/LAN bind. AUTH_PASSWORD blocks it (the attacker's page can't
-	// present credentials cross-origin), so only the unauthenticated posture
-	// warrants the warning.
-	if cfg.password.IsZero() && !cfg.hostPolicy.Active() {
-		slog.Warn("ALLOWED_HOSTS is unset or blank and no AUTH_PASSWORD is set; any Host header is accepted, leaving DNS rebinding open even on loopback binds",
-			"hint", "set ALLOWED_HOSTS to the exact hostnames/IPs you browse to (e.g. localhost,192.168.1.5,term.example.com), or set AUTH_PASSWORD")
-	}
+	warnIfNoAllowedHosts(cfg.hostPolicy, cfg.password)
 
 	// Each session gets its own PTY-backed handler.
 	mgrOpts := []terminal.ManagerOption{
@@ -686,8 +679,8 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 			httpserver.WithPermissionsPolicy("camera=(), microphone=(), geolocation=()"),
 		),
 		// Precedes basicAuth (a disallowed host never reaches credential
-		// evaluation) and CrossOriginProtection (rebinding makes Origin and
-		// Host agree, defeating the origin check alone).
+		// evaluation) and crossOrigin (rebinding makes Origin and Host agree,
+		// defeating the origin check alone).
 		cfg.hostPolicy.Middleware(),
 		// Inside Logging (a silent throttle on a remote shell is the wrong
 		// trade) and inside the host gate (a rebinding probe can't drain the
@@ -697,7 +690,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// httpserver.CrossOrigin exempts GET/HEAD/OPTIONS, and a
 		// WebSocket handshake is a GET, so this layer never covers /ws — the
 		// cross-origin gate there is entirely the engine's.
-		crossOrigin,
+		crossOrigin(cfg.hostPolicy),
 		// Innermost: an unauthenticated or cross-origin caller learns
 		// nothing about route spelling.
 		canonicalPathGuard(healthzPath, terminal.SessionsPath),
@@ -832,6 +825,26 @@ func warnIfPID1() {
 		"hint", "start the image with `docker run --init`, or set `init: true` on the compose service")
 }
 
+// warnIfNoAllowedHosts warns when ALLOWED_HOSTS is unset or blank. crossOrigin
+// then refuses every write over plain HTTP to a non-loopback address, opening a
+// tab included, because the browser sends such a write no Sec-Fetch-Site. DNS
+// rebinding rides the victim's browser, so it reaches even a loopback or LAN
+// bind; AUTH_PASSWORD blocks it (the attacker's page can't present the
+// credentials), so only the unauthenticated posture names it.
+func warnIfNoAllowedHosts(hosts *httpserver.HostPolicy, password masked.Secret) {
+	if hosts.Active() {
+		return
+	}
+	const hint = "set ALLOWED_HOSTS to the exact hostnames/IPs you browse to (e.g. localhost,192.168.1.5,term.example.com); HTTPS and localhost need no list"
+	if password.IsZero() {
+		slog.Warn("ALLOWED_HOSTS is unset or blank and no AUTH_PASSWORD is set; any Host header is accepted, leaving DNS rebinding open even on loopback binds, and every write over plain HTTP to a LAN address or name will be refused",
+			"hint", hint+"; or set AUTH_PASSWORD against DNS rebinding")
+		return
+	}
+	slog.Warn("ALLOWED_HOSTS is unset or blank; every write over plain HTTP to a LAN address or name, such as opening a terminal, will be refused",
+		"hint", hint)
+}
+
 // warnIfExposed logs a prominent warning when the server is reachable beyond
 // loopback without authentication — an unauthenticated remote shell.
 //
@@ -859,9 +872,18 @@ func warnIfExposed(addr string, password masked.Secret) {
 	}
 }
 
-// crossOrigin refuses an unsafe cross-site write with the cross_origin_refused
-// envelope, where the standard library's guard answers plain text.
-func crossOrigin(next http.Handler) http.Handler { return httpserver.CrossOrigin(next, errorResponder) }
+// crossOrigin refuses, with the cross_origin_refused envelope, every unsafe
+// write that does not prove it came from the page's own origin. EveryWrite
+// because the browser's credential here is HTTP Basic or network position,
+// never a cookie. Over plain HTTP to a non-loopback address the browser sends
+// no Sec-Fetch-Site, so such a write passes only by an Origin equal to its own
+// origin on a Host that hosts lists; an inactive policy (ALLOWED_HOSTS unset)
+// refuses it.
+func crossOrigin(hosts *httpserver.HostPolicy) httpserver.Middleware {
+	return func(next http.Handler) http.Handler {
+		return httpserver.CrossOrigin(next, errorResponder, httpserver.CrossOriginConfig{EveryWrite: true, Hosts: hosts})
+	}
+}
 
 // exceptHealthz lets a request for exactly healthzPath bypass mw, so an uptime
 // prober needs no login and never draws from the failed-login bucket. Another
