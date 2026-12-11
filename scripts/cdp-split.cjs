@@ -85,6 +85,7 @@ const PANE = (side) => `(() => {
     width: p.clientWidth,
     rows: rows.length,
     maxAbs: abs.length ? Math.max(...abs) : -1,
+    lines: rows.map(r => /emitter line (\\d+)/.exec(r.textContent)).filter(Boolean).map(m => Number(m[1])),
     text: rows.map(r => r.textContent).join('\\n'),
     cursorBg: cs ? cs.backgroundColor : null,
     cursorShadow: cs ? cs.boxShadow : null,
@@ -537,13 +538,21 @@ let targetId = null;
   const windows = [];
   for (let i = 0; i < 3; i++) windows.push(await frameWindow());
   const hiddenAfter = await pane(hiddenSide);
-  console.log(JSON.stringify({ windows, hiddenMaxAbs: [hiddenBefore.maxAbs, hiddenAfter.maxAbs] }));
-  check("the hidden pane still receives frames while collapsed (its output advanced)", hiddenAfter.maxAbs > hiddenBefore.maxAbs);
+  // The newest emitter line, not the highest row index: the collapse widens the
+  // hidden pane, and the engine re-wraps the screen into fewer rows, leaving
+  // blank rows below the cursor that pin the highest index for seconds.
+  const newestLine = (p) => p.lines.at(-1) ?? 0;
+  console.log(JSON.stringify({ windows, hiddenNewestLine: [newestLine(hiddenBefore), newestLine(hiddenAfter)] }));
+  check("the hidden pane still receives output while collapsed (its newest emitter line advanced)", newestLine(hiddenAfter) > newestLine(hiddenBefore));
   check("every resize window with the hidden pane painting has 10+ frames and zero dropped", windows.every((w) => w.frames >= 10 && w.dropped === 0));
   await setSize(WIDTH, HEIGHT);
   await sleep(STEP_MS);
   s = await shell();
   check("back at 1000px the split is restored with its handle", s.open && !s.collapsed && s.handleDisplay === "block" && s.btnHidden === false);
+  const revealed = await pane(hiddenSide);
+  const firstGap = revealed.lines.findIndex((n, i) => n !== i + 1);
+  console.log(JSON.stringify({ revealedLines: revealed.lines.length, revealedNewest: newestLine(revealed), firstGap, around: firstGap < 0 ? [] : revealed.lines.slice(Math.max(0, firstGap - 2), firstGap + 3) }));
+  check("the widened pane holds emitter lines 1..N once each and in order, through the collapsed newest", firstGap === -1 && revealed.lines.length >= newestLine(hiddenAfter));
   check("both panes are still shown after the collapse", (await pane("left")).rows > 0 && (await pane("right")).rows > 0);
 
   console.log("=== 11. the record survives a reload ===");
