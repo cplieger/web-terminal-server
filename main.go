@@ -826,9 +826,10 @@ func warnIfPID1() {
 }
 
 // warnIfNoAllowedHosts warns when ALLOWED_HOSTS is unset or blank, the case in
-// which crossOrigin refuses a plain-HTTP LAN write. DNS rebinding rides the victim's browser, so it reaches even a loopback or LAN
-// bind; AUTH_PASSWORD blocks it (the attacker's page can't present the
-// credentials), so only the unauthenticated posture names it.
+// which crossOrigin refuses a plain-HTTP LAN write. DNS rebinding rides the
+// victim's browser, so it reaches even a loopback or LAN bind; AUTH_PASSWORD
+// blocks it (the attacker's page can't present the credentials), so only the
+// unauthenticated posture names it.
 func warnIfNoAllowedHosts(hosts *httpserver.HostPolicy, password masked.Secret) {
 	if hosts.Active() {
 		return
