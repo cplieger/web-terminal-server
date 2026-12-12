@@ -539,8 +539,8 @@ let targetId = null;
   for (let i = 0; i < 3; i++) windows.push(await frameWindow());
   const hiddenAfter = await pane(hiddenSide);
   // The newest emitter line, not the highest row index: the collapse widens the
-  // hidden pane, and the engine re-wraps the screen into fewer rows, leaving
-  // blank rows below the cursor that pin the highest index for seconds.
+  // hidden pane, and a width change re-commits the re-wrapped history at new
+  // row indices, so an index says nothing about which line arrived.
   const newestLine = (p) => p.lines.at(-1) ?? 0;
   console.log(JSON.stringify({ windows, hiddenNewestLine: [newestLine(hiddenBefore), newestLine(hiddenAfter)] }));
   check("the hidden pane still receives output while collapsed (its newest emitter line advanced)", newestLine(hiddenAfter) > newestLine(hiddenBefore));
