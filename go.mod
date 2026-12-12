@@ -1,6 +1,6 @@
 module github.com/cplieger/web-terminal-server
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/cplieger/go/envx v1.1.0
@@ -11,9 +11,9 @@ require (
 )
 
 require (
-	github.com/coder/websocket v1.8.15 // indirect
+	github.com/coder/websocket v1.8.16 // indirect
 	github.com/cplieger/go/pathinside v1.1.0 // indirect
 	github.com/cplieger/go/textsafe v1.1.0 // indirect
 	github.com/creack/pty v1.1.24 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
