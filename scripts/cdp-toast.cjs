@@ -1,7 +1,8 @@
 // CDP live-verify: the terminal's toasts and screen-reader announcements reach
 // the page. The terminal raises neither on its own; app.js hands createTerminal
 // @cplieger/ui's toast and announce, so this fails when that wiring, the ui
-// modules, their stylesheet or the CSP that admits them goes missing.
+// modules, their stylesheet, the assets it loads or the CSP that admits them
+// goes missing.
 // Server: LISTEN_ADDR=:7681 SESSION_CMD="sh scripts/emit-fixture.sh" ./web-terminal-server-bin
 // Zero deps. Exit 0 = PASS, non-zero = FAIL. Usage: node scripts/cdp-toast.cjs
 const CDP = process.env.CDP_URL || "http://127.0.0.1:9222";
@@ -51,11 +52,14 @@ const RECORDER = `(() => {
   await new Promise((res, rej) => { ws.addEventListener("open", res); ws.addEventListener("error", rej); });
   let id = 0;
   const errors = [];
+  const failedLoads = [];
   ws.addEventListener("message", (ev) => {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map((a) => a.value ?? a.description ?? "").join(" "));
     if (m.method === "Runtime.exceptionThrown") errors.push("EXC: " + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text));
+    if (m.method === "Network.responseReceived" && m.params.response.status >= 400) failedLoads.push(m.params.response.status + " " + m.params.response.url);
+    if (m.method === "Network.loadingFailed") failedLoads.push(m.params.errorText + " " + m.params.type);
   });
   const ev = async (expression, userGesture = false) => {
     const r = await rpc(ws, ++id, "Runtime.evaluate", { expression, returnByValue: true, userGesture });
@@ -73,6 +77,7 @@ const RECORDER = `(() => {
 
   await rpc(ws, ++id, "Page.enable", {});
   await rpc(ws, ++id, "Runtime.enable", {});
+  await rpc(ws, ++id, "Network.enable", {});
   await rpc(ws, ++id, "Page.addScriptToEvaluateOnNewDocument", { source: RECORDER });
   await rpc(ws, ++id, "Page.navigate", { url: URL });
   await rpc(ws, ++id, "Page.bringToFront", {}).catch(() => {});
@@ -126,12 +131,44 @@ const RECORDER = `(() => {
   // popover style would centre a block box.
   check("the toast is styled by ui's stylesheet at the inline-end bottom corner", shown !== null && shown.display === "grid" && shown.width > 0 && shown.height > 0 && shown.right >= 0 && shown.right < 64 && shown.bottom >= 0 && shown.bottom < 160);
   check("the toast's words reached a live region", afterCopy.includes("Copied"));
+  check("no asset failed to load", failedLoads.length === 0);
+
+  console.log("=== 3. a paste the socket cannot take at once keeps one sticky progress toast ===");
+  // Past the engine's 1 MiB outbox, so the rest waits as cancelable paste bytes.
+  await ev(`(() => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'x'.repeat(3 << 20));
+    document.querySelector('.term-input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  })()`, true);
+  const titles = new Set();
+  let most = 0;
+  let timed = false;
+  for (let i = 0; i < 30; i++) {
+    await sleep(200);
+    const p = await ev(`[...document.querySelectorAll('.cp-toast-slot:not([data-cp-leaving])')]
+      .filter((s) => (s.querySelector('.cp-toast-text strong')?.textContent ?? '').startsWith('Pasting:'))
+      .map((s) => ({ title: s.querySelector('.cp-toast-text strong').textContent, timed: s.querySelector('.cp-toast-time') !== null }))`);
+    most = Math.max(most, p.length);
+    for (const t of p) { titles.add(t.title); timed ||= t.timed; }
+  }
+  await ev(`document.querySelector('.term-input').focus()`);
+  await key("Escape", 27);
+  await sleep(STEP_MS);
+  const left = await ev(`[...document.querySelectorAll('.cp-toast-slot:not([data-cp-leaving])')]
+    .filter((s) => (s.querySelector('.cp-toast-text strong')?.textContent ?? '').startsWith('Pasting:')).length`);
+  console.log(JSON.stringify({ most, timed, titles: [...titles], left }));
+  check("one progress toast at a time", most === 1);
+  check("the progress toast is sticky through its updates", most === 1 && !timed);
+  check("the progress toast's title follows the count", titles.size > 1);
+  check("the progress toast is gone once no paste bytes wait", left === 0);
 
   const csp = await ev(`window.__wtCsp`);
   console.log("=== console errors ===");
   console.log(errors.length ? errors.slice(0, 20).join("\n") : "(none)");
   console.log("=== CSP violations ===");
   console.log(csp.length ? csp.join("\n") : "(none)");
+  console.log("=== failed loads ===");
+  console.log(failedLoads.length ? failedLoads.join("\n") : "(none)");
   check("no console errors or exceptions", errors.length === 0);
   check("no CSP violations", csp.length === 0);
 

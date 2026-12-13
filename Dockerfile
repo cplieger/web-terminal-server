@@ -63,11 +63,12 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/root/go/pkg/mod go mod download
 COPY . ./
 
-# All three publish TypeScript source only; extracted side by side under one
-# node_modules/@cplieger so tsc's bundler resolution finds the engine when it
-# compiles the UI. These tarballs ARE the served client bundle, so each is
-# downloaded to a file (a pipe cannot be hashed before it is consumed) and
-# digest-verified before extraction.
+# All three publish their code as TypeScript source with no built JS. The engine
+# and web-terminal-ui go side by side under node_modules/@cplieger so tsc's
+# bundler resolution finds the engine when it compiles the UI; ui goes outside
+# node_modules, since tsc never emits a module it reaches by import from under
+# it. These tarballs ARE the served client bundle, so each is downloaded to a
+# file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
 ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.50
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
@@ -80,7 +81,7 @@ ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=b03e2ca6dabd4db35d57ac3e091545c4d81c43be6d22
 ARG CPLIEGER_UI_VERSION=1.3.0-dev.103
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
 ARG CPLIEGER_UI_SHA256=7b3cdffb1375fe3d895a428b3dea7e68d5a306d9238642a37b63242d53c9afa0
-RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui node_modules/@cplieger/ui && \
+RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
@@ -92,7 +93,7 @@ RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/w
     printf '%s  /tmp/cplieger-ui.tgz\n' "$CPLIEGER_UI_SHA256" | sha256sum -c - && \
     tar -xzf /tmp/engine.tgz -C node_modules/@cplieger/web-terminal-engine --strip-components=1 && \
     tar -xzf /tmp/ui.tgz -C node_modules/@cplieger/web-terminal-ui --strip-components=1 && \
-    tar -xzf /tmp/cplieger-ui.tgz -C node_modules/@cplieger/ui --strip-components=1 && \
+    tar -xzf /tmp/cplieger-ui.tgz -C /tmp/cplieger-ui --strip-components=1 && \
     rm -f /tmp/engine.tgz /tmp/ui.tgz /tmp/cplieger-ui.tgz
 
 # Re-arm the bash SHELL before the bash-only RUNs below. It is already declared
@@ -110,20 +111,23 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # not a bundler: the committed static/index.html importmap resolves the bare specifiers
 # it leaves, and the committed static/app.js is the entry, so no app code compiles here.
 # Those steps are scripts shared with scripts/dev-build.sh so the two builds cannot drift.
-# Each package's LICENSE and NOTICE are served beside its JS; ui's system.css names its
-# icons/ and fonts/ by relative URL, so they land beside its css/. One RUN for DL3059.
+# ui compiles only the importmap's entries and the modules they import. Each package's
+# LICENSE and NOTICE are served beside its JS; ui's system.css names its icons/ and
+# fonts/ by relative URL, so they land beside its css/. One RUN for DL3059.
 RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
         node_modules/@cplieger/web-terminal-engine/src static/vendor/cplieger-web-terminal-engine && \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc ui \
         node_modules/@cplieger/web-terminal-ui/src static/vendor/cplieger-web-terminal-ui && \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc cplieger-ui \
-        node_modules/@cplieger/ui/src static/vendor/cplieger-ui && \
+        /tmp/cplieger-ui/src static/vendor/cplieger-ui \
+        feedback/toast/toast.ts feedback/announce/announce.ts && \
     bash scripts/assert-emit.sh static/index.html static && \
     bash scripts/css-bundle.sh node_modules/@cplieger/web-terminal-ui/css static/style.css && \
-    for pkg in web-terminal-engine web-terminal-ui ui; do \
+    for pkg in web-terminal-engine web-terminal-ui; do \
       cp "node_modules/@cplieger/$pkg/LICENSE" "node_modules/@cplieger/$pkg/NOTICE" "static/vendor/cplieger-$pkg/" || exit 1; \
     done && \
-    cp -R node_modules/@cplieger/ui/css node_modules/@cplieger/ui/icons node_modules/@cplieger/ui/fonts static/vendor/cplieger-ui/
+    cp -R /tmp/cplieger-ui/LICENSE /tmp/cplieger-ui/NOTICE /tmp/cplieger-ui/css /tmp/cplieger-ui/icons \
+      /tmp/cplieger-ui/fonts static/vendor/cplieger-ui/
 
 # The terminal's two web fonts, both fetched into static/vendor/fonts/ so they
 # land in the //go:embed static tree, and both TAG- or RELEASE-PINNED with a

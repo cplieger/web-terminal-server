@@ -167,14 +167,6 @@ mapfile -t ui_sources < <(cd "$UI_DIR/src" && find . -type f -name '*.ts' \
   echo "error: ui-src-empty: no .ts files under $UI_DIR/src" >&2
   exit 1
 }
-# @cplieger/ui's package.json `files` also leaves out its node-only colour CLI.
-mapfile -t cplieger_ui_sources < <(cd "$CPLIEGER_UI_DIR/src" && find . -type f -name '*.ts' \
-  ! -name '*.test.ts' ! -name '*-setup.ts' ! -name 'shell-colours*.ts' \
-  ! -path '*/test-helpers/*' ! -path '*/testdata/*')
-[ "${#cplieger_ui_sources[@]}" -gt 0 ] || {
-  echo "error: cplieger-ui-src-empty: no .ts files under $CPLIEGER_UI_DIR/src" >&2
-  exit 1
-}
 
 TS_VER="$(dockerfileArg TS_VERSION)"
 [ -n "$TS_VER" ] || {
@@ -182,7 +174,7 @@ TS_VER="$(dockerfileArg TS_VERSION)"
   exit 1
 }
 
-echo "[1/7] overlay engine, UI and @cplieger/ui TS into $NM"
+echo "[1/7] overlay engine and UI TS into $NM"
 rm -rf build static/vendor
 mkdir -p "$NM/web-terminal-engine/src" "$NM/web-terminal-ui/src"
 cp "$ENGINE_DIR/web/package.json" "$NM/web-terminal-engine/package.json"
@@ -194,10 +186,6 @@ cp "$UI_DIR/package.json" "$NM/web-terminal-ui/package.json"
 for f in "${ui_sources[@]}"; do
   mkdir -p "$NM/web-terminal-ui/src/$(dirname "$f")"
   cp "$UI_DIR/src/$f" "$NM/web-terminal-ui/src/$f"
-done
-for f in "${cplieger_ui_sources[@]}"; do
-  mkdir -p "$NM/ui/src/$(dirname "$f")"
-  cp "$CPLIEGER_UI_DIR/src/$f" "$NM/ui/src/$f"
 done
 # Wire-floor gate reads the engine's manifest from the package root, same file
 # the npm tarball carries.
@@ -221,7 +209,8 @@ bash scripts/vendor-tsc.sh "$TSC_BIN" engine \
 bash scripts/vendor-tsc.sh "$TSC_BIN" ui \
   "$NM/web-terminal-ui/src" static/vendor/cplieger-web-terminal-ui
 bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
-  "$NM/ui/src" static/vendor/cplieger-ui
+  "$CPLIEGER_UI_DIR/src" static/vendor/cplieger-ui \
+  feedback/toast/toast.ts feedback/announce/announce.ts
 
 echo "[3/7] assert every module the page imports was emitted"
 bash scripts/assert-emit.sh static/index.html static
