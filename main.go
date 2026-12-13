@@ -50,8 +50,7 @@ const (
 )
 
 // healthzPath is the readiness route: the image's baked HEALTHCHECK target,
-// the path WithProbeLogLevel quiets, the one path the login exempts, and one of
-// the two prefixes the canonical-path guard covers.
+// the path WithProbeLogLevel quiets and the one path the login exempts.
 const healthzPath = "/healthz"
 
 // reasonNotServing is the /healthz reason while the listener is not serving:
@@ -129,29 +128,23 @@ func entryPositions(indexes []int) []int {
 	return positions
 }
 
-// parseAllowedHosts reads the comma-separated ALLOWED_HOSTS list into a
-// httpserver.HostPolicy. Closes the DNS-rebinding hole an origin check alone
-// leaves open: rebinding makes Origin and Host agree (CWE-346). The same policy
-// is the list crossOrigin admits a plain-HTTP write's own origin by. The policy
-// is always active: unset, blank or all-malformed admits only a request this
-// machine sends to itself (WithLoopbackExempt), such as the healthcheck. A
-// malformed entry is dropped, which only narrows the list, and warned by
-// position.
-func parseAllowedHosts(key string) *httpserver.HostPolicy {
-	policy, invalid := httpserver.ParseHostList(strings.Split(os.Getenv(key), ","),
+// allowedHosts reads ALLOWED_HOSTS into the policy the host check and
+// crossOrigin share. Rebinding makes Origin and Host agree, so only a Host
+// allowlist closes it (CWE-346). The policy is always active: unset, blank or
+// all-refused admits only a request this machine sends to itself
+// (WithLoopbackExempt), such as the healthcheck. A refused entry is warned by
+// position only, since a compose mistake could put a credential here.
+func allowedHosts() *httpserver.HostPolicy {
+	const key = "ALLOWED_HOSTS"
+	policy, refused := httpserver.ParseHostSetting(key, httpserver.SplitHostSetting(os.Getenv(key)),
 		httpserver.WithLoopbackExempt(true),
 		httpserver.WithHostResponder(errorResponder))
-	if len(invalid) > 0 {
-		slog.Warn("dropping malformed "+key+" entries; they cannot match any browser-sent Host",
-			"positions", entryPositions(invalid),
-			"hint", "use bare hostnames or IPs only (no scheme, path, or CIDR), e.g. localhost,192.0.2.10,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR")
-	}
 	switch {
-	case policy.Size() > 0:
-	case len(invalid) > 0:
-		slog.Warn(key+" has no usable entries; refusing every request this machine does not send to itself (fail closed)",
-			"hint", "fix the entries listed in the preceding warning to restore browser access")
-	default:
+	case len(refused.Setting) > 0:
+		slog.Warn(key+" has entries no browser-sent Host can match; dropped them, the host check stays active",
+			"positions", entryPositions(refused.Setting), "kept", policy.Size(),
+			"hint", "use bare host names or IPs only (no scheme, path or CIDR), e.g. localhost,192.0.2.10,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR; with none kept, only a request this machine sends to itself is answered")
+	case policy.Size() == 0:
 		slog.Warn(key+" is unset or blank; every host is refused, except a request this machine sends to itself, until it is listed",
 			"hint", "set "+key+" to every host name or IP you browse to, e.g. localhost,192.0.2.10,term.example.com; a browser reaching a container through a published port is not on its loopback, so list localhost too")
 	}
@@ -198,7 +191,7 @@ func loadConfig() (config, error) {
 		workDir:        os.Getenv("WORK_DIR"),
 		username:       cmp.Or(envx.String("AUTH_USERNAME"), defaultUsername),
 		trustedProxies: parseTrustedProxies("TRUSTED_PROXIES"),
-		hostPolicy:     parseAllowedHosts("ALLOWED_HOSTS"),
+		hostPolicy:     allowedHosts(),
 		// PERSIST_SCROLLBACK is the opt-OUT; see static_persist.go.
 		persistScrollback: true,
 	}
@@ -505,8 +498,8 @@ func sessionCreateGate() httpserver.Middleware {
 
 // newHandler assembles the HTTP handler: the route mux wrapped in the
 // middleware chain (logging, panic recovery, security headers, host
-// allowlist, auth throttle, basic auth, cross-origin protection,
-// canonical-path guard, routes). Session handlers are passed in so a test can
+// allowlist, canonical paths, auth throttle, basic auth, cross-origin
+// protection, routes). Session handlers are passed in so a test can
 // exercise routing with stubs and no real PTY. ready gates /healthz.
 func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (http.Handler, error) {
 	mux := http.NewServeMux()
@@ -600,6 +593,10 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// evaluation) and crossOrigin (rebinding makes Origin and Host agree,
 		// defeating the origin check alone).
 		cfg.hostPolicy.Middleware(),
+		// Directly below the host check and above exceptHealthz's path
+		// match, where CanonicalPaths' docs place it, so a non-canonical
+		// path answers 400 before the login check.
+		httpserver.CanonicalPaths(errorResponder),
 		// Inside Logging (a silent throttle on a remote shell is the wrong
 		// trade) and inside the host gate (a rebinding probe can't drain the
 		// bucket meant for the real operator).
@@ -609,9 +606,6 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// WebSocket handshake is a GET, so this layer never covers /ws — the
 		// cross-origin gate there is entirely the engine's.
 		crossOrigin(cfg.hostPolicy),
-		// Innermost: an unauthenticated or cross-origin caller learns
-		// nothing about route spelling.
-		canonicalPathGuard(healthzPath, terminal.SessionsPath),
 	)
 	return handler, nil
 }
@@ -739,8 +733,9 @@ func crossOrigin(hosts *httpserver.HostPolicy) httpserver.Middleware {
 }
 
 // exceptHealthz lets a request for exactly healthzPath bypass mw, so an uptime
-// prober needs no login and never draws from the failed-login bucket. Another
-// spelling of the path still meets mw, and canonicalPathGuard refuses it after.
+// prober needs no login and never draws from the failed-login bucket. It
+// matches the decoded path, so an escaped alias such as /heal%74hz, the same
+// URI (RFC 3986 section 6.2.2.2), is exempt too.
 func exceptHealthz(mw httpserver.Middleware) httpserver.Middleware {
 	return func(next http.Handler) http.Handler {
 		guarded := mw(next)
@@ -799,50 +794,6 @@ func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-// canonicalPathRefusal is the guard's response message, a const so a test
-// can pin the wording; the catalog's non_canonical_path remediation says what
-// to send instead. Echoes no part of the request, since net/http accepts up
-// to MaxHeaderBytes of request line.
-const canonicalPathRefusal = "request path is not canonical; this route refuses rather than redirecting"
-
-// canonicalPathGuard refuses a request whose path is not the spelling
-// http.ServeMux will route, when the cleaned path falls under one of
-// prefixes. ServeMux answers 307 on a cleaned-path mismatch, and to a client
-// that does not follow redirects (curl without -L, an uptime monitor) a 307
-// reads as success, so a probe would pass having never consulted readiness.
-// Out of scope: the static mount (a browser follows the redirect) and /ws (a
-// 3xx handshake already fails).
-func canonicalPathGuard(prefixes ...string) httpserver.Middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// EscapedPath is what ServeMux itself cleans, so this verdict is
-			// exactly "would the mux answer 307 here?" — the decoded
-			// r.URL.Path would also refuse encoded dot segments ServeMux
-			// does not redirect.
-			clean, canonical := httpserver.CanonicalRequestPath(r.URL.EscapedPath())
-			if !canonical && pathUnderAny(clean, prefixes) {
-				errorResponder(w, r, http.StatusBadRequest, "non_canonical_path", canonicalPathRefusal)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
-}
-
-// pathUnderAny reports whether clean equals one of prefixes or sits beneath
-// it, matching whole path segments (so /api/sessionsfoo is not under
-// /api/sessions). Tests the CLEANED path deliberately: a non-canonical
-// request carries the wrong prefix by construction.
-func pathUnderAny(clean string, prefixes []string) bool {
-	for _, p := range prefixes {
-		root := strings.TrimSuffix(p, "/")
-		if clean == root || strings.HasPrefix(clean, root+"/") {
-			return true
-		}
-	}
-	return false
 }
 
 // cspTemplate is the Content-Security-Policy for every response; its two %s
