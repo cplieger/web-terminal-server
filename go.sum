@@ -12,8 +12,8 @@ github.com/cplieger/go/httpserver/v3 v3.0.0-dev.26 h1:y1yy2AY/4uKrg2vGinGGUYBE0w
 github.com/cplieger/go/httpserver/v3 v3.0.0-dev.26/go.mod h1:dmws51Dqqo4KETD4J5DVglgyFe0EI+6n6J/gWVmN0gI=
 github.com/cplieger/go/httpwire v1.0.0-dev.42 h1:J03RTV41+XAeZ9nSLXSLXGY++UcRK/JbxpubXNTCIBk=
 github.com/cplieger/go/httpwire v1.0.0-dev.42/go.mod h1:qQC9rIzRTRR4+SN+RdJbGpIvCFhNMu3ktV1W+3sLqO4=
-github.com/cplieger/go/jsonx v1.2.0-dev.5 h1:gTuonwZqHVzCDCwNkxLInW0QMNO0/E8vIc6PK5V49ww=
-github.com/cplieger/go/jsonx v1.2.0-dev.5/go.mod h1:5+WTZAvX44GBtyJNydDCw28Jh7D8DzBBlVMgIeuYty4=
+github.com/cplieger/go/jsonx v1.2.0-dev.6 h1:RRZoVKK55ToRSso3i/xkUZM0KJdfWoK95ScPnSjbXqA=
+github.com/cplieger/go/jsonx v1.2.0-dev.6/go.mod h1:5+WTZAvX44GBtyJNydDCw28Jh7D8DzBBlVMgIeuYty4=
 github.com/cplieger/go/masked v1.1.0-dev.3 h1:nEwyyv7ZxVqFXgimG9qCwxwHGM3mRWK41TWwDehDd9U=
 github.com/cplieger/go/masked v1.1.0-dev.3/go.mod h1:N0eIef0pWyTxOuLGCA1z0aWB1XDMk7SFRePPF39R/eQ=
 github.com/cplieger/go/pathinside v1.2.0-dev.4 h1:2PNIZMkGcaJ7hr/98SaxsNTb5ZoRU6CBNvjzj0onuzE=
@@ -28,8 +28,8 @@ github.com/cplieger/go/textsafe v1.2.0-dev.2 h1:FikQwsu/ZiLL0h2xUoFFkE9r+hG3QDxx
 github.com/cplieger/go/textsafe v1.2.0-dev.2/go.mod h1:Rtaf+NDDYytxacLjtKbcyyf1BByRHr89W4Dr0FZ6dfI=
 github.com/cplieger/go/urlform v1.3.0-dev.2 h1:vy/2eO26zrubrD7hsyBPfuKcHQ5jImocvkBm5UPO1ug=
 github.com/cplieger/go/urlform v1.3.0-dev.2/go.mod h1:YkfZlnh8zFjWs7RuwHuM9NGEDQPX0tZPx+TSou+LU/U=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.47 h1:6bQYmfjIgwXMw40me/B33+D+5nZL7HuJY/1mquVaBTs=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.47/go.mod h1:U40mTyd0nVq8nUYct200BqS0RwNVox/4Lggh+CLO7Io=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.50 h1:V5bnMgJGVYggFNK0UVpW9VchI9EcG494rI9fzDEZteE=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.50/go.mod h1:pfVROq1nwifHbd0+731pl4mQtHweEnR1E3ZoLoKEGzU=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
 golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=
