@@ -482,110 +482,12 @@ func teardownAfterServeError(signalCtx context.Context, teardown func(context.Co
 	teardown(tctx)
 }
 
-// listen binds LISTEN_ADDR. The net errors of a bind, and of the listener's
-// later Accept and Close, quote the address, which a miswired variable could
-// fill with a credential (CWE-532), so every error this listener yields names
-// the key and a fixed reason instead.
-func listen(ctx context.Context, addr string) (net.Listener, error) {
-	ln, err := bind(ctx, addr)
-	if err != nil {
-		return nil, listenFailure(ctx, err)
-	}
-	return valueFreeListener{ln}, nil
-}
-
-// bind is the socket bind listen wraps, a variable so a test can hand the
-// wrapper a listener whose errors quote an address.
-var bind = func(ctx context.Context, addr string) (net.Listener, error) {
+// listen binds LISTEN_ADDR. A variable so a test can hand main a listener
+// whose errors quote an address; TestServeFailureRecordsNeverCarryTheAddress
+// pins that none reaches a log (CWE-532).
+var listen = func(ctx context.Context, addr string) (net.Listener, error) {
 	return httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: addr})
 }
-
-func listenFailure(ctx context.Context, err error) error {
-	return fmt.Errorf("cannot listen on LISTEN_ADDR: %s", listenFailureReason(ctx, err))
-}
-
-func listenFailureReason(ctx context.Context, err error) string {
-	// A signal racing a real bind failure must not hide the reason a restart
-	// would fail again.
-	if httpserver.CausedByCancellation(ctx, err) {
-		return "interrupted before the listener was bound"
-	}
-	if errors.Is(err, syscall.EADDRINUSE) {
-		return "port already in use"
-	}
-	if dnsErr, ok := errors.AsType[*net.DNSError](err); ok {
-		switch {
-		case dnsErr.IsTimeout:
-			return "the host lookup timed out"
-		case dnsErr.IsTemporary:
-			return "the host lookup failed temporarily"
-		}
-		return "the host or port does not resolve"
-	}
-	if addrErr, ok := errors.AsType[*net.AddrError](err); ok {
-		return addrErr.Err // a fixed phrase such as "missing port in address"; Addr holds the value
-	}
-	return errnoOr(err, "the address cannot be bound")
-}
-
-// errnoOr returns the errno err wraps, whose text carries no address, or
-// fallback.
-func errnoOr(err error, fallback string) string {
-	if errno, ok := errors.AsType[syscall.Errno](err); ok {
-		return errno.Error()
-	}
-	return fallback
-}
-
-// valueFreeListener restates Accept and Close errors without the
-// *net.OpError's address. net/http prints an Accept error through
-// WithSlogErrorLog while it retries, Serve returns the last one, and Shutdown
-// returns Close's.
-type valueFreeListener struct{ net.Listener }
-
-func (l valueFreeListener) Accept() (net.Conn, error) {
-	c, err := l.Listener.Accept()
-	if err != nil {
-		return nil, newListenerError("accept", err)
-	}
-	return c, nil
-}
-
-func (l valueFreeListener) Close() error {
-	if err := l.Listener.Close(); err != nil {
-		return newListenerError("close", err)
-	}
-	return nil
-}
-
-// listenerError is a listener error whose text is LISTEN_ADDR, the operation
-// and a fixed reason. It keeps the net.Error verdicts, because net/http's
-// accept loop retries only an error whose Temporary reports true.
-type listenerError struct {
-	err                error
-	text               string
-	timeout, temporary bool
-}
-
-func newListenerError(op string, err error) *listenerError {
-	e := &listenerError{
-		err:  err,
-		text: "LISTEN_ADDR listener " + op + " failed: " + errnoOr(err, "the listener reported an error"),
-	}
-	if errors.Is(err, net.ErrClosed) {
-		e.text = "LISTEN_ADDR listener " + op + " failed: the listener is closed"
-	}
-	if ne, ok := errors.AsType[net.Error](err); ok {
-		//nolint:staticcheck // SA1019: net/http's accept loop still branches on Temporary.
-		e.timeout, e.temporary = ne.Timeout(), ne.Temporary()
-	}
-	return e
-}
-
-func (e *listenerError) Error() string   { return e.text }
-func (e *listenerError) Unwrap() error   { return e.err }
-func (e *listenerError) Timeout() bool   { return e.timeout }
-func (e *listenerError) Temporary() bool { return e.temporary }
 
 // sessionCreateGate throttles session creation in aggregate, because each
 // admitted POST forks a PTY: a burst of six absorbs a user opening several tabs

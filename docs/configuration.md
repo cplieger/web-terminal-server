@@ -45,7 +45,7 @@ A password made only of spaces gives almost no protection, and the server warns 
 - `TRUSTED_PROXIES` is a comma-separated list of reverse-proxy addresses, each one IP such as `192.0.2.10`, or a `/32` or `/128` CIDR. Only a request from one of them has its `X-Forwarded-For` header read for the access log's `client_ip`. An entry naming more than one address, such as `10.0.0.0/8`, is refused, as is a malformed one. While any entry is refused the server trusts no proxy, and it warns with the entry's position, counted from 1, never its text. Unset, the log records the direct peer. [How it works](how-it-works.md#logs) has the details.
 - `LOG_LEVEL` is `debug`, `info`, `warn` or `error`, in any case. A level offset such as `warn+1` also works. A level above `error` still shows the one line a failed start writes. An unknown value falls back to `info` with a warning. Log timestamps are UTC whatever the container's `TZ`.
 
-No setting's value appears in a startup error or warning. The message names the variable and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.
+No setting's value appears in a startup error or warning. The message names the variable, or the listener for a failure while serving, and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.
 
 ## A variable you see but do not set
 
