@@ -50,8 +50,7 @@ const (
 )
 
 // healthzPath is the readiness route: the image's baked HEALTHCHECK target,
-// the path WithProbeLogLevel quiets, the one path the login exempts, and one of
-// the two prefixes the canonical-path guard covers.
+// the path WithProbeLogLevel quiets and the one path the login exempts.
 const healthzPath = "/healthz"
 
 // reasonNotServing is the /healthz reason while the listener is not serving:
@@ -499,8 +498,8 @@ func sessionCreateGate() httpserver.Middleware {
 
 // newHandler assembles the HTTP handler: the route mux wrapped in the
 // middleware chain (logging, panic recovery, security headers, host
-// allowlist, auth throttle, basic auth, cross-origin protection,
-// canonical-path guard, routes). Session handlers are passed in so a test can
+// allowlist, canonical paths, auth throttle, basic auth, cross-origin
+// protection, routes). Session handlers are passed in so a test can
 // exercise routing with stubs and no real PTY. ready gates /healthz.
 func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (http.Handler, error) {
 	mux := http.NewServeMux()

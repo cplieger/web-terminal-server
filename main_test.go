@@ -1147,7 +1147,6 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 		}
 	})
 
-	// warnLines returns the captured lines that name ALLOWED_HOSTS.
 	warnLines := func(log string) []string {
 		var out []string
 		for line := range strings.Lines(log) {
