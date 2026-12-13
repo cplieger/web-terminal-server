@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -270,6 +271,9 @@ func workDirUnreadable(errno error) error {
 // defer.
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "health" {
+		// net/http logs peer bytes through the default logger, and Docker
+		// collects this stderr (probe's package doc).
+		log.SetOutput(io.Discard)
 		os.Exit(healthCommand(os.Stderr, listenAddr()))
 	}
 	if err := run(); err != nil {

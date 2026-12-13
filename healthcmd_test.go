@@ -35,9 +35,10 @@ func TestHealthCommand_readsTheServedVerdict(t *testing.T) {
 		name    string
 		serving bool
 		want    int
+		line    string
 	}{
-		{"serving", true, 0},
-		{"starting or draining", false, 1},
+		{"serving", true, 0, ""},
+		{"starting or draining", false, 1, "unhealthy: LISTEN_ADDR: answered 503 Service Unavailable\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var ready health.Status
@@ -49,8 +50,8 @@ func TestHealthCommand_readsTheServedVerdict(t *testing.T) {
 			if got := healthCommand(&out, addr); got != tc.want {
 				t.Fatalf("healthCommand(%q) = %d, want %d (output %q)", addr, got, tc.want, out.String())
 			}
-			if tc.want != 0 && !strings.Contains(out.String(), "503") {
-				t.Errorf("output = %q, want the failure to name the 503", out.String())
+			if out.String() != tc.line {
+				t.Errorf("output = %q, want %q", out.String(), tc.line)
 			}
 		})
 	}
@@ -91,7 +92,7 @@ func TestHealthCommand_childStderrOmitsTheAddress(t *testing.T) {
 	if code != 1 {
 		t.Errorf("exit status = %d, want 1 (stderr %q)", code, stderr)
 	}
-	prefix := "unhealthy: URL 1: "
+	prefix := "unhealthy: LISTEN_ADDR: "
 	reason, ok := strings.CutPrefix(stderr, prefix)
 	if !ok || strings.Count(stderr, "\n") != 1 || strings.TrimSpace(reason) == "" {
 		t.Errorf("stderr = %q, want one %q line with a reason", stderr, prefix)
