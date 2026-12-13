@@ -39,4 +39,4 @@ Every access line for `/healthz` is logged at `debug`, whatever its status, beca
 
 **Probing from outside.** Check `GET http://<host>:7681/healthz` and pass on status 200 only. Do not match the body. Use a 5-second timeout, check every 60 seconds, alert after 3 failures, and wait 15 seconds after a first start.
 
-When you set `ALLOWED_HOSTS`, address the server by a name in it, or it refuses the request with `403`. A reverse proxy that asks for a login refuses a prober that does not send it, so probe the port directly on your network, or give the prober the proxy's login. A Kubernetes liveness probe that must ignore readiness uses a `tcpSocket` probe on the port.
+Address the server by a name in `ALLOWED_HOSTS`, or it refuses the request with `403`. A reverse proxy that asks for a login refuses a prober that does not send it, so probe the port directly on your network, or give the prober the proxy's login. A Kubernetes liveness probe that must ignore readiness uses a `tcpSocket` probe on the port.

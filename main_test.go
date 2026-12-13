@@ -979,14 +979,13 @@ func trustedContains(prefixes []netip.Prefix, ip string) bool {
 	return false
 }
 
-// TestLoadConfigTrustedProxies covers TRUSTED_PROXIES parsing via the shared
-// httpserver.ParseCIDRs helper and its threading onto cfg.trustedProxies (consumed
-// by httpserver.WithClientIP in newHandler). Three contracts: unset yields nil (so
-// ClientIP ignores X-Forwarded-For and logs the spoof-proof socket peer), a
-// valid CIDR + bare-IP mix is parsed into containment-correct prefixes, and a
-// malformed entry is warned (by count only) and skipped while the valid subset is kept —
-// startup is never aborted. These cases mutate the process-global default logger
-// and env, so they run serially (no t.Parallel).
+// TestLoadConfigTrustedProxies pins TRUSTED_PROXIES' contracts, from
+// httpserver's "Upgrading to v3.0.0-dev.27": unset yields nil (so ClientIP
+// logs the spoof-proof socket peer), each entry names one address, and an entry
+// naming more than one address is refused by its index. A refused entry fails
+// closed: no proxy is trusted, the warning names one-based positions and never
+// the text, and startup goes on. Serial: the cases mutate the process-global
+// default logger and env.
 func TestLoadConfigTrustedProxies(t *testing.T) {
 	t.Run("unset yields nil (socket-peer default)", func(t *testing.T) {
 		setServerEnv(t, nil)
@@ -1010,8 +1009,8 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 		}
 	})
 
-	t.Run("valid CIDR and bare-IP mix parsed", func(t *testing.T) {
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "10.0.0.0/8, 192.168.1.5 , ::1"})
+	t.Run("one-address entries parsed", func(t *testing.T) {
+		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "192.0.2.10/32, 192.168.1.5 , ::1"})
 		cfg, err := loadConfig()
 		if err != nil {
 			t.Fatalf("loadConfig() error: %v", err)
@@ -1019,15 +1018,15 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 		if len(cfg.trustedProxies) != 3 {
 			t.Fatalf("trustedProxies len = %d, want 3 (%v)", len(cfg.trustedProxies), cfg.trustedProxies)
 		}
-		// The CIDR contains its range; the bare IP became a single-host prefix.
 		for _, c := range []struct {
 			ip   string
 			want bool
 		}{
-			{"10.255.0.1", true},   // inside 10.0.0.0/8
+			{"192.0.2.10", true},   // the /32 entry
+			{"192.0.2.11", false},  // a /32 trusts its one address only
 			{"192.168.1.5", true},  // the bare host itself
 			{"192.168.1.6", false}, // a neighbor of the bare host is NOT trusted
-			{"172.16.0.1", false},  // outside every entry
+			{"::1", true},
 		} {
 			if got := trustedContains(cfg.trustedProxies, c.ip); got != c.want {
 				t.Errorf("trustedProxies contains %s = %v, want %v", c.ip, got, c.want)
@@ -1035,47 +1034,52 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 		}
 	})
 
-	t.Run("malformed entries are warned and skipped, valid subset kept", func(t *testing.T) {
-		var buf bytes.Buffer
-		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	for name, tc := range map[string]struct {
+		value, positions string
+		hidden           []string
+	}{
+		"a range is refused by its position and no proxy is trusted": {
+			value: "192.0.2.10, 198.51.100.0/24", positions: "positions=[2]", hidden: []string{"198.51.100.0/24"},
+		},
+		"malformed entries are refused by position and no proxy is trusted": {
+			value: "192.0.2.10, not-an-ip, 999.999.999.999", positions: `positions="[2 3]"`, hidden: []string{"not-an-ip", "999.999.999.999"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var buf bytes.Buffer
+			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "10.0.0.0/8, not-an-ip, 999.999.999.999"})
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
-		}
-		// Startup is not aborted; only the one valid CIDR is kept.
-		if len(cfg.trustedProxies) != 1 {
-			t.Fatalf("trustedProxies len = %d, want 1 (only the valid CIDR kept)", len(cfg.trustedProxies))
-		}
-		if !trustedContains(cfg.trustedProxies, "10.1.2.3") {
-			t.Error("kept prefix does not contain 10.1.2.3; want the 10.0.0.0/8 entry retained")
-		}
-		// A Warn line reporting the malformed COUNT was emitted, and it carries none of
-		// the rejected entries: a mis-expanded variable could put a credential in one, so
-		// the values never reach the log (CWE-532).
-		log := buf.String()
-		if log == "" {
-			t.Fatal("no slog output; want a Warn reporting the malformed entry count")
-		}
-		if !strings.Contains(log, "invalid_count=2") {
-			t.Errorf("warn log %q does not report invalid_count=2", log)
-		}
-		for _, bad := range []string{"not-an-ip", "999.999.999.999"} {
-			if strings.Contains(log, bad) {
-				t.Errorf("warn log %q names the rejected entry %q; malformed values must never be logged", log, bad)
+			setServerEnv(t, map[string]string{"TRUSTED_PROXIES": tc.value})
+			cfg, err := loadConfig()
+			if err != nil {
+				t.Fatalf("loadConfig() error: %v; a refused entry must not abort startup", err)
 			}
-		}
-	})
+			if cfg.trustedProxies != nil {
+				t.Errorf("trustedProxies = %v, want nil: while an entry is refused no proxy is trusted", cfg.trustedProxies)
+			}
+			// The values never reach the log: a mis-expanded variable could put a
+			// credential in one (CWE-532).
+			log := buf.String()
+			if !strings.Contains(log, "TRUSTED_PROXIES") || !strings.Contains(log, tc.positions) {
+				t.Errorf("warn log %q, want it to name TRUSTED_PROXIES and %s", log, tc.positions)
+			}
+			for _, bad := range tc.hidden {
+				if strings.Contains(log, bad) {
+					t.Errorf("warn log %q names the rejected entry %q; refused values must never be logged", log, bad)
+				}
+			}
+		})
+	}
 }
 
 // TestLoadConfigAllowedHosts covers ALLOWED_HOSTS parsing via the shared
 // httpserver.ParseHostList helper and its threading onto cfg.hostPolicy.
-// Contracts: unset yields an INACTIVE policy (any Host accepted, the
-// backward-compatible default), a valid list canonicalizes into an
-// exact-match gate, a malformed entry is warned and DROPPED while the valid
-// subset is kept, and an all-invalid list stays ACTIVE and empty — deny-all,
-// fail closed. Serial: mutates the process-global default logger and env.
+// Contracts: unset answers only loopback, every other Host refused, reads
+// included (httpserver's "Upgrading to v3.0.0-dev.27"), with a warning that
+// says so; a valid list canonicalizes into an exact-match gate; a malformed
+// entry is warned by position and DROPPED while the valid subset is kept; and
+// an all-invalid list is deny-all too. Serial: mutates the process-global
+// default logger and env.
 func TestLoadConfigAllowedHosts(t *testing.T) {
 	allows := func(t *testing.T, policy *httpserver.HostPolicy, host, remoteAddr string) bool {
 		t.Helper()
@@ -1086,17 +1090,37 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 		return policy.Allows(req)
 	}
 
-	t.Run("unset yields an inactive policy (any Host accepted)", func(t *testing.T) {
+	t.Run("unset answers only loopback", func(t *testing.T) {
+		var buf bytes.Buffer
+		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+
 		setServerEnv(t, nil)
 		cfg, err := loadConfig()
 		if err != nil {
 			t.Fatalf("loadConfig() error: %v", err)
 		}
-		if cfg.hostPolicy.Active() {
-			t.Error("hostPolicy is active for an unset ALLOWED_HOSTS; want the permissive backward-compatible default")
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, cfg, &ready, nil)
+		for _, c := range []struct {
+			name, host, remote string
+			want               int
+		}{
+			{"a LAN read", "192.168.1.5:7681", "192.168.1.50:44444", http.StatusForbidden},
+			{"a name read", "term.example.com:7681", "192.168.1.50:44444", http.StatusForbidden},
+			{"a remote peer naming localhost", "localhost:7681", "192.168.1.50:44444", http.StatusForbidden},
+			{"a loopback read", "localhost:7681", "127.0.0.1:54321", http.StatusOK},
+		} {
+			req := httptest.NewRequest(http.MethodGet, "http://"+c.host+"/", nil)
+			req.RemoteAddr = c.remote
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != c.want {
+				t.Errorf("%s: GET / on Host %s = %d, want %d", c.name, c.host, rec.Code, c.want)
+			}
 		}
-		if !allows(t, cfg.hostPolicy, "anything.example:7681", "") {
-			t.Error("inactive policy rejected a request; unset ALLOWED_HOSTS must accept every Host")
+		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except a request this machine sends to itself") || !strings.Contains(log, "until it is listed") {
+			t.Errorf("warn log %q, want it to say every host is refused, except a request this machine sends to itself, until it is listed", log)
 		}
 	})
 
@@ -1139,8 +1163,8 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 		if !allows(t, cfg.hostPolicy, "localhost:7681", "192.168.1.50:44444") {
 			t.Error("valid entry localhost missing from the allowlist")
 		}
-		if !strings.Contains(buf.String(), "invalid_count=1") {
-			t.Errorf("warn log %q does not report invalid_count=1", buf.String())
+		if !strings.Contains(buf.String(), "positions=[1]") {
+			t.Errorf("warn log %q does not report positions=[1]", buf.String())
 		}
 		if strings.Contains(buf.String(), "http://term.example.com") {
 			t.Errorf("warn log %q names the rejected entry; malformed values must never be logged", buf.String())
@@ -1239,15 +1263,6 @@ func TestHostAllowlistGatesRoutes(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("zero-value config stays permissive", func(t *testing.T) {
-		open := newTestHandler(t, config{}, &ready, nil)
-		rec := httptest.NewRecorder()
-		open.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://anything.example:7681/healthz", nil))
-		if rec.Code != http.StatusOK {
-			t.Errorf("GET /healthz with no host policy = %d, want %d (unset ALLOWED_HOSTS must stay backward compatible)", rec.Code, http.StatusOK)
-		}
-	})
 }
 
 // TestHostAllowlistRunsBeforeBasicAuth pins the middleware ordering contract:
@@ -2844,8 +2859,9 @@ func pageRequest(method, target string, body io.Reader) *http.Request {
 // TestCrossOriginChecksEveryWrite pins the write gate through the real chain.
 // A browser sends no Sec-Fetch-Site over plain HTTP to a LAN address, so such a
 // write passes only when its Origin is its own origin on a Host ALLOWED_HOSTS
-// lists; an unset list refuses it, and Sec-Fetch-Site: same-origin passes with
-// no list. Each pass is asserted beside the refusals, since a layer that refused
+// lists. An unset list refuses every non-loopback Host at the host gate, reads and
+// Sec-Fetch-Site: same-origin writes included, and Sec-Fetch-Site: same-origin
+// passes on a loopback Host the list leaves out. Each pass is asserted beside the refusals, since a layer that refused
 // everything would satisfy them alone.
 func TestCrossOriginChecksEveryWrite(t *testing.T) {
 	setServerEnv(t, nil)
@@ -2865,13 +2881,14 @@ func TestCrossOriginChecksEveryWrite(t *testing.T) {
 	}{
 		{name: "own origin on a listed name", policy: listed, host: "term.example.com:7681", origin: "http://term.example.com:7681"},
 		{name: "own origin on a listed IP", policy: listed, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681"},
-		{name: "own origin with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", wantCode: "cross_origin_refused"},
+		{name: "own origin with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", wantCode: "host_not_allowed"},
 		// The host gate admits a loopback peer naming localhost unlisted, so
 		// this write reaches crossOrigin with a Host the list does not name.
 		{name: "own origin on an unlisted host", policy: listed, host: "localhost:7681", remote: "127.0.0.1:50000", origin: "http://localhost:7681", wantCode: "cross_origin_refused"},
 		{name: "own origin on an unlisted LAN host", policy: listed, host: "192.168.1.9:7681", origin: "http://192.168.1.9:7681", wantCode: "host_not_allowed"},
 		{name: "own origin over https on a plain-HTTP request", policy: listed, host: "term.example.com:7681", origin: "https://term.example.com:7681", wantCode: "cross_origin_refused"},
-		{name: "same-origin fetch metadata with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", site: "same-origin"},
+		{name: "same-origin fetch metadata with ALLOWED_HOSTS unset", policy: unset.hostPolicy, host: "192.168.1.5:7681", origin: "http://192.168.1.5:7681", site: "same-origin", wantCode: "host_not_allowed"},
+		{name: "same-origin fetch metadata on an unlisted loopback host", policy: listed, host: "localhost:7681", remote: "127.0.0.1:50000", origin: "http://localhost:7681", site: "same-origin"},
 		{name: "cross-site fetch metadata", policy: listed, host: "term.example.com:7681", origin: "https://attacker.example.net", site: "cross-site", wantCode: "cross_origin_refused"},
 		{name: "cross-site origin without fetch metadata", policy: listed, host: "term.example.com:7681", origin: "http://attacker.example.net", wantCode: "cross_origin_refused"},
 		{name: "no origin and no fetch metadata", policy: listed, host: "term.example.com:7681", wantCode: "cross_origin_refused"},
@@ -2912,50 +2929,6 @@ func TestCrossOriginChecksEveryWrite(t *testing.T) {
 			}
 			if !strings.Contains(envelope.Remediation, "ALLOWED_HOSTS") {
 				t.Errorf("refusal remediation = %q, want it to name ALLOWED_HOSTS", envelope.Remediation)
-			}
-		})
-	}
-}
-
-// TestWarnIfNoAllowedHosts pins the startup warning for an unset ALLOWED_HOSTS:
-// it says plain-HTTP writes will be refused, with or without AUTH_PASSWORD, and
-// names DNS rebinding only without one. It carries no operator value. Serial:
-// it replaces the process-global logger.
-func TestWarnIfNoAllowedHosts(t *testing.T) {
-	const password = "pw-zzmarkerzz"
-	for _, tc := range []struct {
-		name          string
-		policy        *httpserver.HostPolicy
-		password      string
-		wantWarn      bool
-		wantRebinding bool
-	}{
-		{name: "listed, no password", policy: hostPolicyFor(t, "term.example.com")},
-		{name: "listed, password", policy: hostPolicyFor(t, "term.example.com"), password: password},
-		{name: "unset, no password", wantWarn: true, wantRebinding: true},
-		{name: "unset, password", password: password, wantWarn: true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var buf bytes.Buffer
-			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn, ReplaceAttr: dropTime})))
-
-			warnIfNoAllowedHosts(tc.policy, masked.NewSecret(tc.password))
-
-			log := buf.String()
-			if !tc.wantWarn {
-				if log != "" {
-					t.Errorf("warnIfNoAllowedHosts warned with ALLOWED_HOSTS set: %q", log)
-				}
-				return
-			}
-			if !strings.Contains(log, "ALLOWED_HOSTS") || !strings.Contains(log, "plain HTTP") || !strings.Contains(log, "refused") {
-				t.Errorf("warning = %q, want it to say plain-HTTP writes will be refused without ALLOWED_HOSTS", log)
-			}
-			if got := strings.Contains(log, "DNS rebinding open"); got != tc.wantRebinding {
-				t.Errorf("warning = %q, names DNS rebinding open = %v, want %v", log, got, tc.wantRebinding)
-			}
-			if strings.Contains(log, password) {
-				t.Errorf("warning = %q carries the AUTH_PASSWORD value", log)
 			}
 		})
 	}

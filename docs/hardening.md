@@ -34,7 +34,7 @@ A terminal connects at `/ws?session=<id>`. With `AUTH_PASSWORD` set, anyone who 
 
 DNS rebinding reaches even a terminal bound to loopback, through your own browser. A malicious page makes its own host name resolve to this server, and the browser's same-origin checks then pass because the page's origin and the `Host` header agree.
 
-Either of two settings stops it. `ALLOWED_HOSTS` set to the exact names you browse to makes the server refuse every other `Host`. Two kinds of request the container sends to itself are the exception. One comes from loopback and names a loopback host, and the other comes from the address `LISTEN_ADDR` binds and names that address. The image's health check is one of them. `AUTH_PASSWORD` works too, because the attacker's page cannot present your credentials. The server warns at startup when neither is set.
+The server refuses every `Host` that `ALLOWED_HOSTS` leaves out, and with the list unset it refuses every one. Two kinds of request the container sends to itself are the exception. One comes from loopback and names a loopback host, and the other comes from the address `LISTEN_ADDR` binds and names that address. The image's health check is one of them. `AUTH_PASSWORD` also stops it, because the attacker's page cannot present your credentials.
 
 ## Lines stored in the browser
 
