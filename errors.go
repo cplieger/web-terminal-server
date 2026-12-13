@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/cplieger/go/errcode"
-	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/httpwire"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
@@ -35,4 +34,4 @@ var catalog = func() *httpwire.Catalog {
 
 // errorResponder writes every refusal the app's own layers answer, at the
 // catalog's status and with its remediation.
-var errorResponder = httpserver.ErrorResponder(catalog.Responder())
+var errorResponder = catalog.Responder()

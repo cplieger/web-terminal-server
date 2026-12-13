@@ -5,10 +5,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -19,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/slogx/capture"
 )
 
@@ -32,7 +29,7 @@ const (
 	mainChildEnv = "WTS_TEST_RUN_MAIN"
 	mainChildArg = "-wts-test-run-main"
 	// mainChildListenerEnv names a fakeListeners entry the child's listen
-	// wraps instead of binding LISTEN_ADDR.
+	// returns instead of binding LISTEN_ADDR.
 	mainChildListenerEnv = "WTS_TEST_LISTENER"
 )
 
@@ -44,7 +41,7 @@ func TestMain(m *testing.M) {
 			if !ok {
 				panic("unknown " + mainChildListenerEnv + " " + name)
 			}
-			bind = func(context.Context, string) (net.Listener, error) { return fake(), nil }
+			listen = func(context.Context, string) (net.Listener, error) { return fake(), nil }
 		}
 		main()
 		return
@@ -313,49 +310,6 @@ func TestStartupOutputNeverCarriesASettingValue(t *testing.T) {
 	}
 }
 
-// TestListenFailureNamesTheKeyAndAFixedReason pins the translation of each
-// bind failure shape: the wrapped net errors quote the address.
-func TestListenFailureNamesTheKeyAndAFixedReason(t *testing.T) {
-	const credential = "hunter2-cred-7f3a91"
-	wrap := func(err error) error { return fmt.Errorf("httpserver: LISTEN_ADDR %q: %w", credential, err) }
-	opErr := func(errno syscall.Errno) error {
-		return wrap(&net.OpError{Op: "listen", Net: "tcp", Err: &os.SyscallError{Syscall: "bind", Err: errno}})
-	}
-	canceled, cancel := context.WithCancel(t.Context())
-	cancel()
-	for name, tc := range map[string]struct {
-		ctx  context.Context
-		err  error
-		want string
-	}{
-		"port in use":  {ctx: t.Context(), err: opErr(syscall.EADDRINUSE), want: "port already in use"},
-		"other errno":  {ctx: t.Context(), err: opErr(syscall.EACCES), want: syscall.EACCES.Error()},
-		"missing port": {ctx: t.Context(), err: wrap(&net.AddrError{Err: "missing port in address", Addr: credential}), want: "missing port in address"},
-		"unresolvable": {ctx: t.Context(), err: wrap(&net.DNSError{Err: "no such host", Name: credential, IsNotFound: true}), want: "does not resolve"},
-		"lookup timed out": {
-			ctx: t.Context(), err: wrap(&net.DNSError{Err: "i/o timeout", Name: credential, IsTimeout: true}), want: "lookup timed out",
-		},
-		"lookup failed temporarily": {
-			ctx: t.Context(), err: wrap(&net.DNSError{Err: "server misbehaving", Name: credential, IsTemporary: true}),
-			want: "lookup failed temporarily",
-		},
-		"interrupted": {ctx: canceled, err: wrap(context.Canceled), want: "interrupted"},
-		// A signal arriving while a bind fails for its own reason.
-		"bind failure beside a cancellation": {ctx: canceled, err: opErr(syscall.EACCES), want: syscall.EACCES.Error()},
-		"unknown shape":                      {ctx: t.Context(), err: errors.New(credential), want: "cannot be bound"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			got := listenFailure(tc.ctx, tc.err).Error()
-			if !strings.HasPrefix(got, "cannot listen on LISTEN_ADDR: ") || !strings.Contains(got, tc.want) {
-				t.Errorf("listenFailure() = %q, want LISTEN_ADDR and %q", got, tc.want)
-			}
-			if strings.Contains(got, credential) {
-				t.Errorf("listenFailure() = %q carries the address", got)
-			}
-		})
-	}
-}
-
 // credentialAddr is a listener address with a credential in it, as a
 // miswired LISTEN_ADDR would give after a successful bind.
 type credentialAddr struct{}
@@ -421,49 +375,8 @@ var fakeListeners = map[string]func() net.Listener{
 	"close-fails":  func() net.Listener { return newCloseFailingListener() },
 }
 
-// listenOver makes listen wrap ln instead of binding, for the test's lifetime.
-func listenOver(t *testing.T, ln net.Listener) net.Listener {
-	t.Helper()
-	prev := bind
-	bind = func(context.Context, string) (net.Listener, error) { return ln, nil }
-	t.Cleanup(func() { bind = prev })
-	wrapped, err := listen(t.Context(), ":7681")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return wrapped
-}
-
-// TestServeErrorsKeepTheirCause pins that the listener listen returns keeps
-// net/http's retry of a temporary Accept error and every error's cause.
-func TestServeErrorsKeepTheirCause(t *testing.T) {
-	capture.SwapDefault(t, slog.New(slog.DiscardHandler))
-	t.Run("accept", func(t *testing.T) {
-		inner := &failingListener{}
-		// The bound stops a retry that never ends; Run then returns nil.
-		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-		defer cancel()
-		err := httpserver.Run(ctx, httpserver.New(http.NotFoundHandler()), listenOver(t, inner))
-		if inner.accepts.Load() != 2 {
-			t.Errorf("Accept calls = %d, want 2: the temporary error must still be retried", inner.accepts.Load())
-		}
-		if !errors.Is(err, syscall.EPERM) {
-			t.Errorf("Run() = %v, want the EPERM reachable with errors.Is", err)
-		}
-	})
-	t.Run("close on shutdown", func(t *testing.T) {
-		inner := newCloseFailingListener()
-		ctx, cancel := context.WithCancel(t.Context())
-		go func() { <-inner.accepting; cancel() }()
-		err := httpserver.Run(ctx, httpserver.New(http.NotFoundHandler()), listenOver(t, inner))
-		if !errors.Is(err, syscall.EIO) {
-			t.Errorf("Run() = %v, want the Close EIO reachable with errors.Is", err)
-		}
-	})
-}
-
 // TestServeFailureRecordsNeverCarryTheAddress pins, through main, that a
-// listener failure after the bind names LISTEN_ADDR and the errno but never the
+// listener failure after the bind names the socket failure but never the
 // address: the line net/http logs while it retries, and the one stage=serve
 // record of an accept that fails or of a shutdown whose Close fails.
 func TestServeFailureRecordsNeverCarryTheAddress(t *testing.T) {
@@ -478,12 +391,12 @@ func TestServeFailureRecordsNeverCarryTheAddress(t *testing.T) {
 		reason   string
 	}{
 		"accept-fails": {
-			retry:  "LISTEN_ADDR listener accept failed: " + syscall.EMFILE.Error(),
-			reason: "http server exited: LISTEN_ADDR listener accept failed: " + syscall.EPERM.Error(),
+			retry:  "httpserver: the listener could not accept a connection: too many open files",
+			reason: "http server exited: httpserver: the listener could not accept a connection: the operation is not permitted",
 		},
 		"close-fails": {
 			onRecord: sigterm,
-			reason:   "http server exited: LISTEN_ADDR listener close failed: " + syscall.EIO.Error(),
+			reason:   "http server exited: httpserver: the listener could not be closed: an input or output error",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
