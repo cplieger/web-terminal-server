@@ -143,7 +143,7 @@ web-terminal-server serves no metrics and ships no alert rules. The image has a 
 
 ## Credits
 
-The terminal is [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), both by the same author. Its text font is [Monaspace](https://github.com/githubnext/monaspace) Neon NF, by GitHub Next.
+The terminal is [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), both by the same author, and its toasts and screen-reader announcements come from [@cplieger/ui](https://github.com/cplieger/ui), by the same author too. Its text font is [Monaspace](https://github.com/githubnext/monaspace) Neon NF, by GitHub Next.
 
 ## Contributing
 
@@ -157,6 +157,6 @@ This project was built with AI assistance. The human maintainer defines architec
 
 ## License
 
-MPL-2.0. See [LICENSE](LICENSE). The image carries the license text of every bundled component under `/usr/share/licenses/`.
+MPL-2.0. See [LICENSE](LICENSE). The image carries its own license text and that of every Go module built into it under `/usr/share/licenses/`. Each browser library and font keeps its licence beside it under `/vendor/`.
 
-The image redistributes two web fonts under their own licences, each served beside the font it covers. Monaspace Neon NF is under the SIL Open Font License 1.1 (`/vendor/fonts/MonaspaceNeonNF-LICENSE`). Web Terminal Glyphs, the tiling overlay listed ahead of it, is under Apache-2.0 (`/vendor/fonts/WebTerminalGlyphs-LICENSE`, with its `/vendor/fonts/WebTerminalGlyphs-NOTICE`).
+The image redistributes web fonts and icons under their own licences, each served beside the files it covers. Monaspace Neon NF is under the SIL Open Font License 1.1 (`/vendor/fonts/MonaspaceNeonNF-LICENSE`). Web Terminal Glyphs, the tiling overlay listed ahead of it, is under Apache-2.0 (`/vendor/fonts/WebTerminalGlyphs-LICENSE`, with its `/vendor/fonts/WebTerminalGlyphs-NOTICE`). The toast stylesheet from @cplieger/ui brings the Atkinson Hyperlegible fonts, under the SIL Open Font License 1.1 (`/vendor/cplieger-ui/fonts/`), and icons drawn from Lucide and Feather, under ISC and MIT (`/vendor/cplieger-ui/icons/LICENSE-lucide`).

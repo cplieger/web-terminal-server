@@ -1,3 +1,5 @@
+import { announce, installAnnouncer } from "@cplieger/ui/announce";
+import { toast } from "@cplieger/ui/toast";
 import {
   clearLocalScrollback,
   createTerminal,
@@ -13,6 +15,9 @@ if (!persist) {
   clearLocalScrollback();
 }
 
+// No signal: the page's live regions stay for the tab's lifetime.
+installAnnouncer();
+
 // The root goes in as a SELECTOR and the preset as an ARROW so both resolve
 // inside createTerminal's failure boundary: a missing #terminal or a throwing
 // preset renders the library's "Terminal failed to start" panel instead of a
@@ -23,6 +28,16 @@ createTerminal("#terminal", {
   features: () => presetTabbed({ attentionIcons: true }),
   split: true,
   loading: document.getElementById("loading"),
+  announce,
+  // ui's handle.update takes the whole options again, so the base rides along.
+  toast: ({ message, ms, sticky }) => {
+    const base = { life: ms, sticky };
+    const handle = toast({ ...base, title: message });
+    return {
+      update: (next) => handle.update({ ...base, title: next }),
+      dismiss: () => handle.dismiss(),
+    };
+  },
   // Omitted rather than passed as undefined when off: the option's presence is
   // what enables the feature.
   ...(persist ? { persistScrollback: localScrollbackStorage() } : {}),

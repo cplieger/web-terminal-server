@@ -77,6 +77,7 @@ The `/root` folder hides the image's `.bashrc` and `.profile`, so the shell star
 | Debian, slim variant | The base image, pinned by digest. `apt-get upgrade` runs at build time, so each release ships the current Debian security updates. |
 | [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) | The Go engine that runs each terminal, and its TypeScript browser renderer. |
 | [web-terminal-ui](https://github.com/cplieger/web-terminal-ui) | The touch-first browser interface. |
+| [@cplieger/ui](https://github.com/cplieger/ui) | The page's toasts and screen-reader announcements, with the stylesheet, fonts and icons they use. |
 | [httpserver](https://github.com/cplieger/go/tree/main/httpserver) | The HTTP plumbing: access logging, middleware, security headers, static files and rate limiting. |
 | [health](https://github.com/cplieger/go/tree/main/health) | The `/healthz` readiness answer and the `health` command the image's healthcheck runs. |
 | [envx](https://github.com/cplieger/go/tree/main/envx), [slogx](https://github.com/cplieger/go/tree/main/slogx) | Typed environment parsing and the structured-logging setup. |
@@ -88,4 +89,4 @@ The base image is pinned by digest, and every archive downloaded at build time i
 
 The runtime image adds bash, curl and CA certificates to Debian, so the terminals start with those tools and whatever you mount.
 
-The image carries the license text of web-terminal-server and of every Go module built into it under `/usr/share/licenses/`. Each font's license file is served beside the font, under `/vendor/fonts/`.
+The image carries the license text of web-terminal-server and of every Go module built into it under `/usr/share/licenses/`. Each font's license file is served beside the font, under `/vendor/fonts/` and `/vendor/cplieger-ui/fonts/`. Each browser library's LICENSE and NOTICE are served beside its code, under `/vendor/cplieger-<library>/`.
