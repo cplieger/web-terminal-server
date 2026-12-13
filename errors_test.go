@@ -33,14 +33,14 @@ func TestCatalogOwnsEngineCodes(t *testing.T) {
 	}
 }
 
-// The three httpserver codes this app rewords carry its words, so a misspelt key
+// The two httpserver codes this app rewords carry its words, so a misspelt key
 // in the catalog's set cannot leave the built-in words in place.
 func TestCatalogRewordsServerCodes(t *testing.T) {
 	base, err := httpwire.NewCatalog()
 	if err != nil {
 		t.Fatalf("NewCatalog() error: %v", err)
 	}
-	for _, code := range []errcode.Code{"cross_origin_refused", "host_not_allowed", "rate_limited"} {
+	for _, code := range []errcode.Code{"cross_origin_refused", "rate_limited"} {
 		t.Run(string(code), func(t *testing.T) {
 			got, _ := catalog.Lookup(code)
 			builtin, _ := base.Lookup(code)
@@ -48,5 +48,14 @@ func TestCatalogRewordsServerCodes(t *testing.T) {
 				t.Errorf("catalog %q remediation = %q, the built-in words, want this app's", code, got.Remediation)
 			}
 		})
+	}
+}
+
+// host_not_allowed carries the sentence httpserver's requests-and-responses.md
+// gives HostRefusalSpecs("ALLOWED_HOSTS"), so a refusal names the setting.
+func TestCatalogHostRefusalNamesTheSetting(t *testing.T) {
+	const want = "Add this request's host name to ALLOWED_HOSTS, or use a host name it lists."
+	if got, ok := catalog.Lookup("host_not_allowed"); !ok || got.Remediation != want {
+		t.Errorf("catalog host_not_allowed = %+v (found %v), want remediation %q", got, ok, want)
 	}
 }

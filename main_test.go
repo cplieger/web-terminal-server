@@ -886,7 +886,7 @@ func TestHealthzNeedsNoLogin(t *testing.T) {
 		for _, path := range []string{
 			"/", "/index.html", "/style.css", "/ws", "/ws?session=abc",
 			terminal.SessionsPath, terminal.SessionsPath + "/events", terminal.SessionsPath + "/abc",
-			"/healthz/", "//healthz", "/healthz/x",
+			"/healthz/", "/healthz/x",
 		} {
 			rec := get(fresh(), http.MethodGet, path, nil)
 			if rec.Code != http.StatusUnauthorized {
@@ -1072,14 +1072,13 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 	}
 }
 
-// TestLoadConfigAllowedHosts covers ALLOWED_HOSTS parsing via the shared
-// httpserver.ParseHostList helper and its threading onto cfg.hostPolicy.
-// Contracts: unset answers only loopback, every other Host refused, reads
-// included (httpserver's "Upgrading to v3.0.0-dev.27"), with a warning that
-// says so; a valid list canonicalizes into an exact-match gate; a malformed
-// entry is warned by position and DROPPED while the valid subset is kept; and
-// an all-invalid list is deny-all too. Serial: mutates the process-global
-// default logger and env.
+// TestLoadConfigAllowedHosts pins ALLOWED_HOSTS as docs/configuration.md "Host
+// names" and httpserver's ParseHostSetting docs state it: unset answers only
+// loopback, with a warning that says so; a valid list is an exact-match gate; a
+// refused entry is dropped and named in one Warn line by its position, counted
+// from 1 with blank entries counted, never by its text, while the server keeps
+// serving the rest; an all-refused list admits only loopback. Serial: mutates
+// the process-global default logger and env.
 func TestLoadConfigAllowedHosts(t *testing.T) {
 	allows := func(t *testing.T, policy *httpserver.HostPolicy, host, remoteAddr string) bool {
 		t.Helper()
@@ -1148,49 +1147,77 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 		}
 	})
 
-	t.Run("malformed entries are warned and dropped, valid subset kept", func(t *testing.T) {
+	// warnLines returns the captured lines that name ALLOWED_HOSTS.
+	warnLines := func(log string) []string {
+		var out []string
+		for line := range strings.Lines(log) {
+			if strings.Contains(line, "ALLOWED_HOSTS") {
+				out = append(out, line)
+			}
+		}
+		return out
+	}
+
+	t.Run("a refused entry is reported by position and the rest keeps serving", func(t *testing.T) {
 		var buf bytes.Buffer
 		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
-		setServerEnv(t, map[string]string{"ALLOWED_HOSTS": "http://term.example.com, localhost"})
+		// The third entry, counting the blank second, is a URL no Host can match.
+		const refused = "http://shell.example.net"
+		setServerEnv(t, map[string]string{"ALLOWED_HOSTS": "localhost,," + refused + ",192.168.1.5"})
 		cfg, err := loadConfig()
 		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
+			t.Fatalf("loadConfig() error: %v; a refused entry must not fail start", err)
 		}
-		if got := cfg.hostPolicy.Size(); got != 1 {
-			t.Fatalf("hostPolicy size = %d, want 1 (the malformed entry dropped, the valid one kept)", got)
+		lines := warnLines(buf.String())
+		if len(lines) != 1 {
+			t.Fatalf("warn lines naming ALLOWED_HOSTS = %q, want exactly one", lines)
 		}
-		if !allows(t, cfg.hostPolicy, "localhost:7681", "192.168.1.50:44444") {
-			t.Error("valid entry localhost missing from the allowlist")
+		if !strings.Contains(lines[0], "level=WARN") || !strings.Contains(lines[0], "positions=[3]") {
+			t.Errorf("warn line %q, want a WARN naming positions=[3]", lines[0])
 		}
-		if !strings.Contains(buf.String(), "positions=[1]") {
-			t.Errorf("warn log %q does not report positions=[1]", buf.String())
+		if strings.Contains(buf.String(), "shell.example.net") {
+			t.Errorf("warn log %q names the refused entry's text; only its position may be logged", buf.String())
 		}
-		if strings.Contains(buf.String(), "http://term.example.com") {
-			t.Errorf("warn log %q names the rejected entry; malformed values must never be logged", buf.String())
+
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, cfg, &ready, nil)
+		for host, want := range map[string]int{
+			"localhost:7681":         http.StatusOK,
+			"192.168.1.5:7681":       http.StatusOK,
+			"shell.example.net:7681": http.StatusForbidden,
+		} {
+			req := httptest.NewRequest(http.MethodGet, "http://"+host+"/", nil)
+			req.RemoteAddr = "192.168.1.50:44444"
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != want {
+				t.Errorf("GET / on Host %s = %d, want %d", host, rec.Code, want)
+			}
 		}
 	})
 
-	t.Run("all-invalid list fails closed (active empty, deny-all warned)", func(t *testing.T) {
+	t.Run("an all-refused list admits only loopback", func(t *testing.T) {
 		var buf bytes.Buffer
 		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
-		setServerEnv(t, map[string]string{"ALLOWED_HOSTS": ":7681"})
+		setServerEnv(t, map[string]string{"ALLOWED_HOSTS": ":9999"})
 		cfg, err := loadConfig()
 		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
+			t.Fatalf("loadConfig() error: %v; a refused entry must not fail start", err)
 		}
-		if !cfg.hostPolicy.Active() || cfg.hostPolicy.Size() != 0 {
-			t.Fatalf("hostPolicy active=%v size=%d, want an active empty policy (fail closed, never fall open)", cfg.hostPolicy.Active(), cfg.hostPolicy.Size())
+		if lines := warnLines(buf.String()); len(lines) != 1 || !strings.Contains(lines[0], "positions=[1]") {
+			t.Errorf("warn lines naming ALLOWED_HOSTS = %q, want exactly one naming positions=[1]", lines)
+		}
+		if strings.Contains(buf.String(), ":9999") {
+			t.Errorf("warn log %q names the refused entry's text", buf.String())
 		}
 		if allows(t, cfg.hostPolicy, "term.example.com:7681", "192.168.1.50:44444") {
-			t.Error("non-loopback request admitted by an active empty policy; all-invalid configuration must deny-all")
+			t.Error("a remote request was admitted; an all-refused list must keep the host check active")
 		}
 		if !allows(t, cfg.hostPolicy, "127.0.0.1:7681", "127.0.0.1:54321") {
-			t.Error("loopback healthcheck shape rejected; the carve-out must survive an all-invalid configuration")
-		}
-		if !strings.Contains(buf.String(), "no usable entries") {
-			t.Errorf("warn log %q does not name the deny-all state", buf.String())
+			t.Error("the loopback healthcheck was refused; the loopback exemption must survive an all-refused list")
 		}
 	})
 }
@@ -1200,11 +1227,11 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 // test on any invalid entry — handler tests configure only valid lists.
 func hostPolicyFor(t *testing.T, entries ...string) *httpserver.HostPolicy {
 	t.Helper()
-	policy, invalid := httpserver.ParseHostList(entries,
+	policy, refused := httpserver.ParseHostSetting("ALLOWED_HOSTS", entries,
 		httpserver.WithLoopbackExempt(true),
 		httpserver.WithHostResponder(errorResponder))
-	if len(invalid) > 0 {
-		t.Fatalf("test allowlist has invalid entries: %v", invalid)
+	if len(refused.Setting) > 0 {
+		t.Fatalf("test allowlist has refused entries at %v", refused.Setting)
 	}
 	return policy
 }
@@ -2066,14 +2093,13 @@ func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	}
 }
 
-// TestCanonicalPathGuard pins the canonical-path guard (httpserver.
-// CanonicalRequestPath). ServeMux cleans the request path before selecting
-// a pattern and answers 307 when it differs, before any handler runs — a
-// SUCCESS status to a client that does not follow redirects, so a probe of
-// `//healthz` would pass having never invoked the readiness gate. The guard
-// refuses those spellings on the probe and session-API surfaces; the static
-// mount keeps its redirects.
-func TestCanonicalPathGuard(t *testing.T) {
+// TestCanonicalPaths pins the non-canonical-path refusal as httpserver's
+// requests-and-responses.md "CanonicalPaths" states it: every route answers
+// 400 non_canonical_path, never a redirect, to a path ServeMux would clean or
+// one with a segment that percent-decodes to "." or "..", and passes a
+// canonical path or an escaped alias of one. It runs directly below the Host
+// check and above the /healthz login exemption.
+func TestCanonicalPaths(t *testing.T) {
 	var ready health.Status
 	ready.Set(true)
 	h := newTestHandler(t, config{}, &ready, nil)
@@ -2083,96 +2109,76 @@ func TestCanonicalPathGuard(t *testing.T) {
 		return rec
 	}
 
-	t.Run("guarded prefixes refuse a non-canonical spelling", func(t *testing.T) {
-		// Each of these is a path ServeMux would answer 307 for, on a route
-		// whose caller is a machine that may not follow it.
+	t.Run("a dot, dot-dot or empty segment is refused on every route", func(t *testing.T) {
 		for _, path := range []string{
 			"//healthz",
 			"/./healthz",
 			"/anything/../healthz",
 			"//api/sessions",
 			"/api/./sessions",
-			"//api/sessions/events",
 			"/api/sessions/x/../events",
+			"/api/sessions/%2e%2e",
+			"/api/sessions/x/.%2E",
+			"/%2e/healthz",
+			"//",
+			"/./index.html",
+			"/x/../favicon.svg",
+			"//ws",
 		} {
 			rec := get(path)
 			if rec.Code != http.StatusBadRequest {
-				t.Errorf("GET %q = %d, want 400 (a 307 here reads as success to a probe without -L)", path, rec.Code)
+				t.Errorf("GET %q = %d, want 400", path, rec.Code)
 			}
-			if body := rec.Body.String(); !strings.Contains(body, "non_canonical_path") {
+			if body := rec.Body.String(); !strings.Contains(body, `"code":"non_canonical_path"`) {
 				t.Errorf("GET %q body = %q, want the non_canonical_path envelope", path, body)
 			}
 			if loc := rec.Header().Get("Location"); loc != "" {
-				t.Errorf("GET %q set Location %q; the guard must refuse, not redirect", path, loc)
+				t.Errorf("GET %q set Location %q, want a refusal, not a redirect", path, loc)
 			}
 		}
 	})
 
-	t.Run("canonical spellings on the same routes pass", func(t *testing.T) {
+	t.Run("a canonical path or an escaped alias of one passes", func(t *testing.T) {
 		for path, want := range map[string]int{
 			healthzPath:            http.StatusOK,
+			"/heal%74hz":           http.StatusOK,
+			"/":                    http.StatusOK,
 			"/api/sessions":        http.StatusOK,
 			"/api/sessions/events": http.StatusOK,
 			"/api/sessions/abc123": http.StatusOK,
-			"/healthz/":            http.StatusNotFound, // canonical, simply not a route
+			"/healthz/":            http.StatusNotFound,
+			"/index.html":          http.StatusMovedPermanently,
 		} {
 			if code := get(path).Code; code != want {
-				t.Errorf("GET %q = %d, want %d (the guard must not touch a canonical path)", path, code, want)
+				t.Errorf("GET %q = %d, want %d", path, code, want)
 			}
 		}
 	})
 
-	t.Run("static paths keep their redirects", func(t *testing.T) {
-		// The cleaning redirect a browser follows, on the unguarded static
-		// mount. Refusing these would break relative asset loads that work
-		// today for no gain.
-		for _, path := range []string{"//", "//index.html", "//favicon.svg"} {
-			rec := get(path)
-			if rec.Code != http.StatusTemporaryRedirect {
-				t.Errorf("GET %q = %d, want 307 (static redirects are legitimate and must survive the guard)", path, rec.Code)
-			}
-			if rec.Header().Get("Location") == "" {
-				t.Errorf("GET %q = 307 with no Location", path)
-			}
-		}
-		// The file-server redirect on an ALREADY-canonical path, which the
-		// guard never had a verdict on: /index.html is served as "./".
-		if rec := get("/index.html"); rec.Code != http.StatusMovedPermanently {
-			t.Errorf("GET /index.html = %d, want 301 (the file server's own redirect must survive)", rec.Code)
-		}
-	})
-
-	t.Run("the WebSocket route is deliberately out of scope", func(t *testing.T) {
-		// A WebSocket client cannot mistake a 3xx handshake for success, and
-		// the engine answers a uniform 426 on /ws to keep it unprobeable — an
-		// app-shaped 400 on some spellings would undo that.
-		if rec := get("//ws"); rec.Code != http.StatusTemporaryRedirect {
-			t.Errorf("GET //ws = %d, want 307 (/ws is not guarded)", rec.Code)
-		}
-	})
-
-	t.Run("an encoded dot segment is not refused", func(t *testing.T) {
-		// The guard is fed r.URL.EscapedPath(), the value ServeMux itself
-		// cleans, so its verdict is exactly "would the mux redirect this?".
-		// %2e%2e is not a dot segment on the wire, ServeMux draws no redirect
-		// for it, and the request reaches the handler as it did before this
-		// control existed. Feeding the decoded path instead would refuse it —
-		// a wider policy that was available and deliberately not taken.
-		if code := get("/api/sessions/%2e%2e").Code; code != http.StatusOK {
-			t.Errorf("GET /api/sessions/%%2e%%2e = %d, want 200 (the guard tracks the mux's cleaning, no wider)", code)
-		}
-	})
-
-	t.Run("auth answers before the guard does", func(t *testing.T) {
-		// The guard is innermost, so an unauthenticated caller learns nothing
-		// about route spelling.
+	t.Run("the refusal comes before the login check", func(t *testing.T) {
 		var authReady health.Status
 		authReady.Set(true)
 		ah := newTestHandler(t, config{username: "admin", password: masked.NewSecret("pw")}, &authReady, nil)
 		rec := httptest.NewRecorder()
 		ah.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "//healthz", nil))
-		if rec.Code != http.StatusUnauthorized {
-			t.Errorf("unauthenticated GET //healthz = %d, want 401 (auth outranks the path verdict)", rec.Code)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("unauthenticated GET //healthz = %d, want 400 (CanonicalPaths sits above the /healthz exemption)", rec.Code)
+		}
+		rec = httptest.NewRecorder()
+		ah.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/heal%74hz", nil))
+		if rec.Code != http.StatusOK {
+			t.Errorf("unauthenticated GET /heal%%74hz = %d, want 200 (the same URI as /healthz, which needs no login)", rec.Code)
+		}
+	})
+
+	t.Run("the Host check comes before the refusal", func(t *testing.T) {
+		hh := newTestHandler(t, config{hostPolicy: hostPolicyFor(t, "term.example.com")}, &ready, nil)
+		req := httptest.NewRequest(http.MethodGet, "http://attacker.evil:7681//healthz", nil)
+		req.RemoteAddr = "192.168.1.50:44444"
+		rec := httptest.NewRecorder()
+		hh.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("GET //healthz on an unlisted Host = %d, want 403", rec.Code)
 		}
 	})
 }
@@ -2581,54 +2587,7 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 	}
 }
 
-// TestPathUnderAnyMatchesWholeSegments pins the guard's SCOPE at the unit the chain
-// cannot show cheaply. pathUnderAny makes two claims nothing else checks: it matches on
-// whole segments, and it accepts a prefix written with or without a trailing slash.
-//
-// A regression to a bare strings.HasPrefix keeps every row of TestCanonicalPathGuard
-// green — those rows only ever send in-scope spellings — while //api/sessionsfoo starts
-// being answered 400 instead of falling through to the static catch-all.
-func TestPathUnderAnyMatchesWholeSegments(t *testing.T) {
-	t.Parallel()
-	prefixes := []string{healthzPath, terminal.SessionsPath}
-	for name, tc := range map[string]struct {
-		clean string
-		want  bool
-	}{
-		"the probe itself":       {clean: healthzPath, want: true},
-		"the exact create/list":  {clean: terminal.SessionsPath, want: true},
-		"the subtree root":       {clean: terminal.SessionsPath + "/", want: true},
-		"a session id":           {clean: terminal.SessionsPath + "/abc123", want: true},
-		"the SSE stream":         {clean: terminal.SessionsPath + "/events", want: true},
-		"a deeper session route": {clean: terminal.SessionsPath + "/abc123/pinned-title", want: true},
-		// The two shapes a careless prefix test gets wrong: a longer sibling NAME.
-		"a longer sibling of the probe":    {clean: healthzPath + "extra", want: false},
-		"a longer sibling of the sessions": {clean: terminal.SessionsPath + "foo", want: false},
-		"the parent of the sessions":       {clean: "/api", want: false},
-		"the static root":                  {clean: "/", want: false},
-		"a static asset":                   {clean: "/index.html", want: false},
-		"the terminal socket":              {clean: terminal.WSPath, want: false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			if got := pathUnderAny(tc.clean, prefixes); got != tc.want {
-				t.Errorf("pathUnderAny(%q, %v) = %v, want %v", tc.clean, prefixes, got, tc.want)
-			}
-		})
-	}
-
-	// The engine names the same scope two ways, so the verdicts must agree: a prefix
-	// spelled with a trailing slash must not silently narrow the guard.
-	for _, clean := range []string{terminal.SessionsPath, terminal.SessionsPath + "/x", "/api", "/"} {
-		bare := pathUnderAny(clean, []string{terminal.SessionsPath})
-		slashed := pathUnderAny(clean, []string{terminal.SessionsSubtreePath})
-		if bare != slashed {
-			t.Errorf("pathUnderAny(%q) = %v for SessionsPath but %v for SessionsSubtreePath; the two constants must name one scope", clean, bare, slashed)
-		}
-	}
-}
-
-// TestCanonicalPathGuardRefusalEnvelope pins what the refusal BODY carries, which the
+// TestCanonicalPathsRefusalEnvelope pins what the refusal BODY carries, which the
 // status-code rows do not reach.
 //
 // Two properties. A refused control-plane call must correlate with its access-log line,
@@ -2636,7 +2595,7 @@ func TestPathUnderAnyMatchesWholeSegments(t *testing.T) {
 // request target back: net/http accepts up to MaxHeaderBytes (1 MiB by default) of
 // request line, so reflecting the path would turn a one-line refusal into a
 // caller-sized response body, and the sender already has the value.
-func TestCanonicalPathGuardRefusalEnvelope(t *testing.T) {
+func TestCanonicalPathsRefusalEnvelope(t *testing.T) {
 	var ready health.Status
 	ready.Set(true)
 	h := newTestHandler(t, config{}, &ready, nil)
@@ -2657,8 +2616,9 @@ func TestCanonicalPathGuardRefusalEnvelope(t *testing.T) {
 	if envelope.Code != "non_canonical_path" {
 		t.Errorf("refusal code = %q, want %q", envelope.Code, "non_canonical_path")
 	}
-	if envelope.Message != canonicalPathRefusal {
-		t.Errorf("refusal message = %q, want the canonicalPathRefusal const %q", envelope.Message, canonicalPathRefusal)
+	// The fixed message requests-and-responses.md "CanonicalPaths" names.
+	if want := "request path is not canonical"; envelope.Message != want {
+		t.Errorf("refusal message = %q, want %q", envelope.Message, want)
 	}
 	if envelope.RequestID == "" {
 		t.Error("refusal carries no request_id; a refused call must correlate with its access-log line")
@@ -2668,14 +2628,11 @@ func TestCanonicalPathGuardRefusalEnvelope(t *testing.T) {
 	}
 }
 
-// TestCanonicalPathGuardRefusesTheSideEffect pins the guard on the route that motivates
-// it. Every other guard row is a GET; POST /api/sessions forks a PTY, and the guard exists
-// because a 307 there is read as success by a client without -L — a caller that believes
-// it created a session when nothing ran.
-//
-// The zero-hit assertion means "refused" only because the canonical spelling is asserted
-// to reach the stub in the same test; otherwise it would also pass on an unreachable route.
-func TestCanonicalPathGuardRefusesTheSideEffect(t *testing.T) {
+// TestCanonicalPathsRefuseTheSideEffect pins the refusal on a write that has
+// one: POST /api/sessions forks a PTY, so a non-canonical spelling must not
+// reach the session handler. The zero-hit assertion means "refused" only
+// because the canonical spelling is shown to reach the stub in the same test.
+func TestCanonicalPathsRefuseTheSideEffect(t *testing.T) {
 	var ready health.Status
 	ready.Set(true)
 	var restHit atomic.Bool
@@ -2690,7 +2647,7 @@ func TestCanonicalPathGuardRefusesTheSideEffect(t *testing.T) {
 		t.Errorf("POST //api/sessions = %d, want 400", rec.Code)
 	}
 	if restHit.Load() {
-		t.Error("POST //api/sessions reached the session REST handler; the guard must refuse before the side effect")
+		t.Error("POST //api/sessions reached the session REST handler; the refusal must come before the side effect")
 	}
 	if loc := rec.Header().Get("Location"); loc != "" {
 		t.Errorf("POST //api/sessions carries Location %q; a redirect is a success status to a client without -L", loc)
@@ -2702,7 +2659,7 @@ func TestCanonicalPathGuardRefusesTheSideEffect(t *testing.T) {
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, pageRequest(http.MethodPost, terminal.SessionsPath, nil))
 	if !restHit.Load() {
-		t.Errorf("POST %s did not reach the session REST handler (status %d); the guard must pass a canonical request through", terminal.SessionsPath, rec.Code)
+		t.Errorf("POST %s did not reach the session REST handler (status %d); a canonical request must pass", terminal.SessionsPath, rec.Code)
 	}
 }
 
