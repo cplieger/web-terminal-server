@@ -13,6 +13,7 @@ import (
 // httpservertest.CheckCodeSpecs holds them to the source.
 var codeSpecs = map[errcode.Code]errcode.Spec{
 	"non_canonical_path": {Status: http.StatusBadRequest, Remediation: "Send the route path exactly as documented, without empty, dot or dot-dot segments.", NoEffect: true},
+	"unauthorized":       {Status: http.StatusUnauthorized, Remediation: "Send the Basic credentials set in AUTH_USERNAME and AUTH_PASSWORD.", NoEffect: true},
 }
 
 // catalog is every code the listener answers, the engine's session routes

@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -270,6 +271,9 @@ func workDirUnreadable(errno error) error {
 // defer.
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "health" {
+		// net/http logs peer bytes through the default logger, and Docker
+		// collects this stderr (probe's package doc).
+		log.SetOutput(io.Discard)
 		os.Exit(healthCommand(os.Stderr, listenAddr()))
 	}
 	if err := run(); err != nil {
@@ -936,8 +940,11 @@ func (g *basicAuthGate) presentsValidCredentials(r *http.Request) bool {
 func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !g.presentsValidCredentials(r) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="web-terminal", charset="UTF-8"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			httpserver.SetChallenge(w.Header(), httpserver.Challenge{Scheme: "Basic", Params: []httpserver.AuthParam{
+				{Name: "realm", Value: "web-terminal"},
+				{Name: "charset", Value: "UTF-8"},
+			}})
+			errorResponder(w, r, http.StatusUnauthorized, "unauthorized", "missing or invalid credentials")
 			return
 		}
 		next.ServeHTTP(w, r)
