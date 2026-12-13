@@ -17,6 +17,7 @@
      resize and nothing else requests the file. crossorigin is mandatory even
      same-origin, or the font downloads twice into a separate cache partition. -->
 <link rel="preload" href="/vendor/fonts/MonaspaceNeonNF-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/vendor/cplieger-ui/css/system.css">
 <link rel="stylesheet" href="/style.css">
 <!-- [html-validate-disable-next no-style-tag -- brand token for the loading overlay] -->
 <style>
@@ -31,7 +32,7 @@
 <!-- The loading overlay is a sibling of the root so createTerminal never clears it. -->
 <div id="terminal"></div>
 <!-- role="status" is load-bearing: the kernel writes its progressive startup
-     line in here, and the library's toast and banner paint UNDER this overlay. -->
+     line in here, and the library's banner paints UNDER this overlay. -->
 <div id="loading" class="wt-loading" role="status" aria-label="Loading">
   <div class="wt-loading-bar" aria-hidden="true"></div>
 </div>
@@ -42,7 +43,9 @@
   "imports": {
     "@cplieger/web-terminal-engine": "/vendor/cplieger-web-terminal-engine/index.js",
     "@cplieger/web-terminal-ui": "/vendor/cplieger-web-terminal-ui/index.js",
-    "@cplieger/web-terminal-ui/presets": "/vendor/cplieger-web-terminal-ui/presets.js"
+    "@cplieger/web-terminal-ui/presets": "/vendor/cplieger-web-terminal-ui/presets.js",
+    "@cplieger/ui/announce": "/vendor/cplieger-ui/feedback/announce/announce.js",
+    "@cplieger/ui/toast": "/vendor/cplieger-ui/feedback/toast/toast.js"
   }
 }
 </script>

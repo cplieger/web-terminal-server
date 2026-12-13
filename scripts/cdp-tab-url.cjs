@@ -39,7 +39,7 @@ const STATE = `(async () => {
     left: alias(layout.left),
     right: alias(layout.right),
     aliases: list.map(s => s.alias),
-    toast: document.querySelector('.wt-toast')?.textContent ?? '',
+    toast: [...document.querySelectorAll('.cp-toaster:popover-open .cp-toast-text strong')].at(-1)?.textContent ?? '',
     sentinel: window.__wtSentinel ?? null,
     title: document.title,
     activeLabel: document.querySelector('.wt-tab-scroll .wt-tab.wt-tab-active .wt-tab-label')?.textContent ?? null,

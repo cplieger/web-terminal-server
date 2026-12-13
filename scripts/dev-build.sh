@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Local dev build against the working-tree engine (../web-terminal-engine) and
-# UI (../web-terminal-ui), before either is published. Shares vendor-tsc.sh /
-# assert-emit.sh / css-bundle.sh with the Dockerfile so the two paths can't
-# drift — load-bearing here since this path builds against an UNPUBLISHED
-# engine, where the wire floors can disagree and a moved module can vanish.
-# Produces ./web-terminal-server-bin. Not for CI or release.
-# Override sibling checkouts with ENGINE_DIR=... / UI_DIR=...
+# Local dev build of ./web-terminal-server-bin against working-tree checkouts of
+# the engine, web-terminal-ui and @cplieger/ui (ENGINE_DIR, UI_DIR and
+# CPLIEGER_UI_DIR override the siblings), not for CI or release. It shares
+# scripts/ with the Dockerfile because an unpublished engine is where the wire
+# floors disagree and a moved module vanishes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ENGINE_DIR="${ENGINE_DIR:-../web-terminal-engine}"
 UI_DIR="${UI_DIR:-../web-terminal-ui}"
+CPLIEGER_UI_DIR="${CPLIEGER_UI_DIR:-../ui}"
 NM="build/node_modules/@cplieger" # overlay root (gitignored)
 
 # Reads one ARG's value, stopping at whitespace or a `#` comment (a trailing
@@ -21,17 +20,11 @@ dockerfileArg() {
 
 # fetch_pinned <dep> <version-arg> <cache-name> <dest-dir>
 #
-# Downloads and verifies every asset the Dockerfile pins for one `# repin:`
-# dep, from the markers themselves rather than from a second copy of the list:
-# the URL template, the destination name and the sha ARG all come off the same
-# two lines Renovate's postUpgradeTask rewrites, so this cannot drift from what
-# the image fetches. A marker's `dest=` token names the destination file (it is
-# how two projects both shipping a file called LICENSE are disambiguated);
-# absent, the URL's own basename is used.
-#
-# Keying on the markers is what makes the asset list unable to drift from the
-# pins: an asset with no marker has no sha256 ARG at all, so it could never be
-# verified, and the image build refuses it on the case statement's `*)` arm.
+# Downloads and verifies every asset the Dockerfile's `# repin:` markers pin for
+# one dep, reading the URL, the `dest=` file name (else the URL's basename) and
+# the sha ARG off the lines Renovate rewrites, so it cannot drift from the image.
+# An asset with no marker has no sha ARG to verify against, and the image build
+# refuses it on its case statement's `*)` arm.
 fetch_pinned() {
   local dep=$1 version_arg=$2 cache_name=$3 dest_dir=$4
   local version
@@ -96,16 +89,11 @@ fetch_pinned() {
   key=$(printf '%s\n%s' "$version" "$combined" | sha256sum | cut -c1-16)
   cache="${HOME}/.cache/${cache_name}/${version}-${key}"
 
-  # Re-verify the whole cache before reusing it. `.complete` records that a
-  # download verified ONCE, which is a different claim from "these bytes are
-  # still the pinned ones": a cache entry can change after the marker is written
-  # (interrupted external tooling, disk corruption, another process under the
-  # same uid), and non-empty is no evidence at all — the WRONG font is non-empty.
-  # A mismatch discards the whole keyed directory rather than repairing one
-  # entry, because whatever changed one is not known to have stopped at one. The
-  # image build verifies every byte it fetches, so a dev build trusting a warm
-  # cache would be the single path that embeds an unverified font in the
-  # //go:embed static tree.
+  # Re-verify the whole cache before reusing it: `.complete` says a download
+  # verified once, not that the bytes are still the pinned ones, since anything
+  # under the same uid can change them later. A mismatch discards the whole
+  # keyed directory, because whatever changed one entry may have changed others.
+  # Without it a warm cache is the one path that embeds an unverified font.
   local need=0 i
   [ -f "$cache/.complete" ] || need=1
   if [ "$need" = 0 ]; then
@@ -135,16 +123,12 @@ fetch_pinned() {
     : >"$cache/.complete"
   fi
 
-  # Copy rather than link, and let the caller own the destination's lifetime: a
-  # dev build reuses the working tree, so an asset dropped from the Dockerfile
-  # must not survive there and keep landing in the //go:embed static tree.
+  # Copy rather than link; the caller empties dest_dir so a dropped asset leaves.
   mkdir -p "$dest_dir"
   for i in "${!dests[@]}"; do
     cp "$cache/${dests[$i]}" "$dest_dir/${dests[$i]}"
-    # Verify what was actually COPIED, not what passed a check a moment ago: the
-    # reuse check above and this copy are two operations on a path anything
-    # sharing the uid can rewrite in between, and only the destination's bytes
-    # reach the embedded tree.
+    # The copy is re-verified: only its bytes reach the embedded tree, and the
+    # cache can change between the check above and this copy.
     printf '%s  %s\n' "${shas[$i]}" "$dest_dir/${dests[$i]}" | sha256sum -c --quiet -
   done
 }
@@ -159,7 +143,10 @@ fetch_pinned() {
   echo "error: need the UI's TS at $UI_DIR/src (override with UI_DIR=)" >&2
   exit 1
 }
-for f in "$ENGINE_DIR/web/package.json" "$UI_DIR/package.json" "$UI_DIR/css/MANIFEST"; do
+for f in "$ENGINE_DIR/web/package.json" "$UI_DIR/package.json" "$UI_DIR/css/MANIFEST" \
+  "$CPLIEGER_UI_DIR/css/system.css" \
+  "$ENGINE_DIR/web/LICENSE" "$ENGINE_DIR/web/NOTICE" "$UI_DIR/LICENSE" "$UI_DIR/NOTICE" \
+  "$CPLIEGER_UI_DIR/LICENSE" "$CPLIEGER_UI_DIR/NOTICE"; do
   [ -f "$f" ] || {
     echo "error: $f is missing; the checkout is incomplete" >&2
     exit 1
@@ -180,6 +167,14 @@ mapfile -t ui_sources < <(cd "$UI_DIR/src" && find . -type f -name '*.ts' \
   echo "error: ui-src-empty: no .ts files under $UI_DIR/src" >&2
   exit 1
 }
+# @cplieger/ui's package.json `files` also leaves out its node-only colour CLI.
+mapfile -t cplieger_ui_sources < <(cd "$CPLIEGER_UI_DIR/src" && find . -type f -name '*.ts' \
+  ! -name '*.test.ts' ! -name '*-setup.ts' ! -name 'shell-colours*.ts' \
+  ! -path '*/test-helpers/*' ! -path '*/testdata/*')
+[ "${#cplieger_ui_sources[@]}" -gt 0 ] || {
+  echo "error: cplieger-ui-src-empty: no .ts files under $CPLIEGER_UI_DIR/src" >&2
+  exit 1
+}
 
 TS_VER="$(dockerfileArg TS_VERSION)"
 [ -n "$TS_VER" ] || {
@@ -187,7 +182,7 @@ TS_VER="$(dockerfileArg TS_VERSION)"
   exit 1
 }
 
-echo "[1/7] overlay engine + UI TS into $NM"
+echo "[1/7] overlay engine, UI and @cplieger/ui TS into $NM"
 rm -rf build static/vendor
 mkdir -p "$NM/web-terminal-engine/src" "$NM/web-terminal-ui/src"
 cp "$ENGINE_DIR/web/package.json" "$NM/web-terminal-engine/package.json"
@@ -199,6 +194,10 @@ cp "$UI_DIR/package.json" "$NM/web-terminal-ui/package.json"
 for f in "${ui_sources[@]}"; do
   mkdir -p "$NM/web-terminal-ui/src/$(dirname "$f")"
   cp "$UI_DIR/src/$f" "$NM/web-terminal-ui/src/$f"
+done
+for f in "${cplieger_ui_sources[@]}"; do
+  mkdir -p "$NM/ui/src/$(dirname "$f")"
+  cp "$CPLIEGER_UI_DIR/src/$f" "$NM/ui/src/$f"
 done
 # Wire-floor gate reads the engine's manifest from the package root, same file
 # the npm tarball carries.
@@ -216,26 +215,27 @@ exec npx --yes --package "typescript@${TS_VER}" tsc "\$@"
 EOF
 chmod +x "$TSC_BIN"
 
-echo "[2/7] compile engine + UI -> static/vendor/ (same script the Dockerfile runs)"
+echo "[2/7] compile engine, UI and @cplieger/ui -> static/vendor/ (same script the Dockerfile runs)"
 bash scripts/vendor-tsc.sh "$TSC_BIN" engine \
   "$NM/web-terminal-engine/src" static/vendor/cplieger-web-terminal-engine
 bash scripts/vendor-tsc.sh "$TSC_BIN" ui \
   "$NM/web-terminal-ui/src" static/vendor/cplieger-web-terminal-ui
+bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
+  "$NM/ui/src" static/vendor/cplieger-ui
 
 echo "[3/7] assert every module the page imports was emitted"
 bash scripts/assert-emit.sh static/index.html static
 
 echo "[4/7] CSS bundle + verified fonts"
 bash scripts/css-bundle.sh "$UI_DIR/css" static/style.css
+cp -R "$CPLIEGER_UI_DIR/css" "$CPLIEGER_UI_DIR/icons" "$CPLIEGER_UI_DIR/fonts" static/vendor/cplieger-ui/
+cp "$ENGINE_DIR/web/LICENSE" "$ENGINE_DIR/web/NOTICE" static/vendor/cplieger-web-terminal-engine/
+cp "$UI_DIR/LICENSE" "$UI_DIR/NOTICE" static/vendor/cplieger-web-terminal-ui/
+cp "$CPLIEGER_UI_DIR/LICENSE" "$CPLIEGER_UI_DIR/NOTICE" static/vendor/cplieger-ui/
 
-# Same sources, filenames and digests as the Dockerfile, derived from its own
-# `# repin:` markers (fetch_pinned above). A silently-missing font resolves
-# document.fonts.load() on zero matches and the terminal sizes itself against
-# fallback metrics with no error — so a failed fetch is FATAL.
-#
-# Replace, not merge: a dev build reuses the working tree and `cp` cannot delete
-# what the marker list no longer names, so a dropped face would keep landing in
-# the //go:embed static tree. The per-dep caches stay.
+# A failed fetch is fatal: a missing font resolves document.fonts.load() on zero
+# matches and the terminal sizes itself against fallback metrics with no error.
+# Replaced rather than merged so a face the markers no longer name is not embedded.
 rm -rf static/vendor/fonts
 fetch_pinned githubnext/monaspace MONASPACE_VERSION \
   web-terminal-fonts static/vendor/fonts
@@ -243,11 +243,8 @@ fetch_pinned cplieger/web-terminal-glyphs WEB_TERMINAL_GLYPHS_VERSION \
   web-terminal-glyphs static/vendor/fonts
 
 echo "[5/7] cell-contract gate (the released cell contract vs the CSS this build serves)"
-# Mirrors the Dockerfile step: the overlay's glyphs are drawn for one cell, and
-# here the CSS comes from a LOCAL UI checkout, which is exactly where it can
-# move ahead of the released contract. Built and then invoked, never `go run`,
-# which collapses the gate's exit 2 ("the gate is broken, do NOT bump a pin")
-# into a plain 1.
+# A local UI checkout is where the CSS moves ahead of the released contract.
+# Built, never `go run`, which turns the gate's exit 2 (the gate is broken) into 1.
 fontcheck_bin="$(mktemp)"
 trap 'rm -f "$fontcheck_bin"' EXIT
 go build -o "$fontcheck_bin" ./scripts/fontcheck
