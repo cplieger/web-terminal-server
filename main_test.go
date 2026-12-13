@@ -2517,21 +2517,21 @@ func TestSecurityHeadersCarryTheHardenedSet(t *testing.T) {
 // TestWSAttachLogIsWiredIntoTheChain pins terminal.AttachLog's PLACE in
 // newHandler, which the engine's own tests cannot: dropping the entry from
 // httpserver.Chain, or moving it inside a gate, would leave them green and
-// the audit record gone. A /ws attach the host gate or basicAuth refuses must
-// still leave a record, since a rebinding probe or a guessed password against
-// a PTY is exactly the event an operator needs afterwards. The line must also
-// carry Logging's request id and the TRUSTED_PROXIES client address, the two
-// values only this chain supplies. Not parallel: swaps the process-global slog
-// handler.
+// the audit record gone. A /ws attach the host gate, the failed-auth throttle
+// or basicAuth refuses must still leave a record, since a rebinding probe or a
+// guessed password against a PTY is exactly the event an operator needs
+// afterwards. Not parallel: swaps the process-global slog handler.
 func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 	// The engine's attach line message, what an operator's log query matches.
 	const attachMsg = "terminal attach attempt"
 	for name, tc := range map[string]struct {
-		host string
-		want int
+		host     string
+		attempts int
+		want     int
 	}{
-		"host gate refuses": {host: "attacker.example.net", want: http.StatusForbidden},
-		"basicAuth refuses": {host: "term.example.com", want: http.StatusUnauthorized},
+		"host gate refuses": {host: "attacker.example.net", attempts: 1, want: http.StatusForbidden},
+		"basicAuth refuses": {host: "term.example.com", attempts: 1, want: http.StatusUnauthorized},
+		"throttle refuses":  {host: "term.example.com", attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -2547,16 +2547,20 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 			}
 			h := newTestHandler(t, cfg, &ready, nil)
 
-			req := httptest.NewRequest(http.MethodGet, terminal.WSPath+"?session=deadbeefdeadbeef", nil)
-			req.Host = tc.host
-			req.Header.Set("Upgrade", "websocket")
-			req.Header.Set("Connection", "Upgrade")
-			req.Header.Set("X-Forwarded-For", "203.0.113.9")
-			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, req)
+			var rec *httptest.ResponseRecorder
+			for range tc.attempts {
+				buf.Reset()
+				req := httptest.NewRequest(http.MethodGet, terminal.WSPath+"?session=deadbeefdeadbeef", nil)
+				req.Host = tc.host
+				req.Header.Set("Upgrade", "websocket")
+				req.Header.Set("Connection", "Upgrade")
+				req.Header.Set("X-Forwarded-For", "203.0.113.9")
+				rec = httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+			}
 
 			if rec.Code != tc.want {
-				t.Fatalf("GET %s on host %s = %d, want %d", terminal.WSPath, tc.host, rec.Code, tc.want)
+				t.Fatalf("GET %s on host %s, attempt %d = %d, want %d", terminal.WSPath, tc.host, tc.attempts, rec.Code, tc.want)
 			}
 			var line string
 			for l := range strings.Lines(buf.String()) {
@@ -2565,10 +2569,10 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				}
 			}
 			if line == "" {
-				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate and basicAuth (log: %s)", attachMsg, buf.String())
+				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate, the throttle and basicAuth (log: %s)", attachMsg, buf.String())
 			}
 			if !strings.Contains(line, "client_ip=203.0.113.9") {
-				t.Errorf("attach line = %q, want client_ip resolved through TRUSTED_PROXIES", line)
+				t.Errorf("attach line = %q, want client_ip resolved through TRUSTED_PROXIES, which only this chain supplies", line)
 			}
 			if strings.Contains(line, `request_id=""`) {
 				t.Errorf("attach line = %q, want Logging's request id; terminal.AttachLog must sit inside httpserver.Logging", line)
