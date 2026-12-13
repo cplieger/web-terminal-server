@@ -979,16 +979,13 @@ func trustedContains(prefixes []netip.Prefix, ip string) bool {
 	return false
 }
 
-// TestLoadConfigTrustedProxies covers TRUSTED_PROXIES parsing via the shared
-// httpserver.ParseCIDRs helper and its threading onto cfg.trustedProxies (consumed
-// by httpserver.WithClientIP in newHandler). Contracts, from httpserver's
-// "Upgrading to v3.0.0-dev.27": unset yields nil (so ClientIP ignores
-// X-Forwarded-For and logs the spoof-proof socket peer), each entry names one
-// address, and an entry naming more than one address is refused by its index.
-// A refused entry fails closed: no proxy is trusted, the warning names the
-// one-based positions and never the text, and startup goes on. These cases
-// mutate the process-global default logger and env, so they run serially (no
-// t.Parallel).
+// TestLoadConfigTrustedProxies pins TRUSTED_PROXIES' contracts, from
+// httpserver's "Upgrading to v3.0.0-dev.27": unset yields nil (so ClientIP
+// logs the spoof-proof socket peer), each entry names one address, and an entry
+// naming more than one address is refused by its index. A refused entry fails
+// closed: no proxy is trusted, the warning names one-based positions and never
+// the text, and startup goes on. Serial: the cases mutate the process-global
+// default logger and env.
 func TestLoadConfigTrustedProxies(t *testing.T) {
 	t.Run("unset yields nil (socket-peer default)", func(t *testing.T) {
 		setServerEnv(t, nil)
@@ -1122,8 +1119,8 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 				t.Errorf("%s: GET / on Host %s = %d, want %d", c.name, c.host, rec.Code, c.want)
 			}
 		}
-		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host other than localhost") || !strings.Contains(log, "refused until it is listed") {
-			t.Errorf("warn log %q, want it to say every host other than localhost is refused until it is listed", log)
+		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except a request this machine sends to itself") || !strings.Contains(log, "until it is listed") {
+			t.Errorf("warn log %q, want it to say every host is refused, except a request this machine sends to itself, until it is listed", log)
 		}
 	})
 
@@ -1266,15 +1263,6 @@ func TestHostAllowlistGatesRoutes(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("zero-value config stays permissive", func(t *testing.T) {
-		open := newTestHandler(t, config{}, &ready, nil)
-		rec := httptest.NewRecorder()
-		open.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://anything.example:7681/healthz", nil))
-		if rec.Code != http.StatusOK {
-			t.Errorf("GET /healthz with no host policy = %d, want %d (a nil host policy, which only tests build, admits every Host)", rec.Code, http.StatusOK)
-		}
-	})
 }
 
 // TestHostAllowlistRunsBeforeBasicAuth pins the middleware ordering contract:

@@ -125,7 +125,7 @@ An unhealthy container means the server is not answering its health check, or a 
 - `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names a host name other than `localhost` that `ALLOWED_HOSTS` leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
 - The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
-- The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Over plain HTTP at a LAN address or name, add that address or name to `ALLOWED_HOSTS`. HTTPS and `localhost` need nothing.
+- The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Open the page at a name or address `ALLOWED_HOSTS` lists, `localhost` included. A script sends `Sec-Fetch-Site: same-origin`.
 - The container stops with `web-terminal-server exited with error`. Its `error` field names the problem and its `stage` field names the step that failed.
 
 [How it works](docs/how-it-works.md) lists every startup stage and what the logs record. [Monitoring](docs/monitoring.md) says how to probe the server.

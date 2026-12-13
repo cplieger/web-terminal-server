@@ -103,15 +103,11 @@ func applyBoolEnv(key envx.Key, dst *bool) error {
 	return nil
 }
 
-// parseTrustedProxies reads a comma-separated list of proxy addresses, each
-// one address, into the trusted-proxy set the access log's client-IP resolver
-// consults. Unset yields nil, so ClientIP ignores X-Forwarded-For and logs the
-// unspoofable socket peer.
-//
-// Fails closed: while any entry is refused, a range included, no proxy is
-// trusted, the rule httpserver's own trusted-proxy set applies. The warning
-// names the refused positions only: a compose interpolation mistake could put
-// a credential on this variable.
+// parseTrustedProxies reads the comma-separated proxy list, one address per
+// entry, for ClientIP. Unset yields nil, so X-Forwarded-For is ignored and the
+// socket peer is logged. Any refused entry, a range included, trusts no proxy;
+// the warning gives positions only, since a compose mistake could put a
+// credential here.
 func parseTrustedProxies(key string) []netip.Prefix {
 	prefixes, invalid := httpserver.ParseCIDRs(strings.Split(os.Getenv(key), ","))
 	if len(invalid) > 0 {
@@ -137,10 +133,10 @@ func entryPositions(indexes []int) []int {
 // httpserver.HostPolicy. Closes the DNS-rebinding hole an origin check alone
 // leaves open: rebinding makes Origin and Host agree (CWE-346). The same policy
 // is the list crossOrigin admits a plain-HTTP write's own origin by. The policy
-// is always active: unset, blank or all-malformed admits only a request from
-// this machine's own loopback, such as the healthcheck. A malformed entry is
-// dropped, which only narrows the list, and warned by position, like
-// parseTrustedProxies.
+// is always active: unset, blank or all-malformed admits only a request this
+// machine sends to itself (WithLoopbackExempt), such as the healthcheck. A
+// malformed entry is dropped, which only narrows the list, and warned by
+// position.
 func parseAllowedHosts(key string) *httpserver.HostPolicy {
 	policy, invalid := httpserver.ParseHostList(strings.Split(os.Getenv(key), ","),
 		httpserver.WithLoopbackExempt(true),
@@ -148,16 +144,16 @@ func parseAllowedHosts(key string) *httpserver.HostPolicy {
 	if len(invalid) > 0 {
 		slog.Warn("dropping malformed "+key+" entries; they cannot match any browser-sent Host",
 			"positions", entryPositions(invalid),
-			"hint", "use bare hostnames or IPs only (no scheme, path, or CIDR), e.g. localhost,192.168.1.5,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR")
+			"hint", "use bare hostnames or IPs only (no scheme, path, or CIDR), e.g. localhost,192.0.2.10,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR")
 	}
 	switch {
 	case policy.Size() > 0:
 	case len(invalid) > 0:
-		slog.Warn(key+" has no usable entries; rejecting every non-loopback request (fail closed)",
+		slog.Warn(key+" has no usable entries; refusing every request this machine does not send to itself (fail closed)",
 			"hint", "fix the entries listed in the preceding warning to restore browser access")
 	default:
-		slog.Warn(key+" is unset or blank; every host other than localhost on this machine's own loopback is refused until it is listed",
-			"hint", "set "+key+" to every host name or IP you browse to, e.g. localhost,192.168.1.5,term.example.com; a browser reaching a container through a published port is not on its loopback, so list localhost too")
+		slog.Warn(key+" is unset or blank; every host is refused, except a request this machine sends to itself, until it is listed",
+			"hint", "set "+key+" to every host name or IP you browse to, e.g. localhost,192.0.2.10,term.example.com; a browser reaching a container through a published port is not on its loopback, so list localhost too")
 	}
 	return policy
 }
