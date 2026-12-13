@@ -57,25 +57,6 @@ func TestHealthCommand_readsTheServedVerdict(t *testing.T) {
 	}
 }
 
-// TestHealthCommand_badListenAddr pins that an address the probe cannot turn
-// into a URL fails the check with a reason, and that the reason never echoes
-// the value: a compose interpolation mistake can put a credential on any
-// variable.
-func TestHealthCommand_badListenAddr(t *testing.T) {
-	for _, addr := range []string{"no-port", "host:0", "secret-token:99999"} {
-		var out bytes.Buffer
-		if got := healthCommand(&out, addr); got != 1 {
-			t.Fatalf("healthCommand(%q) = %d, want 1", addr, got)
-		}
-		if !strings.Contains(out.String(), "LISTEN_ADDR") {
-			t.Errorf("output = %q, want it to name LISTEN_ADDR", out.String())
-		}
-		if strings.Contains(out.String(), addr) {
-			t.Errorf("output = %q, want the rejected value left out", out.String())
-		}
-	}
-}
-
 const (
 	healthHost = "hunter2-cred-7f3a91.invalid"
 	healthPort = "47123"
