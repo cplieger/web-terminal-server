@@ -677,9 +677,13 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// unbuffered and identity; a /ws 101 is never a compression candidate and
 		// its hijack passes through; StaticHandler's assets arrive already gzipped.
 		httpserver.Gzip(),
-		// Outside the host gate so a rejected Host still leaves a record; see
-		// wsAttachLog.
-		wsAttachLog(cfg.trustedProxies),
+		// Records every /ws upgrade attempt: the access logger skips an
+		// admitted stream, so presenting the session capability token would
+		// otherwise leave no record (CWE-778). Outside the host gate, basicAuth
+		// and the throttle so a refused attach is recorded too.
+		terminal.AttachLog(slog.Default(), func(r *http.Request) string {
+			return httpserver.ClientIP(r, cfg.trustedProxies...)
+		}),
 		httpserver.SecurityHeaders(
 			httpserver.WithCSP(cspPolicy),
 			// The terminal renders clickable OSC 8 hyperlinks straight out
@@ -748,50 +752,6 @@ func fingerprintedName(name string) bool {
 		}
 	}
 	return true
-}
-
-// wsAttachMsg is the /ws attach record's message, named so a test can pin it
-// without a second copy of the literal.
-const wsAttachMsg = "terminal attach attempt"
-
-// wsAttachLog records one line per /ws UPGRADE attempt. The access logger
-// skips admitted streams (WithSkipUpgrades) and nothing else logs an attach,
-// so without this, presenting the session capability token leaves no record
-// at all (CWE-778). Logged at request start so a rejected Host or an
-// unknown-session close is recorded too.
-func wsAttachLog(trustedProxies []netip.Prefix) httpserver.Middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == terminal.WSPath && isWebSocketUpgrade(r) {
-				slog.Info(wsAttachMsg,
-					"session", terminal.LogID(terminal.SessionID(r.URL.Query().Get("session"))),
-					"client_ip", httpserver.ClientIP(r, trustedProxies...),
-					"request_id", httpserver.RequestIDFromContext(r.Context()))
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
-}
-
-// isWebSocketUpgrade is wsAttachLog's ATTEMPT predicate — a different
-// question from the access log's ended-as-a-stream check. This asks before
-// the handshake runs, since the capability token is in the query string and
-// a malformed handshake must still leave its audit record.
-func isWebSocketUpgrade(r *http.Request) bool {
-	return headerHasToken(r, "Upgrade", "websocket") &&
-		headerHasToken(r, "Connection", "upgrade")
-}
-
-// headerHasToken reports whether a comma-separated header names token, case-insensitively.
-func headerHasToken(r *http.Request, name, token string) bool {
-	for _, v := range r.Header.Values(name) {
-		for opt := range strings.SplitSeq(v, ",") {
-			if strings.EqualFold(strings.TrimSpace(opt), token) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // sessionFactory returns the per-session handler factory the manager calls

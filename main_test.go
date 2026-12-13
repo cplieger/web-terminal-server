@@ -2514,98 +2514,70 @@ func TestSecurityHeadersCarryTheHardenedSet(t *testing.T) {
 	}
 }
 
-// TestWSAttachLogRecordsEveryUpgradeAttempt pins the /ws audit record. The
-// access logger skips admitted upgrades (WithSkipUpgrades), and neither the
-// engine's WebSocketHandler nor the per-session Handler logs an attach, so
-// without this middleware the request that PRESENTS the session capability
-// token would have no record at all — a leaked id replayable with nothing
-// to show an operator (CWE-778). Also pins that the record TRUNCATES the
-// token, since an audit trail must not itself be a credential store. Not
-// parallel: swaps the process-global slog handler.
-func TestWSAttachLogRecordsEveryUpgradeAttempt(t *testing.T) {
-	// A session id, which is what /ws carries. Distinctive enough that a leak of it
-	// into the log is unmistakable, and shaped like the engine's ids rather than a key.
-	const sessionID = "0123456789abcdef0123456789abcdef"
-
+// TestWSAttachLogIsWiredIntoTheChain pins terminal.AttachLog's PLACE in
+// newHandler, which the engine's own tests cannot: dropping the entry from
+// httpserver.Chain, or moving it inside a gate, would leave them green and
+// the audit record gone. A /ws attach the host gate, the failed-auth throttle
+// or basicAuth refuses must still leave a record, since a rebinding probe or a
+// guessed password against a PTY is exactly the event an operator needs
+// afterwards. Not parallel: swaps the process-global slog handler.
+func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
+	// The engine's attach line message, what an operator's log query matches.
+	const attachMsg = "terminal attach attempt"
 	for name, tc := range map[string]struct {
-		headers map[string]string
-		want    bool
+		host     string
+		attempts int
+		want     int
 	}{
-		"upgrade attempt": {
-			headers: map[string]string{"Upgrade": "websocket", "Connection": "Upgrade"},
-			want:    true,
-		},
-		// A comma-separated Connection is what a proxy sends; the token match must not
-		// require the header to be exactly "upgrade".
-		"upgrade attempt behind a proxy": {
-			headers: map[string]string{"Upgrade": "websocket", "Connection": "keep-alive, Upgrade"},
-			want:    true,
-		},
-		// A malformed handshake still presented the token, so it still needs a record.
-		"upgrade header without connection": {
-			headers: map[string]string{"Upgrade": "websocket"},
-			want:    false,
-		},
-		"plain GET on /ws": {headers: nil, want: false},
+		"host gate refuses": {host: "attacker.example.net", attempts: 1, want: http.StatusForbidden},
+		"basicAuth refuses": {host: "term.example.com", attempts: 1, want: http.StatusUnauthorized},
+		"throttle refuses":  {host: "term.example.com", attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var buf bytes.Buffer
 			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
 
-			var reached atomic.Bool
-			mw := wsAttachLog(nil)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-				reached.Store(true)
-			}))
+			var ready health.Status
+			ready.Set(true)
+			cfg := config{
+				username:       "admin",
+				password:       masked.NewSecret("pw"),
+				hostPolicy:     hostPolicyFor(t, "term.example.com"),
+				trustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")}, // httptest's RemoteAddr
+			}
+			h := newTestHandler(t, cfg, &ready, nil)
 
-			req := httptest.NewRequest(http.MethodGet, terminal.WSPath+"?session="+sessionID, nil)
-			for k, v := range tc.headers {
-				req.Header.Set(k, v)
+			var rec *httptest.ResponseRecorder
+			for range tc.attempts {
+				buf.Reset()
+				req := httptest.NewRequest(http.MethodGet, terminal.WSPath+"?session=deadbeefdeadbeef", nil)
+				req.Host = tc.host
+				req.Header.Set("Upgrade", "websocket")
+				req.Header.Set("Connection", "Upgrade")
+				req.Header.Set("X-Forwarded-For", "203.0.113.9")
+				rec = httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
 			}
-			mw.ServeHTTP(httptest.NewRecorder(), req)
 
-			if !reached.Load() {
-				t.Error("wsAttachLog did not call the next handler; it must observe, never gate")
+			if rec.Code != tc.want {
+				t.Fatalf("GET %s on host %s, attempt %d = %d, want %d", terminal.WSPath, tc.host, tc.attempts, rec.Code, tc.want)
 			}
-			logged := strings.Contains(buf.String(), wsAttachMsg)
-			if logged != tc.want {
-				t.Errorf("wsAttachLog logged %q = %v, want %v (log: %s)", wsAttachMsg, logged, tc.want, buf.String())
+			var line string
+			for l := range strings.Lines(buf.String()) {
+				if strings.Contains(l, attachMsg) {
+					line = l
+				}
 			}
-			if strings.Contains(buf.String(), sessionID) {
-				t.Errorf("wsAttachLog logged the full session token; it must bind the id through terminal.LogID (log: %s)", buf.String())
+			if line == "" {
+				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate, the throttle and basicAuth (log: %s)", attachMsg, buf.String())
+			}
+			if !strings.Contains(line, "client_ip=203.0.113.9") {
+				t.Errorf("attach line = %q, want client_ip resolved through TRUSTED_PROXIES, which only this chain supplies", line)
+			}
+			if strings.Contains(line, `request_id=""`) {
+				t.Errorf("attach line = %q, want Logging's request id; terminal.AttachLog must sit inside httpserver.Logging", line)
 			}
 		})
-	}
-}
-
-// TestWSAttachLogIsWiredIntoTheChain pins the middleware's PLACE in
-// newHandler, which the unit test above cannot: it calls wsAttachLog
-// directly, so dropping the entry from httpserver.Chain would leave that test
-// green and the audit record gone. It also pins the placement relative to
-// the host gate: a request with a Host the allowlist rejects must still
-// leave a record, since a rebinding probe against an unauthenticated PTY is
-// exactly the event an operator needs afterwards. Not parallel: swaps the
-// process-global slog handler.
-func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
-	var buf bytes.Buffer
-	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
-
-	var ready health.Status
-	ready.Set(true)
-	cfg := config{hostPolicy: hostPolicyFor(t, "term.example.com")}
-	h := newTestHandler(t, cfg, &ready, nil)
-
-	req := httptest.NewRequest(http.MethodGet, terminal.WSPath+"?session=deadbeefdeadbeef", nil)
-	req.Host = "attacker.example.net"
-	req.Header.Set("Upgrade", "websocket")
-	req.Header.Set("Connection", "Upgrade")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("GET %s with a disallowed Host = %d, want 403", terminal.WSPath, rec.Code)
-	}
-	if !strings.Contains(buf.String(), wsAttachMsg) {
-		t.Errorf("a refused /ws attach left no %q record; wsAttachLog must sit OUTSIDE the host gate (log: %s)", wsAttachMsg, buf.String())
 	}
 }
 
@@ -2791,57 +2763,6 @@ func TestSetupLoggingInstallsTheLevelAndWarnsByNameOnly(t *testing.T) {
 			}
 			if tc.value != "" && strings.Contains(string(out), tc.value) {
 				t.Errorf("LOG_LEVEL=%q: the rejected value reached the log: %s", tc.value, out)
-			}
-		})
-	}
-}
-
-// TestIsWebSocketUpgradeRequiresBothListTokens pins the attach-record predicate at the
-// unit. Both header tokens are required, each may arrive as a repeated field line or a
-// comma list, matching is case- and whitespace-insensitive, and a token SUBSTRING must not
-// match. A divergence here is silent: it drops the audit record for a request that
-// presented a session capability token, which is the one thing wsAttachLog exists for.
-func TestIsWebSocketUpgradeRequiresBothListTokens(t *testing.T) {
-	t.Parallel()
-	for name, tc := range map[string]struct {
-		headers map[string][]string
-		want    bool
-	}{
-		"both, plain": {
-			headers: map[string][]string{"Upgrade": {"websocket"}, "Connection": {"Upgrade"}},
-			want:    true,
-		},
-		"comma list from a proxy": {
-			headers: map[string][]string{"Upgrade": {"websocket"}, "Connection": {"keep-alive, Upgrade"}},
-			want:    true,
-		},
-		"repeated field lines": {
-			headers: map[string][]string{"Upgrade": {"websocket"}, "Connection": {"keep-alive", "Upgrade"}},
-			want:    true,
-		},
-		"padded and mixed case": {
-			headers: map[string][]string{"Upgrade": {"  WebSocket  "}, "Connection": {" UPGRADE "}},
-			want:    true,
-		},
-		"upgrade only":    {headers: map[string][]string{"Upgrade": {"websocket"}}, want: false},
-		"connection only": {headers: map[string][]string{"Connection": {"Upgrade"}}, want: false},
-		"neither":         {headers: nil, want: false},
-		// A substring must not match, or an unrelated protocol negotiation would be
-		// recorded as a terminal attach.
-		"upgrade token is a superstring":    {headers: map[string][]string{"Upgrade": {"websocket-v2"}, "Connection": {"Upgrade"}}, want: false},
-		"connection token is a superstring": {headers: map[string][]string{"Upgrade": {"websocket"}, "Connection": {"upgrader"}}, want: false},
-		"a different protocol":              {headers: map[string][]string{"Upgrade": {"h2c"}, "Connection": {"Upgrade"}}, want: false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			req := httptest.NewRequest(http.MethodGet, terminal.WSPath, nil)
-			for k, vals := range tc.headers {
-				for _, v := range vals {
-					req.Header.Add(k, v)
-				}
-			}
-			if got := isWebSocketUpgrade(req); got != tc.want {
-				t.Errorf("isWebSocketUpgrade(%v) = %v, want %v", tc.headers, got, tc.want)
 			}
 		})
 	}
