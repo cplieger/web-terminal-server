@@ -374,13 +374,20 @@ func TestBasicAuth(t *testing.T) {
 		}
 	})
 
-	t.Run("no credentials -> 401 with challenge", func(t *testing.T) {
+	t.Run("no credentials -> 401 envelope with challenge", func(t *testing.T) {
 		rec := basicAuthRequest(user, pass, nil)
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
 		}
-		if got := rec.Header().Get("WWW-Authenticate"); got == "" {
-			t.Error("missing WWW-Authenticate challenge header on 401")
+		if got := rec.Header().Get("WWW-Authenticate"); got != `Basic realm="web-terminal", charset="UTF-8"` {
+			t.Errorf("WWW-Authenticate = %q, want the Basic challenge a browser shows", got)
+		}
+		var envelope httpserver.ErrorResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil {
+			t.Fatalf("401 body is not a httpserver.ErrorResponse: %v (body: %s)", err, rec.Body.String())
+		}
+		if envelope.Code != "unauthorized" {
+			t.Errorf("refusal code = %q, want %q", envelope.Code, "unauthorized")
 		}
 	})
 

@@ -16,7 +16,7 @@ import (
 func TestCodeSpecs_matchSource(t *testing.T) {
 	written := maps.Clone(codeSpecs)
 	httpservertest.CheckCodeSpecs(t, ".", written)
-	for _, code := range []errcode.Code{"non_canonical_path", "host_not_allowed", "rate_limited", "too_many_auth_failures", "cross_origin_refused", "method_not_allowed", "internal_error"} {
+	for _, code := range []errcode.Code{"non_canonical_path", "unauthorized", "host_not_allowed", "rate_limited", "too_many_auth_failures", "cross_origin_refused", "method_not_allowed", "internal_error"} {
 		if spec, ok := catalog.Lookup(code); !ok || spec.Remediation == "" {
 			t.Errorf("catalog has no remediation for %q", code)
 		}

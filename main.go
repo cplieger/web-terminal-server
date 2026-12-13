@@ -936,8 +936,11 @@ func (g *basicAuthGate) presentsValidCredentials(r *http.Request) bool {
 func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !g.presentsValidCredentials(r) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="web-terminal", charset="UTF-8"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			httpserver.SetChallenge(w.Header(), httpserver.Challenge{Scheme: "Basic", Params: []httpserver.AuthParam{
+				{Name: "realm", Value: "web-terminal"},
+				{Name: "charset", Value: "UTF-8"},
+			}})
+			errorResponder(w, r, http.StatusUnauthorized, "unauthorized", "missing or invalid credentials")
 			return
 		}
 		next.ServeHTTP(w, r)
