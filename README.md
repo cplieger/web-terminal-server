@@ -63,14 +63,14 @@ services:
 
 1. Save the file as `compose.yaml`.
 2. Replace `your-terminal-password` with a password of your own.
-3. Set `ALLOWED_HOSTS` to every host name or IP you will open the terminal at, for example `localhost,192.0.2.10,term.example.com`. Over plain HTTP, the page can open a terminal at a LAN address or name only when that address or name is in the list. HTTPS and `localhost` need nothing.
+3. Set `ALLOWED_HOSTS` to every host name or IP you will open the terminal at, for example `localhost,192.0.2.10,term.example.com`. The server refuses every host the list leaves out, `localhost` included: a browser on the Docker host reaches the container through the published port, not over the container's own loopback.
 4. Run `docker compose up -d` in the same folder. Docker creates the `work` folder next to the file.
 5. On the Docker host, open `http://localhost:7681`.
 6. Log in as `admin` with your password.
 
 Run `docker logs web-terminal-server`. You should see `web-terminal-server listening`. If the container stops with `web-terminal-server exited with error`, the `error` field of that line names the setting to fix.
 
-The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes. On a private network you can instead change the port line to `"7681:7681"`, keep the password, and add the address you browse to, such as `192.0.2.10`, to `ALLOWED_HOSTS`.
+The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes, and add the name you reach the proxy at to `ALLOWED_HOSTS`. On a private network you can instead change the port line to `"7681:7681"`, keep the password, and add the address you browse to, such as `192.0.2.10`, to `ALLOWED_HOSTS`.
 
 ## Naming and arranging terminals
 
@@ -80,20 +80,20 @@ The split button at the end of the tab row opens a second pane. To show a tab in
 
 ## Configuration reference
 
-Each setting is an environment variable in `compose.yaml`. The server reads them once at start, so run `docker compose up -d` again after a change. Every setting is optional, and the defaults below are the image's.
+Each setting is an environment variable in `compose.yaml`. The server reads them once at start, so run `docker compose up -d` again after a change. The defaults below are the image's. Every setting except `ALLOWED_HOSTS` is optional: without it the server refuses every browser.
 
 | Variable | Description | Default |
 | --- | --- | --- |
 | `AUTH_PASSWORD` | Password for HTTP Basic auth on every page and terminal connection. `/healthz` answers without it. Unset means no login. | _(unset)_ |
 | `AUTH_PASSWORD_FILE` | Path to a file holding the password, such as a Docker secret. It takes precedence over `AUTH_PASSWORD` and keeps the password out of `docker inspect`. | _(unset)_ |
 | `AUTH_USERNAME` | User name for that login, used only when `AUTH_PASSWORD` is set. | `admin` |
-| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at. Any other host name is refused. Required for the page to change anything over plain HTTP at a LAN address or name, such as opening, renaming, closing or arranging terminals; HTTPS and `localhost` need nothing. | _(unset)_ |
+| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at, `localhost` included. Every other host is refused, reads included. Unset, the server answers only requests the container sends to itself, such as its healthcheck. | _(unset)_ |
 | `WORK_DIR` | The folder each new terminal starts in. It must exist. | _(unset)_ |
 | `SESSION_CMD` | The command each terminal runs, split on spaces. Use a script for anything more complex. | `/bin/bash` |
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
-| `TRUSTED_PROXIES` | Reverse-proxy CIDRs or IPs whose `X-Forwarded-For` the access log trusts to name the real client. | _(unset)_ |
+| `TRUSTED_PROXIES` | Reverse-proxy addresses, one IP each, whose `X-Forwarded-For` the access log trusts to name the real client. A range such as `10.0.0.0/8` is refused, and while any entry is refused no proxy is trusted. | _(unset)_ |
 | `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. | `:7681` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` with a warning. | `info` |
 
@@ -112,7 +112,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 Whoever passes the login gets a shell inside the container, as root by default. Treat the port like SSH. [Limiting what a terminal can do](docs/hardening.md#limiting-what-a-terminal-can-do) shows how to start terminals as another user. The image listens on every interface inside the container, so the published port decides who reaches it.
 
 - Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Failed logins are rate-limited.
-- Set `ALLOWED_HOSTS` to the exact names you open it at. Without either, a malicious web page can use your browser to reach a terminal that answers on the Docker host only. This attack is called DNS rebinding.
+- Set `ALLOWED_HOSTS` to the exact names you open it at. The server refuses every other name, which stops a malicious web page from using your browser to reach a terminal that answers on the Docker host only. This attack is called DNS rebinding.
 - Without `AUTH_PASSWORD`, a terminal's id in `/ws?session=<id>` lets anyone join it. Keep that query string out of your proxy's access log.
 - The browser keeps each tab's newest 200 lines for up to seven days, readable by anyone using that browser without the password. Set `PERSIST_SCROLLBACK=false` on a shared device.
 
@@ -122,7 +122,7 @@ Whoever passes the login gets a shell inside the container, as root by default. 
 
 An unhealthy container means the server is not answering its health check, or a shutdown has begun. Docker does not restart the container for it, so `docker ps` shows `unhealthy` while the container keeps running. Docker health alerts nobody by itself. To be told when the server is down, set up a probe as [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) describes.
 
-- `docker ps` shows `unhealthy` while the page works. This happens when `ALLOWED_HOSTS` is set and `LISTEN_ADDR` names a host name other than `localhost` that the list leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
+- `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names a host name other than `localhost` that `ALLOWED_HOSTS` leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
 - The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
 - The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Over plain HTTP at a LAN address or name, add that address or name to `ALLOWED_HOSTS`. HTTPS and `localhost` need nothing.

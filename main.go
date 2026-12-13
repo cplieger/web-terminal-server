@@ -103,48 +103,61 @@ func applyBoolEnv(key envx.Key, dst *bool) error {
 	return nil
 }
 
-// parseTrustedProxies reads a comma-separated CIDR/IP list into the
-// trusted-proxy set the access log's client-IP resolver consults.
+// parseTrustedProxies reads a comma-separated list of proxy addresses, each
+// one address, into the trusted-proxy set the access log's client-IP resolver
+// consults. Unset yields nil, so ClientIP ignores X-Forwarded-For and logs the
+// unspoofable socket peer.
 //
-// Lenient: a malformed entry is skipped rather than disabling proxy
-// awareness entirely. Never fails open — unset yields nil, so ClientIP
-// ignores X-Forwarded-For and logs the unspoofable socket peer.
+// Fails closed: while any entry is refused, a range included, no proxy is
+// trusted, the rule httpserver's own trusted-proxy set applies. The warning
+// names the refused positions only: a compose interpolation mistake could put
+// a credential on this variable.
 func parseTrustedProxies(key string) []netip.Prefix {
-	v := os.Getenv(key)
-	if v == "" {
+	prefixes, invalid := httpserver.ParseCIDRs(strings.Split(os.Getenv(key), ","))
+	if len(invalid) > 0 {
+		slog.Warn(key+" has refused entries; trusting no proxy until they are fixed",
+			"positions", entryPositions(invalid),
+			"hint", "give each proxy as one address, a bare IP such as 192.0.2.10 or a /32 or /128 CIDR; a range such as 10.0.0.0/8 is refused")
 		return nil
 	}
-	prefixes, invalid := httpserver.ParseCIDRs(strings.Split(v, ","))
-	if len(invalid) > 0 {
-		// Count-only: a compose interpolation mistake could put a credential
-		// on this variable, so the rejected entries never reach the log.
-		slog.Warn("ignoring malformed "+key+" entries; using the valid proxy set",
-			"invalid_count", len(invalid),
-			"hint", "each entry must be a CIDR (e.g. 10.0.0.0/8) or a bare IP (e.g. 192.168.1.5)")
-	}
 	return prefixes
+}
+
+// entryPositions turns a parser's zero-based refused indexes into the
+// one-based positions an operator counts in a comma-separated setting.
+func entryPositions(indexes []int) []int {
+	positions := make([]int, len(indexes))
+	for i, idx := range indexes {
+		positions[i] = idx + 1
+	}
+	return positions
 }
 
 // parseAllowedHosts reads the comma-separated ALLOWED_HOSTS list into a
 // httpserver.HostPolicy. Closes the DNS-rebinding hole an origin check alone
 // leaves open: rebinding makes Origin and Host agree (CWE-346). The same policy
-// is the list crossOrigin admits a plain-HTTP write's own origin by. Unset
-// yields an inactive policy; all-malformed yields an active empty policy
-// (deny-all but loopback).
+// is the list crossOrigin admits a plain-HTTP write's own origin by. The policy
+// is always active: unset, blank or all-malformed admits only a request from
+// this machine's own loopback, such as the healthcheck. A malformed entry is
+// dropped, which only narrows the list, and warned by position, like
+// parseTrustedProxies.
 func parseAllowedHosts(key string) *httpserver.HostPolicy {
 	policy, invalid := httpserver.ParseHostList(strings.Split(os.Getenv(key), ","),
 		httpserver.WithLoopbackExempt(true),
 		httpserver.WithHostResponder(errorResponder))
 	if len(invalid) > 0 {
-		// Count-only, like parseTrustedProxies: a mis-expanded variable could
-		// carry a credential.
 		slog.Warn("dropping malformed "+key+" entries; they cannot match any browser-sent Host",
-			"invalid_count", len(invalid),
+			"positions", entryPositions(invalid),
 			"hint", "use bare hostnames or IPs only (no scheme, path, or CIDR), e.g. localhost,192.168.1.5,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR")
 	}
-	if policy.Active() && policy.Size() == 0 {
+	switch {
+	case policy.Size() > 0:
+	case len(invalid) > 0:
 		slog.Warn(key+" has no usable entries; rejecting every non-loopback request (fail closed)",
 			"hint", "fix the entries listed in the preceding warning to restore browser access")
+	default:
+		slog.Warn(key+" is unset or blank; every host other than localhost on this machine's own loopback is refused until it is listed",
+			"hint", "set "+key+" to every host name or IP you browse to, e.g. localhost,192.168.1.5,term.example.com; a browser reaching a container through a published port is not on its loopback, so list localhost too")
 	}
 	return policy
 }
@@ -366,7 +379,6 @@ func run() error {
 
 	warnIfExposed(cfg.addr, cfg.password)
 	warnIfPID1()
-	warnIfNoAllowedHosts(cfg.hostPolicy, cfg.password)
 
 	// Each session gets its own PTY-backed handler.
 	mgrOpts := []terminal.ManagerOption{
@@ -829,25 +841,6 @@ func warnIfPID1() {
 		"hint", "start the image with `docker run --init`, or set `init: true` on the compose service")
 }
 
-// warnIfNoAllowedHosts warns when ALLOWED_HOSTS is unset or blank, the case in
-// which crossOrigin refuses a plain-HTTP LAN write. DNS rebinding rides the
-// victim's browser, so it reaches even a loopback or LAN bind; AUTH_PASSWORD
-// blocks it (the attacker's page can't present the credentials), so only the
-// unauthenticated posture names it.
-func warnIfNoAllowedHosts(hosts *httpserver.HostPolicy, password masked.Secret) {
-	if hosts.Active() {
-		return
-	}
-	const hint = "set ALLOWED_HOSTS to the exact hostnames/IPs you browse to (e.g. localhost,192.168.1.5,term.example.com); HTTPS and localhost need no list"
-	if password.IsZero() {
-		slog.Warn("ALLOWED_HOSTS is unset or blank and no AUTH_PASSWORD is set; any Host header is accepted, leaving DNS rebinding open even on loopback binds, and every write over plain HTTP to a LAN address or name will be refused",
-			"hint", hint+"; or set AUTH_PASSWORD against DNS rebinding")
-		return
-	}
-	slog.Warn("ALLOWED_HOSTS is unset or blank; every write over plain HTTP to a LAN address or name, such as opening a terminal, will be refused",
-		"hint", hint)
-}
-
 // warnIfExposed logs a prominent warning when the server is reachable beyond
 // loopback without authentication — an unauthenticated remote shell.
 //
@@ -880,8 +873,7 @@ func warnIfExposed(addr string, password masked.Secret) {
 // because the browser's credential here is HTTP Basic or network position,
 // never a cookie. Over plain HTTP to a non-loopback address the browser sends
 // no Sec-Fetch-Site, so such a write passes only by an Origin equal to its own
-// origin on a Host that hosts lists; an inactive policy (ALLOWED_HOSTS unset)
-// refuses it.
+// origin on a Host that hosts lists, so with ALLOWED_HOSTS unset none passes.
 func crossOrigin(hosts *httpserver.HostPolicy) httpserver.Middleware {
 	return func(next http.Handler) http.Handler {
 		return httpserver.CrossOrigin(next, errorResponder, httpserver.CrossOriginConfig{EveryWrite: true, Hosts: hosts})
