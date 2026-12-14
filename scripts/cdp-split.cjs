@@ -522,12 +522,12 @@ let targetId = null;
   check("at 720px the split collapses: open, collapsed, handle and split button hidden", s.open && s.collapsed && s.handleDisplay === "none" && s.btnHidden === true);
   check("the unselected pane is visibility:hidden and inert, its socket kept", hiddenBefore.visibility === "hidden" && hiddenBefore.inert && sessionSockets().filter((x) => x.open).length === 2);
   // A rAF interval of two periods is one missed vsync.
-  const frameWindow = async () => {
+  const frameWindow = async (resize) => {
     await ev(`window.__frames = new Promise(res => { const t = []; let last = performance.now(); const t0 = last; const tick = (now) => { t.push(now - last); last = now; if (now - t0 < 400) requestAnimationFrame(tick); else res(t.slice(1)); }; requestAnimationFrame(tick); }); 'armed'`);
     await sleep(100);
-    await setSize(700, HEIGHT);
+    if (resize) await setSize(700, HEIGHT);
     await sleep(120);
-    await setSize(720, HEIGHT);
+    if (resize) await setSize(720, HEIGHT);
     const intervals = await ev(`window.__frames`, true);
     await sleep(400);
     const sorted = [...intervals].sort((a, b) => a - b);
@@ -536,15 +536,22 @@ let targetId = null;
     return { frames: intervals.length, medianMs: Math.round(median * 10) / 10, maxMs: Math.round(max * 10) / 10, dropped: intervals.filter((x) => x >= 2 * median).length };
   };
   const windows = [];
-  for (let i = 0; i < 3; i++) windows.push(await frameWindow());
+  for (let i = 0; i < 3; i++) windows.push(await frameWindow(true));
+  // The same collapsed state with no resize, so a failure can tell a resize's cost from host load.
+  const quiet = [];
+  for (let i = 0; i < 3; i++) quiet.push(await frameWindow(false));
   const hiddenAfter = await pane(hiddenSide);
   // The newest emitter line, not the highest row index: the collapse widens the
   // hidden pane, and a width change re-commits the re-wrapped history at new
   // row indices, so an index says nothing about which line arrived.
   const newestLine = (p) => p.lines.at(-1) ?? 0;
-  console.log(JSON.stringify({ windows, hiddenNewestLine: [newestLine(hiddenBefore), newestLine(hiddenAfter)] }));
+  console.log(JSON.stringify({ windows, quiet, hiddenNewestLine: [newestLine(hiddenBefore), newestLine(hiddenAfter)] }));
   check("the hidden pane still receives output while collapsed (its newest emitter line advanced)", newestLine(hiddenAfter) > newestLine(hiddenBefore));
-  check("every resize window with the hidden pane painting has 10+ frames and zero dropped", windows.every((w) => w.frames >= 10 && w.dropped === 0));
+  const smooth = (w) => w.frames >= 10 && w.dropped === 0;
+  check("every resize window with the hidden pane painting has 10+ frames and zero dropped", windows.every(smooth));
+  if (!windows.every(smooth) && !quiet.every(smooth)) {
+    console.log("NOTE  frames dropped with no resize too, so this run cannot tell the resize's cost from host load; rerun on idle CPUs");
+  }
   await setSize(WIDTH, HEIGHT);
   await sleep(STEP_MS);
   s = await shell();
