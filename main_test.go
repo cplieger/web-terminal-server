@@ -1546,6 +1546,33 @@ func TestCreateRateLimit(t *testing.T) {
 	}
 }
 
+// TestCreateRateLimitEnvelope pins the throttled create's answer on the wire:
+// the rate_limited code, this app's message and remediation, and a Retry-After.
+func TestCreateRateLimitEnvelope(t *testing.T) {
+	var ready health.Status
+	ready.Set(true)
+	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
+	if err != nil {
+		t.Fatalf("newHandler() error: %v", err)
+	}
+	var rec *httptest.ResponseRecorder
+	for range sessionCreateBurst + 1 {
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, pageRequest(http.MethodPost, terminal.SessionsPath, nil))
+	}
+	var envelope httpserver.ErrorResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("create past the burst = %d %q, want a 429 JSON envelope", rec.Code, rec.Body.String())
+	}
+	const remediation = "Wait for the Retry-After delay, then open the terminal again."
+	if envelope.Code != "rate_limited" || envelope.Message != "session creation rate exceeded" || envelope.Remediation != remediation {
+		t.Errorf("throttled create envelope = %+v, want code rate_limited, message %q, remediation %q", envelope, "session creation rate exceeded", remediation)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Error("throttled create has no Retry-After header")
+	}
+}
+
 // TestSessionSeenRoute pins that the engine's seen route is reachable through
 // the app's own chain, so a read on one device clears the unread dot on others.
 func TestSessionSeenRoute(t *testing.T) {

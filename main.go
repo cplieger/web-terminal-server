@@ -32,6 +32,7 @@ import (
 	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
+	"github.com/cplieger/go/httpwire"
 	"github.com/cplieger/go/masked"
 	"github.com/cplieger/go/slogx"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
@@ -491,7 +492,7 @@ func sessionCreateGate() httpserver.Middleware {
 		httpserver.WithRateLimitWhen(func(r *http.Request) bool {
 			return r.Method == http.MethodPost && r.URL.Path == terminal.SessionsPath
 		}),
-		httpserver.WithRateLimitError("rate_limited", "session creation rate exceeded"),
+		httpserver.WithRateLimitError(httpwire.CodeRateLimited, "session creation rate exceeded"),
 		httpserver.WithRateLimitResponder(errorResponder),
 	)
 }

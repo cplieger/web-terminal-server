@@ -33,8 +33,8 @@ func TestCatalogOwnsEngineCodes(t *testing.T) {
 	}
 }
 
-// The two httpserver codes this app rewords carry its words, so a misspelt key
-// in the catalog's set cannot leave the built-in words in place.
+// The two httpserver codes this app rewords carry its words, so an entry keyed
+// by the wrong constant, or a dropped one, cannot leave the built-in words in place.
 func TestCatalogRewordsServerCodes(t *testing.T) {
 	base, err := httpwire.NewCatalog()
 	if err != nil {
