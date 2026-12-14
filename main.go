@@ -247,26 +247,29 @@ func checkWorkDir(dir string) error {
 	fi, err := os.Stat(dir)
 	switch {
 	// Three shapes, three remedies: one message for all three would tell an
-	// operator with an unreadable mount to add a mount already there.
+	// operator whose mount cannot be entered to add a mount already there.
 	case errors.Is(err, fs.ErrNotExist):
 		return errors.New("WORK_DIR does not exist")
 	case err != nil:
-		return workDirUnreadable(errors.Unwrap(err))
+		return workDirNotEnterable(errors.Unwrap(err))
 	// The engine sets cmd.Dir here, so a regular file passes startup and fails
 	// only when the PTY child can't spawn on first connect.
 	case !fi.IsDir():
 		return errors.New("WORK_DIR is not a directory")
 	}
-	if errno := searchErrno(dir); errno != nil {
-		return workDirUnreadable(errno)
+	if errno := workDirSearch(dir); errno != nil {
+		return workDirNotEnterable(errno)
 	}
 	return nil
 }
 
-// workDirUnreadable takes the errno alone: the *fs.PathError around it quotes
+// workDirSearch is a seam so a test can deny search as root, which no mode bit does.
+var workDirSearch = searchErrno
+
+// workDirNotEnterable takes the errno alone: the *fs.PathError around it quotes
 // the path.
-func workDirUnreadable(errno error) error {
-	return fmt.Errorf("WORK_DIR is not readable: %w", errno)
+func workDirNotEnterable(errno error) error {
+	return fmt.Errorf("WORK_DIR cannot be entered: %w", errno)
 }
 
 // main is the process's ONLY exit site. Everything else lives in run, which

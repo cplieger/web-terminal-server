@@ -2392,10 +2392,10 @@ func TestRunReturnsAnAttributedConfigFailureInsteadOfExiting(t *testing.T) {
 
 // TestLoadConfigWorkDirNamesTheShapeItRejected pins that the work-dir failures keep
 // distinct remedies: one message for all of them would tell an operator whose mount is
-// present but unreadable to add a mount that is already there.
+// present but cannot be entered to add a mount that is already there.
 //
-// The unreadable cases are skipped as root, which reads and traverses a 0000 directory, so
-// they would describe the container rather than the rule.
+// The cannot-be-entered cases are skipped as root, which traverses a 0000 directory;
+// TestCheckWorkDirRefusesADeniedSearch drives that refusal as root.
 func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "no-such-dir")
 
@@ -2409,12 +2409,12 @@ func TestLoadConfigWorkDirNamesTheShapeItRejected(t *testing.T) {
 		want string
 		skip bool
 	}{
-		"absent":       {path: absent, want: "does not exist"},
-		"regular file": {path: regular, want: "not a directory"},
-		"unreadable":   {path: unreadableChildPath(t), want: "not readable", skip: os.Geteuid() == 0},
+		"absent":                   {path: absent, want: "does not exist"},
+		"regular file":             {path: regular, want: "not a directory"},
+		"parent cannot be entered": {path: unreadableChildPath(t), want: "cannot be entered", skip: os.Geteuid() == 0},
 		// Stat succeeds through a searchable parent, so only an access check sees it.
-		"mode 000 under a searchable parent": {path: lockedDir(t, 0o000), want: "not readable", skip: os.Geteuid() == 0},
-		"listable but not enterable":         {path: lockedDir(t, 0o400), want: "not readable", skip: os.Geteuid() == 0},
+		"mode 000 under a searchable parent": {path: lockedDir(t, 0o000), want: "cannot be entered", skip: os.Geteuid() == 0},
+		"listable but not enterable":         {path: lockedDir(t, 0o400), want: "cannot be entered", skip: os.Geteuid() == 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if tc.skip {
