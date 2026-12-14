@@ -26,9 +26,17 @@ if [ -z "$targets" ]; then
 fi
 
 keys=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | sed -n 's/^[[:space:]]*"\([^"]*\)":.*/\1/p')
-# tsc prints each import or re-export on one line, so a line match is complete.
-specs=$(find "$root/vendor" -type f -name '*.js' -exec sed -nE \
-  's/^(import|export)\b[^"]*\bfrom "([^".][^"]*)";$/\2/p; s/^import "([^".][^"]*)";$/\1/p' {} + | sort -u)
+# tsc prints each static import or re-export on one line, so a line match finds
+# them all, in either quote style; a dynamic import() with a literal specifier is
+# found anywhere on a line. A computed import() specifier is not seen.
+q=\"\'
+static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q.][^$q]*)[$q];\$/\\2/p; s/^import [$q]([^$q.][^$q]*)[$q];\$/\\1/p"
+dynamic_re="\\bimport\\([[:space:]]*[$q][^$q.][^$q]*[$q][[:space:]]*\\)"
+specs=$({
+  find "$root/vendor" -type f -name '*.js' -exec sed -nE "$static_re" {} +
+  find "$root/vendor" -type f -name '*.js' -exec grep -ohE "$dynamic_re" {} + |
+    sed -E "s/^import\\([[:space:]]*[$q]//; s/[$q][[:space:]]*\\)\$//" || true
+} | sort -u)
 if [ -z "$specs" ]; then
   printf 'ERROR vendor-imports-empty: no bare import found under %s/vendor (the extraction is broken, or nothing was emitted)\n' "$root" >&2
   exit 1

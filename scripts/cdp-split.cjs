@@ -537,7 +537,7 @@ let targetId = null;
   };
   const windows = [];
   for (let i = 0; i < 3; i++) windows.push(await frameWindow(true));
-  // The same collapsed state with no resize, so a failure can tell a resize's cost from host load.
+  // The same collapsed state with no resize: a drop here comes from the hidden pane's steady painting or from host load, not from the resize.
   const quiet = [];
   for (let i = 0; i < 3; i++) quiet.push(await frameWindow(false));
   const hiddenAfter = await pane(hiddenSide);
@@ -550,7 +550,7 @@ let targetId = null;
   const smooth = (w) => w.frames >= 10 && w.dropped === 0;
   check("every resize window with the hidden pane painting has 10+ frames and zero dropped", windows.every(smooth));
   if (!windows.every(smooth) && !quiet.every(smooth)) {
-    console.log("NOTE  frames dropped with no resize too, so this run cannot tell the resize's cost from host load; rerun on idle CPUs");
+    console.log("NOTE  frames dropped with no resize too (the hidden pane still painting), so this run cannot separate the resize's cost from steady painting or host load; rerun on idle CPUs");
   }
   await setSize(WIDTH, HEIGHT);
   await sleep(STEP_MS);
