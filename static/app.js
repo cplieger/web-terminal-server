@@ -29,9 +29,10 @@ createTerminal("#terminal", {
   split: true,
   loading: document.getElementById("loading"),
   announce,
-  // ui's handle.update takes the whole options again, so the base rides along.
-  toast: ({ message, ms, sticky }) => {
-    const base = { life: ms, sticky };
+  // ui's handle.update takes the whole options again, so the base rides along,
+  // busy included: a busy update is drawn without being said.
+  toast: ({ message, ms, sticky, busy, severity }) => {
+    const base = { kind: severity, life: ms, sticky, busy };
     const handle = toast({ ...base, title: message });
     return {
       update: (next) => handle.update({ ...base, title: next }),

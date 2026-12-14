@@ -29,20 +29,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Installed before the page's own scripts: a live region is emptied and
 // rewritten on every message, so only a record of each write shows what was said.
+// One write can surface as several mutations, so a region is noted once per callback.
 const RECORDER = `(() => {
   const said = [];
+  const titles = [];
   const csp = [];
   addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI));
-  const note = (n) => {
-    const el = n.nodeType === 1 ? n : n.parentElement;
-    const region = el?.closest('[aria-live]:not([aria-live="off"])');
-    const text = (region?.textContent || '').trim();
-    if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
-  };
   new MutationObserver((ms) => {
+    const regions = new Set();
+    let toasts = false;
+    const note = (n) => {
+      const el = n.nodeType === 1 ? n : n.parentElement;
+      const region = el?.closest('[aria-live]:not([aria-live="off"])');
+      if (region) regions.add(region);
+      toasts ||= el?.closest('.cp-toaster') != null;
+    };
     for (const m of ms) { note(m.target); m.addedNodes.forEach(note); }
+    for (const region of regions) {
+      const text = (region.textContent || '').trim();
+      if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
+    }
+    if (toasts) {
+      for (const t of document.querySelectorAll('.cp-toast-text strong')) {
+        const title = t.textContent ?? '';
+        if (title.startsWith('Pasting:') && !titles.includes(title)) titles.push(title);
+      }
+    }
   }).observe(document, { subtree: true, childList: true, characterData: true });
   window.__wtSaid = said;
+  window.__wtTitles = titles;
   window.__wtCsp = csp;
 })();`;
 
@@ -118,6 +133,7 @@ const RECORDER = `(() => {
     return {
       open: stack.matches(':popover-open'),
       title: t.querySelector('.cp-toast-text strong')?.textContent ?? '',
+      kind: t.dataset.kind,
       display: getComputedStyle(t).display,
       right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom),
       width: Math.round(r.width), height: Math.round(r.height),
@@ -127,39 +143,57 @@ const RECORDER = `(() => {
   console.log(JSON.stringify({ selected: selected.length, toast: shown, said: afterCopy }));
   check("a terminal row was selected for the copy", selected.length > 0);
   check("the \"Copied\" toast is shown in the open popover stack", shown !== null && shown.open && shown.title === "Copied");
+  check("the \"Copied\" toast is a success toast", shown !== null && shown.kind === "success");
   // A grid toast at the window's corner only comes from ui's stylesheet; the UA
   // popover style would centre a block box.
   check("the toast is styled by ui's stylesheet at the inline-end bottom corner", shown !== null && shown.display === "grid" && shown.width > 0 && shown.height > 0 && shown.right >= 0 && shown.right < 64 && shown.bottom >= 0 && shown.bottom < 160);
   check("the toast's words reached a live region", afterCopy.includes("Copied"));
   check("no asset failed to load", failedLoads.length === 0);
 
-  console.log("=== 3. a paste the socket cannot take at once keeps one sticky progress toast ===");
-  // Past the engine's 1 MiB outbox, so the rest waits as cancelable paste bytes.
+  console.log("=== 3. a paste the socket cannot take at once keeps one sticky, busy, quiet progress toast ===");
+  const before = (await said()).length;
+  // Past the engine's 1 MiB outbox, so the rest waits as cancelable paste bytes,
+  // and long enough that the cancel below lands before it is all sent.
   await ev(`(() => {
     const dt = new DataTransfer();
-    dt.setData('text/plain', 'x'.repeat(3 << 20));
+    dt.setData('text/plain', 'x'.repeat(12 << 20));
     document.querySelector('.term-input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   })()`, true);
   const titles = new Set();
   let most = 0;
   let timed = false;
+  let idle = false;
   for (let i = 0; i < 30; i++) {
     await sleep(200);
     const p = await ev(`[...document.querySelectorAll('.cp-toast-slot:not([data-cp-leaving])')]
       .filter((s) => (s.querySelector('.cp-toast-text strong')?.textContent ?? '').startsWith('Pasting:'))
-      .map((s) => ({ title: s.querySelector('.cp-toast-text strong').textContent, timed: s.querySelector('.cp-toast-time') !== null }))`);
+      .map((s) => ({
+        title: s.querySelector('.cp-toast-text strong').textContent,
+        timed: s.querySelector('.cp-toast-time') !== null,
+        busy: s.querySelector('.cp-toast-lead.cp-loader') !== null,
+      }))`);
     most = Math.max(most, p.length);
-    for (const t of p) { titles.add(t.title); timed ||= t.timed; }
+    for (const t of p) { titles.add(t.title); timed ||= t.timed; idle ||= !t.busy; }
+    // Cancelled while bytes still wait: a paste all sent raises no outcome.
+    if (titles.size >= 3) break;
   }
   await ev(`document.querySelector('.term-input').focus()`);
   await key("Escape", 27);
   await sleep(STEP_MS);
   const left = await ev(`[...document.querySelectorAll('.cp-toast-slot:not([data-cp-leaving])')]
     .filter((s) => (s.querySelector('.cp-toast-text strong')?.textContent ?? '').startsWith('Pasting:')).length`);
-  console.log(JSON.stringify({ most, timed, titles: [...titles], left }));
+  const afterPaste = (await said()).slice(before);
+  const first = (await ev(`window.__wtTitles`))[0] ?? null;
+  // A region holds several messages at once, so every count a write reads is taken.
+  const spoken = afterPaste.flatMap((t) => t.match(/Pasting: \d+ KB left/g) ?? []);
+  const counts = new Set(spoken);
+  console.log(JSON.stringify({ most, timed, idle, first, titles: [...titles], counts: [...counts], left, said: afterPaste.filter((t) => !t.startsWith("Copied")) }));
   check("one progress toast at a time", most === 1);
   check("the progress toast is sticky through its updates", most === 1 && !timed);
   check("the progress toast's title follows the count", titles.size > 1);
+  check("the progress toast shows its loader through its updates", most === 1 && !idle);
+  check("only the first count reached a live region, once", first !== null && spoken.length === 1 && first.startsWith(spoken[0]));
+  check("the \"Paste cancelled\" outcome reached a live region", afterPaste.some((t) => t.includes("Paste cancelled")));
   check("the progress toast is gone once no paste bytes wait", left === 0);
 
   const csp = await ev(`window.__wtCsp`);
