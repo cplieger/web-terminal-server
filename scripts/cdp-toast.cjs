@@ -29,20 +29,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Installed before the page's own scripts: a live region is emptied and
 // rewritten on every message, so only a record of each write shows what was said.
+// One write can surface as several mutations, so a region is noted once per callback.
 const RECORDER = `(() => {
   const said = [];
+  const titles = [];
   const csp = [];
   addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI));
-  const note = (n) => {
-    const el = n.nodeType === 1 ? n : n.parentElement;
-    const region = el?.closest('[aria-live]:not([aria-live="off"])');
-    const text = (region?.textContent || '').trim();
-    if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
-  };
   new MutationObserver((ms) => {
+    const regions = new Set();
+    let toasts = false;
+    const note = (n) => {
+      const el = n.nodeType === 1 ? n : n.parentElement;
+      const region = el?.closest('[aria-live]:not([aria-live="off"])');
+      if (region) regions.add(region);
+      toasts ||= el?.closest('.cp-toaster') != null;
+    };
     for (const m of ms) { note(m.target); m.addedNodes.forEach(note); }
+    for (const region of regions) {
+      const text = (region.textContent || '').trim();
+      if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
+    }
+    if (toasts) {
+      for (const t of document.querySelectorAll('.cp-toast-text strong')) {
+        const title = t.textContent ?? '';
+        if (title.startsWith('Pasting:') && !titles.includes(title)) titles.push(title);
+      }
+    }
   }).observe(document, { subtree: true, childList: true, characterData: true });
   window.__wtSaid = said;
+  window.__wtTitles = titles;
   window.__wtCsp = csp;
 })();`;
 
@@ -168,15 +183,16 @@ const RECORDER = `(() => {
   const left = await ev(`[...document.querySelectorAll('.cp-toast-slot:not([data-cp-leaving])')]
     .filter((s) => (s.querySelector('.cp-toast-text strong')?.textContent ?? '').startsWith('Pasting:')).length`);
   const afterPaste = (await said()).slice(before);
-  // A region holds several messages at once, so the counts are read out of
-  // every write rather than one count per write.
-  const counts = new Set(afterPaste.flatMap((t) => [...t.matchAll(/Pasting: (\d+) KB/g)].map((m) => m[1])));
-  console.log(JSON.stringify({ most, timed, idle, titles: [...titles], counts: [...counts], left, said: afterPaste.filter((t) => !t.startsWith("Copied")) }));
+  const first = (await ev(`window.__wtTitles`))[0] ?? null;
+  // A region holds several messages at once, so every count a write reads is taken.
+  const spoken = afterPaste.flatMap((t) => t.match(/Pasting: \d+ KB left/g) ?? []);
+  const counts = new Set(spoken);
+  console.log(JSON.stringify({ most, timed, idle, first, titles: [...titles], counts: [...counts], left, said: afterPaste.filter((t) => !t.startsWith("Copied")) }));
   check("one progress toast at a time", most === 1);
   check("the progress toast is sticky through its updates", most === 1 && !timed);
   check("the progress toast's title follows the count", titles.size > 1);
   check("the progress toast shows its loader through its updates", most === 1 && !idle);
-  check("only the first count reached a live region", counts.size === 1);
+  check("only the first count reached a live region, once", first !== null && spoken.length === 1 && first.startsWith(spoken[0]));
   check("the \"Paste cancelled\" outcome reached a live region", afterPaste.some((t) => t.includes("Paste cancelled")));
   check("the progress toast is gone once no paste bytes wait", left === 0);
 

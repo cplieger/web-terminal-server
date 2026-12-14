@@ -26,16 +26,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Installed before the page's own scripts: a live region is emptied and
 // rewritten on every message, so only a record of each write shows what was said.
+// One write can surface as several mutations, so a region is noted once per callback.
 const RECORDER = `(() => {
   const said = [];
-  const note = (n) => {
-    const el = n.nodeType === 1 ? n : n.parentElement;
-    const region = el?.closest('[aria-live]:not([aria-live="off"])');
-    const text = (region?.textContent || '').trim();
-    if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
-  };
   new MutationObserver((ms) => {
+    const regions = new Set();
+    const note = (n) => {
+      const el = n.nodeType === 1 ? n : n.parentElement;
+      const region = el?.closest('[aria-live]:not([aria-live="off"])');
+      if (region) regions.add(region);
+    };
     for (const m of ms) { note(m.target); m.addedNodes.forEach(note); }
+    for (const region of regions) {
+      const text = (region.textContent || '').trim();
+      if (text !== '') said.push({ politeness: region.getAttribute('aria-live'), text });
+    }
   }).observe(document, { subtree: true, childList: true, characterData: true });
   window.__wtSaid = said;
 })();`;
