@@ -74,9 +74,9 @@ ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.50
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=99104b21d773a6540591a645d03ed1fd07fdc1d0eaf4b1a1b0a003fe9422cc97
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.17
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.18
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=5845f4aaa279ae3f3fc78ae00529c81ce51437dee4877068c2a193a48c8c5dbb
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=b935a660b75dadae337ec063afceec44c3e1344dcb83d29edc8986d30e697c4f
 # renovate: datasource=npm depName=@cplieger/ui
 ARG CPLIEGER_UI_VERSION=1.3.0-dev.103
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
