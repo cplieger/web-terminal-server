@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Asserts every module the page's importmap references was actually emitted.
-# The target list is DERIVED from the importmap rather than hardcoded, so a
-# library moving a module fails here instead of 404ing in the browser.
+# Asserts every module the page's importmap references was actually emitted,
+# and every bare specifier an emitted vendor module imports is mapped. Both lists
+# are DERIVED rather than hardcoded, so a library moving a module or importing a
+# new one fails here instead of in the browser, where it leaves the page blank.
 #
 # Usage: assert-emit.sh <index.html> <static-root>
 set -euo pipefail
@@ -24,7 +25,22 @@ if [ -z "$targets" ]; then
   exit 1
 fi
 
+keys=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | sed -n 's/^[[:space:]]*"\([^"]*\)":.*/\1/p')
+# tsc prints each import or re-export on one line, so a line match is complete.
+specs=$(find "$root/vendor" -type f -name '*.js' -exec sed -nE \
+  's/^(import|export)\b[^"]*\bfrom "([^".][^"]*)";$/\2/p; s/^import "([^".][^"]*)";$/\1/p' {} + | sort -u)
+if [ -z "$specs" ]; then
+  printf 'ERROR vendor-imports-empty: no bare import found under %s/vendor (the extraction is broken, or nothing was emitted)\n' "$root" >&2
+  exit 1
+fi
+
 status=0
+for s in $specs; do
+  if ! grep -qxF -- "$s" <<<"$keys"; then
+    printf 'ERROR importmap-unmapped: a vendored module imports %s, which the importmap in %s does not map\n' "$s" "$page" >&2
+    status=1
+  fi
+done
 for t in $targets; do
   f="$root${t}"
   if [ ! -s "$f" ]; then

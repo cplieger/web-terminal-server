@@ -67,7 +67,8 @@ COPY . ./
 # and web-terminal-ui go side by side under node_modules/@cplieger so tsc's
 # bundler resolution finds the engine when it compiles the UI; ui goes outside
 # node_modules, since tsc never emits a module it reaches by import from under
-# it. These tarballs ARE the served client bundle, so each is downloaded to a
+# it, and is linked into it so the engine's @cplieger/ui/link import resolves.
+# These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
 ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.69
@@ -94,6 +95,7 @@ RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/w
     tar -xzf /tmp/engine.tgz -C node_modules/@cplieger/web-terminal-engine --strip-components=1 && \
     tar -xzf /tmp/ui.tgz -C node_modules/@cplieger/web-terminal-ui --strip-components=1 && \
     tar -xzf /tmp/cplieger-ui.tgz -C /tmp/cplieger-ui --strip-components=1 && \
+    ln -s /tmp/cplieger-ui node_modules/@cplieger/ui && \
     rm -f /tmp/engine.tgz /tmp/ui.tgz /tmp/cplieger-ui.tgz
 
 # Re-arm the bash SHELL before the bash-only RUNs below. It is already declared
@@ -120,7 +122,7 @@ RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
         node_modules/@cplieger/web-terminal-ui/src static/vendor/cplieger-web-terminal-ui && \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc cplieger-ui \
         /tmp/cplieger-ui/src static/vendor/cplieger-ui \
-        feedback/toast/toast.ts feedback/announce/announce.ts && \
+        feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts && \
     bash scripts/assert-emit.sh static/index.html static && \
     bash scripts/css-bundle.sh node_modules/@cplieger/web-terminal-ui/css static/style.css && \
     for pkg in web-terminal-engine web-terminal-ui; do \

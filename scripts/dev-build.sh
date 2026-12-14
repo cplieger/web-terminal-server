@@ -144,7 +144,7 @@ fetch_pinned() {
   exit 1
 }
 for f in "$ENGINE_DIR/web/package.json" "$UI_DIR/package.json" "$UI_DIR/css/MANIFEST" \
-  "$CPLIEGER_UI_DIR/css/system.css" \
+  "$CPLIEGER_UI_DIR/package.json" "$CPLIEGER_UI_DIR/css/system.css" \
   "$ENGINE_DIR/web/LICENSE" "$ENGINE_DIR/web/NOTICE" "$UI_DIR/LICENSE" "$UI_DIR/NOTICE" \
   "$CPLIEGER_UI_DIR/LICENSE" "$CPLIEGER_UI_DIR/NOTICE"; do
   [ -f "$f" ] || {
@@ -187,6 +187,9 @@ for f in "${ui_sources[@]}"; do
   mkdir -p "$NM/web-terminal-ui/src/$(dirname "$f")"
   cp "$UI_DIR/src/$f" "$NM/web-terminal-ui/src/$f"
 done
+# Linked, not copied, as in the Dockerfile: the engine imports @cplieger/ui/link,
+# and tsc emits nothing it reaches under node_modules.
+ln -s "$(cd "$CPLIEGER_UI_DIR" && pwd)" "$NM/ui"
 # Wire-floor gate reads the engine's manifest from the package root, same file
 # the npm tarball carries.
 if [ -f "$ENGINE_DIR/web/wire-compatibility.json" ]; then
@@ -210,7 +213,7 @@ bash scripts/vendor-tsc.sh "$TSC_BIN" ui \
   "$NM/web-terminal-ui/src" static/vendor/cplieger-web-terminal-ui
 bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
   "$CPLIEGER_UI_DIR/src" static/vendor/cplieger-ui \
-  feedback/toast/toast.ts feedback/announce/announce.ts
+  feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts
 
 echo "[3/7] assert every module the page imports was emitted"
 bash scripts/assert-emit.sh static/index.html static
