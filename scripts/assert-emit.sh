@@ -34,8 +34,8 @@ static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q.][^$q]*)[$q];\$/\\2/p; s
 dynamic_re="\\bimport\\([[:space:]]*[$q][^$q.][^$q]*[$q][[:space:]]*\\)"
 specs=$({
   find "$root/vendor" -type f -name '*.js' -exec sed -nE "$static_re" {} +
-  find "$root/vendor" -type f -name '*.js' -exec grep -ohE "$dynamic_re" {} + |
-    sed -E "s/^import\\([[:space:]]*[$q]//; s/[$q][[:space:]]*\\)\$//" || true
+  find "$root/vendor" -type f -name '*.js' -exec grep -ohE "$dynamic_re" {} + \
+    | sed -E "s/^import\\([[:space:]]*[$q]//; s/[$q][[:space:]]*\\)\$//" || true
 } | sort -u)
 if [ -z "$specs" ]; then
   printf 'ERROR vendor-imports-empty: no bare import found under %s/vendor (the extraction is broken, or nothing was emitted)\n' "$root" >&2
