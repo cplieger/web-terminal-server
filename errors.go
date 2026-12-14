@@ -25,8 +25,8 @@ var codeSpecs = map[errcode.Code]errcode.Spec{
 var catalog = func() *httpwire.Catalog {
 	app := httpwire.PlainSpecs(codeSpecs)
 	maps.Copy(app, httpwire.PlainSpecs(httpserver.HostRefusalSpecs("ALLOWED_HOSTS")))
-	app["cross_origin_refused"] = httpwire.Spec{Status: http.StatusForbidden, Remediation: "Send the request from the terminal page itself, opened at a host name or IP that ALLOWED_HOSTS lists, localhost included. A script sends the header Sec-Fetch-Site: same-origin.", NoEffect: true, PreLookup: true}
-	app["rate_limited"] = httpwire.Spec{Status: http.StatusTooManyRequests, Remediation: "Wait for the Retry-After delay, then open the terminal again.", NoEffect: true, PreLookup: true}
+	app[httpwire.CodeCrossOriginRefused] = httpwire.Spec{Status: http.StatusForbidden, Remediation: "Send the request from the terminal page itself, opened at a host name or IP that ALLOWED_HOSTS lists, localhost included. A script sends the header Sec-Fetch-Site: same-origin.", NoEffect: true, PreLookup: true}
+	app[httpwire.CodeRateLimited] = httpwire.Spec{Status: http.StatusTooManyRequests, Remediation: "Wait for the Retry-After delay, then open the terminal again.", NoEffect: true, PreLookup: true}
 	c, err := httpwire.NewCatalog(httpwire.PlainSpecs(terminal.CodeSpecs()), app)
 	if err != nil {
 		panic(err)
