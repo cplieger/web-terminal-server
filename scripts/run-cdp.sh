@@ -1,19 +1,10 @@
 #!/usr/bin/env bash
-# Runs the CDP live-verify suite end to end and aggregates a single
-# pass/fail; non-zero if any harness fails. Provisions a headless Chromium
-# and a web-terminal-server bound to loopback running the deterministic
-# fixture, then tears both down.
-#
-# Overrides:
-#   CDP_URL   use an existing DevTools endpoint instead of spawning Chromium
-#             (e.g. a shared sidecar: CDP_URL=http://192.0.2.77:9222). When
-#             set, the server must be reachable from THAT browser, so WT_URL
-#             must also be set and this runner will not manage the server.
-#   WT_BIN    path to a built server binary (default ./web-terminal-server-bin,
-#             built by scripts/dev-build.sh so static/vendor is populated).
-#   CHROMIUM  explicit Chromium/Chrome binary to launch.
-#   CDP_PORT  DevTools port to spawn on (default 9222).
-#   WT_PORT   server port (default 7681).
+# Runs the CDP live-verify suite against a headless Chromium and, per group,
+# a loopback web-terminal-server on that group's session command; non-zero if
+# any harness fails.
+# Env: CDP_URL (an existing DevTools endpoint; needs WT_URL, and the server is
+# then not managed), WT_BIN (default ./web-terminal-server-bin, which
+# scripts/dev-build.sh builds), CHROMIUM, CDP_PORT (9222), WT_PORT (7681).
 set -u
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -172,6 +163,8 @@ if [ -n "${CDP_URL:-}" ]; then
   echo "      run: WT_URL=... node scripts/cdp-scrollback.cjs)" >&2
   echo "NOTE: skipping the persist-off test (needs PERSIST_SCROLLBACK=false; start it and" >&2
   echo "      run: WT_URL=... node scripts/cdp-persist-off.cjs)" >&2
+  echo "NOTE: skipping the start-failed test (needs a SESSION_CMD that cannot start; start it and" >&2
+  echo "      run: WT_URL=... node scripts/cdp-start-failed.cjs)" >&2
 else
   command -v curl >/dev/null 2>&1 || {
     echo "curl is required" >&2
@@ -194,6 +187,11 @@ else
   # Group 3: persistence off.
   start_server "sh $DIR/emit-fixture.sh" false
   run "persist-off" cdp-persist-off.cjs
+  stop_server
+
+  # Group 4: a session command that cannot start.
+  start_server "/nonexistent/web-terminal-server-cdp"
+  run "start-failed" cdp-start-failed.cjs
   stop_server
 fi
 
