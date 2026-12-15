@@ -79,7 +79,7 @@ ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.21
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=52f38e0ece61df601620318dfdea0628a4e04a1c116aadafed80c9ec4256f0e8
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.108
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.113
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
 ARG CPLIEGER_UI_SHA256=91f61f335192a5496c6adfb02ff19cd06ed93b6cc4b9814f72004c0ae700dd7a
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
