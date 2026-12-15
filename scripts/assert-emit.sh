@@ -31,7 +31,8 @@ keys=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | sed -n 's/^[
 # tsc prints each static import or re-export on one line, so a line match finds
 # them all, in either quote style, and takes the specifier whatever follows its
 # closing quote (a semicolon, a comment, an import attribute). A dynamic import()
-# with a literal specifier is found anywhere on a line; a computed one is not seen.
+# is matched anywhere on a line by its leading string literal, so a concatenation
+# is checked as that literal prefix and a fully computed specifier is not seen.
 q=\"\'
 static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q./][^$q]*)[$q].*\$/\\2/p; s/^import [$q]([^$q./][^$q]*)[$q].*\$/\\1/p"
 dynamic_re="\\bimport\\([[:space:]]*[$q][^$q./][^$q]*[$q]"
