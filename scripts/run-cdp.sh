@@ -165,6 +165,8 @@ if [ -n "${CDP_URL:-}" ]; then
   echo "      run: WT_URL=... node scripts/cdp-persist-off.cjs)" >&2
   echo "NOTE: skipping the start-failed test (needs a SESSION_CMD that cannot start; start it and" >&2
   echo "      run: WT_URL=... node scripts/cdp-start-failed.cjs)" >&2
+  echo "NOTE: skipping the link test (needs the server on emit-links.sh; start it and" >&2
+  echo "      run: WT_URL=... node scripts/cdp-link.cjs)" >&2
 else
   command -v curl >/dev/null 2>&1 || {
     echo "curl is required" >&2
@@ -192,6 +194,11 @@ else
   # Group 4: a session command that cannot start.
   start_server "/nonexistent/web-terminal-server-cdp"
   run "start-failed" cdp-start-failed.cjs
+  stop_server
+
+  # Group 5: OSC 8 links the gate admits and refuses.
+  start_server "sh $DIR/emit-links.sh"
+  run "link" cdp-link.cjs
   stop_server
 fi
 

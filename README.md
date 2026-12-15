@@ -143,7 +143,7 @@ web-terminal-server serves no metrics and ships no alert rules. The image has a 
 
 ## Credits
 
-The terminal is [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), both by the same author, and its toasts and screen-reader announcements come from [@cplieger/ui](https://github.com/cplieger/ui), by the same author too. Its text font is [Monaspace](https://github.com/githubnext/monaspace) Neon NF, by GitHub Next.
+The terminal is [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), both by the same author, and its toasts, screen-reader announcements and the check that decides which terminal links can be opened come from [@cplieger/ui](https://github.com/cplieger/ui), by the same author too. Its text font is [Monaspace](https://github.com/githubnext/monaspace) Neon NF, by GitHub Next.
 
 ## Contributing
 
