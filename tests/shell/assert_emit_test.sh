@@ -4,7 +4,7 @@
 # emitted vendor module imports is a key of that map. A healthy build never takes
 # its refusal branches, so each case plants a page and a vendor tree and checks
 # the exit status and the code it prints.
-#
+
 # SC2015: `[ cond ] && ok || no` cannot mis-fire, because lib.sh's ok/no return 0
 # unconditionally by design.
 # shellcheck disable=SC2015
@@ -21,8 +21,8 @@ if [ ! -r "$ASSERT_EMIT" ]; then
   exit 1
 fi
 
-# plant <case> <module line>: a page mapping lib-a and lib-b, a lib-a module
-# importing lib-b, and a lib-b module whose one line is the given text. lib-a's
+# plant <case> <module text>: a page mapping lib-a and lib-b, a lib-a module
+# importing lib-b, and a lib-b module holding the given text. lib-a's
 # mapped import keeps the extraction non-empty, so a missed line passes.
 plant() {
   local dir=$WORK/$1
@@ -81,10 +81,12 @@ refused dynamic unmapped-dynamic "an unmapped dynamic import with an options arg
 plant wrapper 'import "imports";'
 refused wrapper imports "an import of the map's \"imports\" wrapper name"
 
-plant absolute 'import "/vendor/lib-a/a.js";'
+plant absolute 'import { a } from "/vendor/lib-a/a.js";
+import "/vendor/lib-a/a.js";
+const m = await import("/vendor/lib-a/a.js");'
 run_case absolute
 [ "$rc" -eq 0 ] \
-  && ok "an absolute-path import is not taken for a bare specifier" \
+  && ok "an absolute-path import in any form is not taken for a bare specifier" \
   || no "absolute-path import" "exit $rc, want 0: $err"
 
 report
