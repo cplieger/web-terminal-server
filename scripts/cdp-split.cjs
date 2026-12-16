@@ -438,8 +438,8 @@ let targetId = null;
   console.log("=== 9. the divider: squeezing a pane holds it at 360px, then closes it on release ===");
   const chipsBefore = (await shell()).chips.length;
   const recBeforeSqueeze = await layout();
-  // Drags the handle to x in 10 moves and returns the divider's data-cp-collapsing
-  // just before the release: the pane a release would close, or null for none.
+  // Drags the handle to x in 10 moves and returns data-cp-collapsing, read before
+  // the release clears it.
   const dragHandleTo = async (x) => {
     const at = await ev(rectOf(".wt-split-handle"));
     await mouse("mousePressed", at.x, at.y);
@@ -497,7 +497,7 @@ let targetId = null;
   check("a committed 415/990 is under the 800px minimum (the clamp has something to do)", near(committedLeft, 415) && committed.handle * (800 - 10) < MIN_PANE_PX);
   check("at 800px the split stays open and uncollapsed with its handle and button", s.open && !s.collapsed && s.handleDisplay === "block" && s.btnHidden === false);
   check("at 800px both panes keep the 360px minimum (left 360, right 430)", left.width >= MIN_PANE_PX && right.width >= MIN_PANE_PX && near(left.width, MIN_PANE_PX) && near(right.width, 800 - 10 - MIN_PANE_PX));
-  check("the effective ratio reads 360/790 and the separator's value 360 px in 0..430, spoken 46", Math.abs(ratioOf(s) - MIN_PANE_PX / 790) < 0.001 && s.handleValueNow === "360" && s.handleValueMin === "0" && s.handleValueMax === "430" && s.handleValueText === "46");
+  check("the effective ratio reads 360/790 and the separator's value 360 px in 0..430, aria-valuetext 46", Math.abs(ratioOf(s) - MIN_PANE_PX / 790) < 0.001 && s.handleValueNow === "360" && s.handleValueMin === "0" && s.handleValueMax === "430" && s.handleValueText === "46");
   check("the clamp writes no record: no PUT, the record keeps the committed handle", puts === putsBeforeResize && recAt800.handle === committed.handle);
   await setSize(730, HEIGHT);
   await sleep(STEP_MS);
