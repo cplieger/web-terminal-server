@@ -112,10 +112,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # Compile the packages to static/vendor/, assert the emit and bundle the CSS. tsc is
 # not a bundler: the committed static/index.html importmap resolves the bare specifiers
 # it leaves, and the committed static/app.js is the entry, so no app code compiles here.
-# The ui entry list names each cplieger-ui importmap target; assert-emit fails the build
-# when a target is missing or a vendored module imports an unmapped package. Each package's
-# LICENSE and NOTICE are served beside its JS; ui's system.css names its icons/ and
-# fonts/ by relative URL, so they land beside its css/. One RUN for DL3059.
+# Keep the cplieger-ui compilation roots in sync with the @cplieger/ui targets in
+# static/index.html. Each package's LICENSE and NOTICE are served beside its JS;
+# ui's system.css names its icons/ and fonts/ by relative URL, so they land beside
+# its css/. One RUN for DL3059.
 RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
         node_modules/@cplieger/web-terminal-engine/src static/vendor/cplieger-web-terminal-engine && \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc ui \
