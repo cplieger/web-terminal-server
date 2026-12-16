@@ -213,7 +213,7 @@ bash scripts/vendor-tsc.sh "$TSC_BIN" ui \
   "$NM/web-terminal-ui/src" static/vendor/cplieger-web-terminal-ui
 bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
   "$CPLIEGER_UI_DIR/src" static/vendor/cplieger-ui \
-  feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts
+  feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts layout/splitter/splitter.ts
 
 echo "[3/7] assert every module the page imports was emitted"
 bash scripts/assert-emit.sh static/index.html static

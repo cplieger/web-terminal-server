@@ -109,6 +109,7 @@ const SHELL = `(() => {
     handleValueNow: handle ? handle.getAttribute('aria-valuenow') : null,
     handleValueMin: handle ? handle.getAttribute('aria-valuemin') : null,
     handleValueMax: handle ? handle.getAttribute('aria-valuemax') : null,
+    handleValueText: handle ? handle.getAttribute('aria-valuetext') : null,
     handleFocused: handle === document.activeElement,
     btnExpanded: btn ? btn.getAttribute('aria-expanded') : null,
     btnHidden: btn ? btn.hidden : null,
@@ -418,7 +419,7 @@ let targetId = null;
     await sleep(DRAG_MS / DRAG_STEPS);
   }
   const midWidth = await leftWidth();
-  const heldClass = await ev(`document.querySelector('.wt-split-handle').classList.contains('wt-handle-held')`);
+  const dragging = await ev(`document.querySelector('.wt-split-handle').hasAttribute('data-cp-dragging')`);
   const sentBeforeRelease = sessionSockets().filter((x) => x.open).map((x) => x.sentResize);
   const dragElapsed = Date.now() - dragStarted;
   await mouse("mouseReleased", h.x + 200, h.y);
@@ -428,8 +429,8 @@ let targetId = null;
   // The leading send plus one per elapsed 100ms; the round trips stretch the
   // nominal 400ms, so the bound follows the measured duration.
   const maxBefore = Math.ceil(dragElapsed / RESIZE_INTERVAL_MS) + 1;
-  console.log(JSON.stringify({ startLeft, midWidth, endWidth, heldClass, dragElapsed, maxBefore, sentBeforeRelease, sentAfterRelease, ratio: (await shell()).ratio }));
-  check("the panes follow the pointer during the drag (handle held)", heldClass === true && midWidth > startLeft + 150);
+  console.log(JSON.stringify({ startLeft, midWidth, endWidth, dragging, dragElapsed, maxBefore, sentBeforeRelease, sentAfterRelease, ratio: (await shell()).ratio }));
+  check("the panes follow the pointer during the drag (data-cp-dragging)", dragging === true && midWidth > startLeft + 150);
   check("resize frames per socket before release stay within one per 100ms plus the leading send", sentBeforeRelease.every((n) => n >= 1 && n <= maxBefore));
   check("at most one more resize frame per socket on release", sentAfterRelease.every((n, i) => n - sentBeforeRelease[i] <= 1));
   check("the released ratio is committed (left grew by ~200px)", near(endWidth, startLeft + 200) || Math.abs(endWidth - (startLeft + 200)) <= 8);
@@ -437,7 +438,8 @@ let targetId = null;
   console.log("=== 9. the divider: squeezing a pane holds it at 360px, then closes it on release ===");
   const chipsBefore = (await shell()).chips.length;
   const recBeforeSqueeze = await layout();
-  // Drags the handle to x in 10 moves and reports whether the left pane dimmed.
+  // Drags the handle to x in 10 moves and returns the divider's data-cp-collapsing
+  // just before the release: the pane a release would close, or null for none.
   const dragHandleTo = async (x) => {
     const at = await ev(rectOf(".wt-split-handle"));
     await mouse("mousePressed", at.x, at.y);
@@ -445,28 +447,28 @@ let targetId = null;
       await mouse("mouseMoved", at.x + ((x - at.x) * i) / 10, at.y);
       await sleep(30);
     }
-    const dimmed = await ev(`document.querySelector('.wt-split-pane.wt-side-left').classList.contains('wt-pane-closing')`);
+    const collapsing = await ev(`document.querySelector('.wt-split-handle').getAttribute('data-cp-collapsing')`);
     await mouse("mouseReleased", x, at.y);
     await sleep(STEP_MS);
-    return dimmed;
+    return collapsing;
   };
   const holdX = MIN_PANE_PX - CLOSE_HOLD_PX / 2;
-  const heldDimmed = await dragHandleTo(holdX);
+  const heldCollapsing = await dragHandleTo(holdX);
   s = await shell();
   const heldWidth = await leftWidth();
   const recAfterHold = await layout();
-  console.log(JSON.stringify({ holdX, heldDimmed, open: s.open, heldWidth, after: recAfterHold }));
-  check("a release inside the hold past the minimum leaves the left pane at 360px, undimmed, nothing closed", !heldDimmed && s.open && near(heldWidth, MIN_PANE_PX) && recAfterHold.open === true && recAfterHold.left === recBeforeSqueeze.left && recAfterHold.right === recBeforeSqueeze.right);
+  console.log(JSON.stringify({ holdX, heldCollapsing, open: s.open, heldWidth, after: recAfterHold }));
+  check("a release inside the hold past the minimum leaves the left pane at 360px, no pane marked closing, nothing closed", heldCollapsing === null && s.open && near(heldWidth, MIN_PANE_PX) && recAfterHold.open === true && recAfterHold.left === recBeforeSqueeze.left && recAfterHold.right === recBeforeSqueeze.right);
   const closeX = MIN_PANE_PX - CLOSE_HOLD_PX - 40;
-  const closingClass = await dragHandleTo(closeX);
+  const closeCollapsing = await dragHandleTo(closeX);
   s = await shell();
   // A close re-sides the survivor to the left, so the pane that was on the right
   // is now the left one and the squeezed pane sits hidden on the right.
   left = await pane("left");
   right = await pane("right");
   const recAfterSqueeze = await layout();
-  console.log(JSON.stringify({ closeX, closingClass, open: s.open, chips: s.chips.length, survivorRows: left.rows, survivorWidth: left.width, survivorSelected: left.selected, squeezedRows: right.rows, squeezedHidden: right.hidden, before: recBeforeSqueeze, after: recAfterSqueeze }));
-  check("dragging past the hold dims the left pane (wt-pane-closing)", closingClass === true);
+  console.log(JSON.stringify({ closeX, closeCollapsing, open: s.open, chips: s.chips.length, survivorRows: left.rows, survivorWidth: left.width, survivorSelected: left.selected, squeezedRows: right.rows, squeezedHidden: right.hidden, before: recBeforeSqueeze, after: recAfterSqueeze }));
+  check("dragging past the hold marks the left pane closing (data-cp-collapsing primary)", closeCollapsing === "primary");
   check("releasing there closes the squeezed pane; the other tab survives and fills the view", !s.open && recAfterSqueeze.open === false && recAfterSqueeze.left === recBeforeSqueeze.right && left.rows > 0 && left.selected && left.width === WIDTH && right.rows === 0 && right.hidden);
   check("the closed pane's tab stays open in the row", s.chips.length === chipsBefore);
 
@@ -495,7 +497,7 @@ let targetId = null;
   check("a committed 415/990 is under the 800px minimum (the clamp has something to do)", near(committedLeft, 415) && committed.handle * (800 - 10) < MIN_PANE_PX);
   check("at 800px the split stays open and uncollapsed with its handle and button", s.open && !s.collapsed && s.handleDisplay === "block" && s.btnHidden === false);
   check("at 800px both panes keep the 360px minimum (left 360, right 430)", left.width >= MIN_PANE_PX && right.width >= MIN_PANE_PX && near(left.width, MIN_PANE_PX) && near(right.width, 800 - 10 - MIN_PANE_PX));
-  check("the effective ratio reads 360/790 and the separator's bounds 46..54", Math.abs(ratioOf(s) - MIN_PANE_PX / 790) < 0.001 && s.handleValueNow === "46" && s.handleValueMin === "46" && s.handleValueMax === "54");
+  check("the effective ratio reads 360/790 and the separator's value 360 px in 0..430, spoken 46", Math.abs(ratioOf(s) - MIN_PANE_PX / 790) < 0.001 && s.handleValueNow === "360" && s.handleValueMin === "0" && s.handleValueMax === "430" && s.handleValueText === "46");
   check("the clamp writes no record: no PUT, the record keeps the committed handle", puts === putsBeforeResize && recAt800.handle === committed.handle);
   await setSize(730, HEIGHT);
   await sleep(STEP_MS);
