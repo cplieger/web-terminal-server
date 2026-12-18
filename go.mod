@@ -4,16 +4,16 @@ go 1.27.5
 
 require (
 	github.com/cplieger/go/envx v1.1.0
-	github.com/cplieger/go/health/v2 v2.0.0
+	github.com/cplieger/go/health/v2 v2.0.1
 	github.com/cplieger/go/httpserver v1.5.0
-	github.com/cplieger/go/slogx v1.1.0
+	github.com/cplieger/go/slogx v1.1.1
 	github.com/cplieger/web-terminal-engine/v6 v6.5.0
 )
 
 require (
-	github.com/coder/websocket v1.8.16 // indirect
-	github.com/cplieger/go/pathinside v1.1.0 // indirect
-	github.com/cplieger/go/textsafe v1.1.0 // indirect
+	github.com/coder/websocket v1.8.17 // indirect
+	github.com/cplieger/go/pathinside v1.1.1 // indirect
+	github.com/cplieger/go/textsafe v1.1.1 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
