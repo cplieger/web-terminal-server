@@ -4,8 +4,8 @@ github.com/cplieger/go/envx/v3 v3.0.0-dev.16 h1:ykVdStkl0QEf3DrtkEC+qonPaerkSufu
 github.com/cplieger/go/envx/v3 v3.0.0-dev.16/go.mod h1:WFj+/itc4ZzupZ6KYPmHHPAh5MakMhyOBrADpiR4pRI=
 github.com/cplieger/go/errcode v1.0.0-dev.9 h1:EiWsHdI7gobSlYHJZiY8zWpR83GqfjLBAr+z5ITMldQ=
 github.com/cplieger/go/errcode v1.0.0-dev.9/go.mod h1:ZRlFEtYmWNmee3TuFi5kHL2FIc/gqmVW43OiF6XnMsA=
-github.com/cplieger/go/filesafe v1.3.0-dev.13 h1:X+EKayhNZJ8KEuxAXr9+Ie+MsZD84FwJGEZnfD2BMGU=
-github.com/cplieger/go/filesafe v1.3.0-dev.13/go.mod h1:mBUmKnS8ppoHjE3nfEz2GW7AGfbzG0j9dombWfLbaZU=
+github.com/cplieger/go/filesafe v1.3.0-dev.14 h1:sZjRamTBnhm0zEfS64ihleyYuujU2N3IiFilbmaryLY=
+github.com/cplieger/go/filesafe v1.3.0-dev.14/go.mod h1:mBUmKnS8ppoHjE3nfEz2GW7AGfbzG0j9dombWfLbaZU=
 github.com/cplieger/go/health/v2 v2.1.0-dev.14 h1:TP4eLUWsBjmQWy9g0LTx8/rZFZtZJqwmLwy2he1NS/w=
 github.com/cplieger/go/health/v2 v2.1.0-dev.14/go.mod h1:FC8nFKyYDU/G6rv7xOPrzco12wJcqCYZ0hl49Z6wnnA=
 github.com/cplieger/go/httpserver/v3 v3.0.0-dev.55 h1:6Ax8zqFp+eV9saBCHq2I5LeVGzkpqC33dpAbzKbvODY=
@@ -32,8 +32,8 @@ github.com/cplieger/go/textsafe v1.2.0-dev.3 h1:TvyPxET3BOu9Rflte2zXyILuVtDh3Cv0
 github.com/cplieger/go/textsafe v1.2.0-dev.3/go.mod h1:Rtaf+NDDYytxacLjtKbcyyf1BByRHr89W4Dr0FZ6dfI=
 github.com/cplieger/go/urlform v1.3.0-dev.2 h1:vy/2eO26zrubrD7hsyBPfuKcHQ5jImocvkBm5UPO1ug=
 github.com/cplieger/go/urlform v1.3.0-dev.2/go.mod h1:YkfZlnh8zFjWs7RuwHuM9NGEDQPX0tZPx+TSou+LU/U=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.97 h1:EbUUCPk9toB0DSGXhmQSP0LKmQ/3HcIjvBgaKFm1nmE=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.97/go.mod h1:GcRbhVtDzcJWz1nWZeIVK4AvaVG/X3LkaE/etr2GliY=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.98 h1:NTCmtuzCWclKWfalbcPoimK0a8WFxwDeshyrwrYMOe0=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.98/go.mod h1:raFbB/BBk1ellLHDNMXym89CrwikGShRYF6r7caJVYM=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
 golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=
