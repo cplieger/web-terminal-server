@@ -20,7 +20,7 @@ require (
 	github.com/cplieger/go/jsonx v1.2.0-dev.10 // indirect
 	github.com/cplieger/go/jsonx/v2 v2.0.0-dev.2 // indirect
 	github.com/cplieger/go/pathinside v1.2.0-dev.4 // indirect
-	github.com/cplieger/go/sealed/v2 v2.0.0-dev.12 // indirect
+	github.com/cplieger/go/sealed/v2 v2.0.0-dev.13 // indirect
 	github.com/cplieger/go/sse/v3 v3.0.0-dev.33 // indirect
 	github.com/cplieger/go/ssrf/v2 v2.0.0-dev.15 // indirect
 	github.com/cplieger/go/textsafe v1.2.0-dev.3 // indirect
