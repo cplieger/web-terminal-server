@@ -8,8 +8,8 @@ github.com/cplieger/go/filesafe v1.3.0-dev.16 h1:2oMo12KQ2Q6+leanoCChkl6ZRqTtG8q
 github.com/cplieger/go/filesafe v1.3.0-dev.16/go.mod h1:mBUmKnS8ppoHjE3nfEz2GW7AGfbzG0j9dombWfLbaZU=
 github.com/cplieger/go/health/v2 v2.1.0-dev.14 h1:TP4eLUWsBjmQWy9g0LTx8/rZFZtZJqwmLwy2he1NS/w=
 github.com/cplieger/go/health/v2 v2.1.0-dev.14/go.mod h1:FC8nFKyYDU/G6rv7xOPrzco12wJcqCYZ0hl49Z6wnnA=
-github.com/cplieger/go/httpserver/v3 v3.0.0-dev.55 h1:6Ax8zqFp+eV9saBCHq2I5LeVGzkpqC33dpAbzKbvODY=
-github.com/cplieger/go/httpserver/v3 v3.0.0-dev.55/go.mod h1:hb9uRxkgBMJWAmzZDe0AnTfnhxkDKKt+3ZyOuwnnpsM=
+github.com/cplieger/go/httpserver/v3 v3.0.0-dev.56 h1:pIHTYmQUkFXmgO5sgbMbrddfJOtGfTbbcq3cejxkPgc=
+github.com/cplieger/go/httpserver/v3 v3.0.0-dev.56/go.mod h1:r3lkSJLyw2BXAHVLacV20q8w5VMiWk8TEF8rWANSx8E=
 github.com/cplieger/go/httpwire v1.0.0-dev.62 h1:tWuK3SEEgUJX1MfNI0aezpggruHROrUOUrOkYuE3zkQ=
 github.com/cplieger/go/httpwire v1.0.0-dev.62/go.mod h1:Ry03gZCiu7emmwGU7CXmluTdlY2TnRgRqa7ls5VM4GM=
 github.com/cplieger/go/jsonx v1.2.0-dev.10 h1:3mLJ1h7/MGUew6jfXtIIy0oohsqmNljXmKdDLeL8Ghs=
@@ -24,8 +24,8 @@ github.com/cplieger/go/sealed/v2 v2.0.0-dev.13 h1:4F2XYaXO6foqLF6oG4zy3XMeCXA/OQ
 github.com/cplieger/go/sealed/v2 v2.0.0-dev.13/go.mod h1:qJxR0/959W/eyJOXyBeg96yS0MzrPAAQyQWcBGGosaE=
 github.com/cplieger/go/slogx v1.2.0-dev.6 h1:jFf+qUR2DMFA66+a6NdW0Rk8CHffNWJOAHZeeC7K25M=
 github.com/cplieger/go/slogx v1.2.0-dev.6/go.mod h1:r0VpGqAAjjlX2zGtTlXxeA5LAku/UX0sKonsSUmTlYs=
-github.com/cplieger/go/sse/v3 v3.0.0-dev.33 h1:R539pKKKHgXiO2wzRZDfZb1acVE3RW+bkX1Nihb2Vsg=
-github.com/cplieger/go/sse/v3 v3.0.0-dev.33/go.mod h1:LdBLxp+9Xi5vRiALp3tnynzU0DfqtbNHtWODtSZpHec=
+github.com/cplieger/go/sse/v3 v3.0.0-dev.34 h1:4W3Phq56Jr32bN2aGaNfkoNMbLVfPC0qOPwclJVLjrQ=
+github.com/cplieger/go/sse/v3 v3.0.0-dev.34/go.mod h1:3lB4ITLtMYxtIOMd9X1gDp5NfuOgNxzncF+D6Ww6T9k=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.15 h1:wiAsWiU1jSaOj8hSfgQiSIuEzPGPUK+eyy5uPiC5bXI=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.15/go.mod h1:Y4rnB3twusXqcqwk46qSruFShnB6i6Q5mDbE4ZSkMtI=
 github.com/cplieger/go/textsafe v1.2.0-dev.3 h1:TvyPxET3BOu9Rflte2zXyILuVtDh3Cv0vBol3RBQ/C8=
