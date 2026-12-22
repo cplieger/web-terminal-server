@@ -688,7 +688,8 @@ func warnIfPID1() {
 }
 
 // warnIfExposed logs a prominent warning when the server is reachable beyond
-// loopback without authentication — an unauthenticated remote shell.
+// loopback without authentication — an unauthenticated remote shell. A blank
+// password never gets here: loadConfig refuses it.
 //
 // A portless LISTEN_ADDR is classified as a bare host rather than left
 // unrecognized, so a portless loopback stays silent. Fail-public otherwise.
@@ -702,15 +703,10 @@ func warnIfExposed(addr string, password masked.Secret) {
 	if class == httpserver.BindLoopback {
 		return
 	}
-	switch {
-	case password.IsZero():
+	if password.IsZero() {
 		slog.Warn("LISTEN_ADDR is a non-loopback address and there is NO authentication",
 			"risk", "anyone who can reach this address gets an interactive shell",
 			"fix", "set AUTH_PASSWORD, bind 127.0.0.1, or front with an authenticating reverse proxy")
-	case strings.TrimSpace(password.Reveal()) == "":
-		slog.Warn("LISTEN_ADDR is a non-loopback address and AUTH_PASSWORD is whitespace-only",
-			"risk", "a blank/whitespace password provides negligible protection for a remote shell",
-			"fix", "set a strong AUTH_PASSWORD or front with an authenticating reverse proxy")
 	}
 }
 

@@ -10,11 +10,11 @@ Where the image and a binary built from source differ, this page says so. The im
 
 ## Login
 
-- `AUTH_PASSWORD` turns on HTTP Basic auth. Every route but `/healthz` then asks for it, the terminal connection at `/ws` included. With `AUTH_PASSWORD_FILE` unset, an `AUTH_PASSWORD` that is set but empty, such as `AUTH_PASSWORD: ${TERMINAL_PASSWORD}` with `TERMINAL_PASSWORD` unset, stops the start with an error naming `AUTH_PASSWORD`. With both settings unset there is no login.
-- `AUTH_PASSWORD_FILE` names a file holding the password instead, such as a Docker secret, and wins over `AUTH_PASSWORD`. One trailing line ending is removed. A file that cannot be read, or holds nothing, stops the start with an error naming the setting. So does an `AUTH_PASSWORD_FILE` that is set but empty, such as `AUTH_PASSWORD_FILE: ${PASSWORD_PATH}` with `PASSWORD_PATH` unset, even when `AUTH_PASSWORD` is set. If you use a Docker secret, set `PASSWORD_PATH` to its mounted path inside the container. Remove `AUTH_PASSWORD_FILE` only when you set a nonempty `AUTH_PASSWORD` or mean to turn the built-in login off.
+- `AUTH_PASSWORD` turns on HTTP Basic auth. Every route but `/healthz` then asks for it, the terminal connection at `/ws` included. With `AUTH_PASSWORD_FILE` unset, a blank `AUTH_PASSWORD` stops the start with an error naming `AUTH_PASSWORD`. Blank means empty, such as `AUTH_PASSWORD: ${TERMINAL_PASSWORD}` with `TERMINAL_PASSWORD` unset, or made only of characters Unicode classes as white space or default ignorable, such as spaces, tabs or a byte order mark. With both settings unset there is no login.
+- `AUTH_PASSWORD_FILE` names a file holding the password instead, such as a Docker secret, and wins over `AUTH_PASSWORD`. One trailing line ending is removed. A file that cannot be read, or whose content is blank, stops the start with an error naming the setting. So does an `AUTH_PASSWORD_FILE` that is set but empty, such as `AUTH_PASSWORD_FILE: ${PASSWORD_PATH}` with `PASSWORD_PATH` unset, even when `AUTH_PASSWORD` is set. If you use a Docker secret, set `PASSWORD_PATH` to its mounted path inside the container. Remove `AUTH_PASSWORD_FILE` only when you set a nonempty `AUTH_PASSWORD` or mean to turn the built-in login off.
 - `AUTH_USERNAME` is the user name for that login. It defaults to `admin` and is used only when a password is set, through either setting.
 
-A password made only of spaces gives almost no protection, and the server warns about it when it listens beyond loopback. Failed logins are rate-limited, and a request with the right password is never slowed.
+Failed logins are rate-limited, and a request with the right user name and password is never slowed.
 
 ## Host names
 
