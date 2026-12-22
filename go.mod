@@ -16,7 +16,7 @@ require (
 
 require (
 	github.com/coder/websocket v1.8.17 // indirect
-	github.com/cplieger/go/filesafe v1.3.0-dev.16 // indirect
+	github.com/cplieger/go/filesafe v1.3.0-dev.17 // indirect
 	github.com/cplieger/go/jsonx/v2 v2.0.0-dev.2 // indirect
 	github.com/cplieger/go/pathinside v1.2.0-dev.4 // indirect
 	github.com/cplieger/go/ratelimit v1.0.0-dev.1 // indirect
