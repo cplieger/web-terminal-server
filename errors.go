@@ -34,6 +34,6 @@ var catalog = func() *httpwire.Catalog {
 	return c
 }()
 
-// errorResponder writes every refusal the app's own layers answer, at the
-// catalog's status and with its remediation.
-var errorResponder = catalog.Responder()
+// errorResponder answers through catalog alone: the listener serves no
+// httpwire API, so its refusals carry no Wire-Version.
+var errorResponder = httpwire.ListenerResponder(catalog)

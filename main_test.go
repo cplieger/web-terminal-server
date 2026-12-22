@@ -29,6 +29,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/errcode"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
@@ -2978,5 +2979,19 @@ func TestLoadConfigRefusesABlankAuthPasswordFile(t *testing.T) {
 				t.Errorf("error = %q carries the password", msg)
 			}
 		})
+	}
+}
+
+// TestLoadConfigRefusesAnEmptyAuthPassword: a compose interpolation can set
+// AUTH_PASSWORD to the empty string, and that must stop the start, not turn
+// the login off.
+func TestLoadConfigRefusesAnEmptyAuthPassword(t *testing.T) {
+	setServerEnv(t, map[string]string{"AUTH_PASSWORD": ""})
+	_, err := loadConfig()
+	if !errors.Is(err, envx.ErrBlankSecret) {
+		t.Fatalf("loadConfig() with an empty AUTH_PASSWORD = %v, want envx.ErrBlankSecret", err)
+	}
+	if msg := err.Error(); !regexp.MustCompile(`\bAUTH_PASSWORD\b`).MatchString(msg) {
+		t.Errorf("error = %q, want it to name AUTH_PASSWORD", msg)
 	}
 }

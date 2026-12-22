@@ -84,9 +84,9 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `AUTH_PASSWORD` | Password for HTTP Basic auth on every page and terminal connection. `/healthz` answers without it. Unset means no login. | _(unset)_ |
+| `AUTH_PASSWORD` | Password for HTTP Basic auth on every page and terminal connection. `/healthz` answers without it. With `AUTH_PASSWORD_FILE` unset, an empty value stops the start. Leave both unset for no login. | _(unset)_ |
 | `AUTH_PASSWORD_FILE` | Path to a file holding the password, such as a Docker secret. It takes precedence over `AUTH_PASSWORD` and keeps the password out of `docker inspect`. | _(unset)_ |
-| `AUTH_USERNAME` | User name for that login, used only when `AUTH_PASSWORD` is set. | `admin` |
+| `AUTH_USERNAME` | User name for that login, used only when a password is set through either setting. | `admin` |
 | `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at, `localhost` included. Every other host is refused, reads included. Unset, the server answers only requests the container sends to itself, such as its healthcheck. | _(unset)_ |
 | `WORK_DIR` | The folder each new terminal starts in. It must exist. | _(unset)_ |
 | `SESSION_CMD` | The command each terminal runs, split on spaces. Use a script for anything more complex. | `/bin/bash` |

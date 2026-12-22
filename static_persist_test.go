@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
 )
@@ -278,7 +279,7 @@ func TestApplyBoolEnvRejectsANonBoolean(t *testing.T) {
 	// error rather than a container that quietly persists terminal output.
 	t.Setenv("PERSIST_SCROLLBACK", "flase")
 	dst := false
-	err := applyBoolEnv("PERSIST_SCROLLBACK", &dst)
+	err := applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &dst)
 	if err == nil {
 		t.Fatal("applyBoolEnv accepted \"flase\"")
 	}
@@ -298,7 +299,7 @@ func TestApplyBoolEnvRejectsANonBoolean(t *testing.T) {
 func TestApplyBoolEnvLeavesTheDefaultWhenUnset(t *testing.T) {
 	var dst bool
 	// A name nothing sets, not a knob: it exists only to exercise the unset arm.
-	if err := applyBoolEnv("PERSIST_SCROLLBACK_ABSENT", &dst); err != nil {
+	if err := applyBoolEnv(envx.K("PERSIST_SCROLLBACK_ABSENT"), &dst); err != nil {
 		t.Fatalf("applyBoolEnv(unset): %v", err)
 	}
 	if dst {
@@ -307,7 +308,7 @@ func TestApplyBoolEnvLeavesTheDefaultWhenUnset(t *testing.T) {
 	// An empty value is "unset" too, so a compose entry left blank keeps
 	// the default rather than failing the boot.
 	t.Setenv("PERSIST_SCROLLBACK", "")
-	if err := applyBoolEnv("PERSIST_SCROLLBACK", &dst); err != nil {
+	if err := applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &dst); err != nil {
 		t.Fatalf("applyBoolEnv(empty): %v", err)
 	}
 	if dst {
@@ -319,7 +320,7 @@ func TestApplyBoolEnvAcceptsTheUsualSpellings(t *testing.T) {
 	for _, raw := range []string{"true", "TRUE", "1", "yes", "on"} {
 		t.Setenv("PERSIST_SCROLLBACK", raw)
 		var dst bool
-		if err := applyBoolEnv("PERSIST_SCROLLBACK", &dst); err != nil {
+		if err := applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &dst); err != nil {
 			t.Fatalf("applyBoolEnv(%q): %v", raw, err)
 		}
 		if !dst {
@@ -329,7 +330,7 @@ func TestApplyBoolEnvAcceptsTheUsualSpellings(t *testing.T) {
 	for _, raw := range []string{"false", "0", "no", "off"} {
 		t.Setenv("PERSIST_SCROLLBACK", raw)
 		dst := true
-		if err := applyBoolEnv("PERSIST_SCROLLBACK", &dst); err != nil {
+		if err := applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &dst); err != nil {
 			t.Fatalf("applyBoolEnv(%q): %v", raw, err)
 		}
 		if dst {
