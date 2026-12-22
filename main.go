@@ -173,24 +173,14 @@ type config struct {
 	persistScrollback bool
 }
 
-// optionalSecret reads key through envx.Secret, its KEY_FILE companion
-// included; unset is the zero secret, any other failure an error.
-func optionalSecret(key envx.Key) (masked.Secret, error) {
-	v, err := envx.Secret(key)
-	if _, missing := errors.AsType[*envx.MissingError](err); missing {
-		return masked.Secret{}, nil
-	}
-	return v, err
-}
-
 // loadConfig parses and validates the environment. Returns an error rather
 // than exiting: run owns every failure path, main owns the single exit.
 func loadConfig() (config, error) {
 	c := config{
 		addr:           listenAddr(),
-		command:        strings.Fields(cmp.Or(envx.String("SESSION_CMD"), defaultCmd)),
+		command:        strings.Fields(cmp.Or(envx.String(envx.K("SESSION_CMD")), defaultCmd)),
 		workDir:        os.Getenv("WORK_DIR"),
-		username:       cmp.Or(envx.String("AUTH_USERNAME"), defaultUsername),
+		username:       cmp.Or(envx.String(envx.K("AUTH_USERNAME")), defaultUsername),
 		trustedProxies: parseTrustedProxies("TRUSTED_PROXIES"),
 		hostPolicy:     allowedHosts(),
 		// PERSIST_SCROLLBACK is the opt-OUT; see static_persist.go.
@@ -199,7 +189,7 @@ func loadConfig() (config, error) {
 	if len(c.command) == 0 {
 		return config{}, errors.New("SESSION_CMD is empty")
 	}
-	password, err := optionalSecret("AUTH_PASSWORD")
+	password, _, err := envx.OptionalSecret(envx.K("AUTH_PASSWORD"))
 	if err != nil {
 		return config{}, err
 	}
@@ -213,9 +203,9 @@ func loadConfig() (config, error) {
 	// Both validators run before returning so two simultaneously malformed
 	// values surface in one startup failure instead of one restart apart.
 	if err := errors.Join(
-		applyIntEnv(terminal.ScrollbackEnvVar, 0, &scrollbackLines),
-		applyDurationEnv("IDLE_TIMEOUT", &c.idleReaper),
-		applyBoolEnv("PERSIST_SCROLLBACK", &c.persistScrollback),
+		applyIntEnv(envx.K(terminal.ScrollbackEnvVar), 0, &scrollbackLines),
+		applyDurationEnv(envx.K("IDLE_TIMEOUT"), &c.idleReaper),
+		applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &c.persistScrollback),
 	); err != nil {
 		return config{}, err
 	}
@@ -349,7 +339,7 @@ func stageOf(err error) string {
 // later record emits at the configured level. A bad value is
 // diagnosable-not-fatal: warn and run at info.
 func setupLogging() {
-	logLevel, logLevelOK := slogx.ParseLevel(envx.String("LOG_LEVEL"), slog.LevelInfo)
+	logLevel, logLevelOK := slogx.ParseLevel(envx.String(envx.K("LOG_LEVEL")), slog.LevelInfo)
 	slogx.Setup(slogx.Options{Format: logFormat, Level: logLevel})
 	if !logLevelOK {
 		// Field-name-only: a compose expansion mistake could put a secret in
@@ -698,7 +688,8 @@ func warnIfPID1() {
 }
 
 // warnIfExposed logs a prominent warning when the server is reachable beyond
-// loopback without authentication — an unauthenticated remote shell.
+// loopback without authentication — an unauthenticated remote shell. A blank
+// password never gets here: loadConfig refuses it.
 //
 // A portless LISTEN_ADDR is classified as a bare host rather than left
 // unrecognized, so a portless loopback stays silent. Fail-public otherwise.
@@ -712,15 +703,10 @@ func warnIfExposed(addr string, password masked.Secret) {
 	if class == httpserver.BindLoopback {
 		return
 	}
-	switch {
-	case password.IsZero():
+	if password.IsZero() {
 		slog.Warn("LISTEN_ADDR is a non-loopback address and there is NO authentication",
 			"risk", "anyone who can reach this address gets an interactive shell",
 			"fix", "set AUTH_PASSWORD, bind 127.0.0.1, or front with an authenticating reverse proxy")
-	case strings.TrimSpace(password.Reveal()) == "":
-		slog.Warn("LISTEN_ADDR is a non-loopback address and AUTH_PASSWORD is whitespace-only",
-			"risk", "a blank/whitespace password provides negligible protection for a remote shell",
-			"fix", "set a strong AUTH_PASSWORD or front with an authenticating reverse proxy")
 	}
 }
 

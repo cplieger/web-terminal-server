@@ -13,6 +13,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +30,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/errcode"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
@@ -284,7 +286,6 @@ func TestWarnIfExposed(t *testing.T) {
 		wantWarn bool
 	}{
 		{"password set on exposed addr", "0.0.0.0:7681", "pw", false},
-		{"whitespace-only password on exposed addr", "0.0.0.0:7681", "   ", true},
 		{"loopback ipv4", "127.0.0.1:7681", "", false},
 		{"loopback name", "localhost:7681", "", false},
 		// Case-variant loopback stays silent (2026-07 fix, approved behavior
@@ -2948,11 +2949,11 @@ func TestLoadConfigReadsAuthPasswordAsASecret(t *testing.T) {
 	}
 }
 
-// TestLoadConfigRefusesABlankAuthPasswordFile pins that an AUTH_PASSWORD_FILE
+// TestLoadConfigRefusesABlankAuthPasswordFilePath pins that an AUTH_PASSWORD_FILE
 // set to the empty string stops the start, with or without AUTH_PASSWORD: a
 // compose interpolation that blanked the path must neither fall back to the
 // variable nor start without a login, and the error never carries the password.
-func TestLoadConfigRefusesABlankAuthPasswordFile(t *testing.T) {
+func TestLoadConfigRefusesABlankAuthPasswordFilePath(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		password string
@@ -2976,6 +2977,119 @@ func TestLoadConfigRefusesABlankAuthPasswordFile(t *testing.T) {
 			}
 			if tc.password != "" && strings.Contains(msg, tc.password) {
 				t.Errorf("error = %q carries the password", msg)
+			}
+		})
+	}
+}
+
+// TestLoadConfigRefusesABlankAuthPassword: a blank AUTH_PASSWORD (empty, or
+// only White_Space or Default_Ignorable_Code_Point characters), such as the
+// empty string a compose interpolation of an unset variable leaves, must stop
+// the start, not turn the login off or run behind a password nobody can type.
+func TestLoadConfigRefusesABlankAuthPassword(t *testing.T) {
+	for name, value := range map[string]string{
+		"empty":         "",
+		"spaces":        "   ",
+		"tab and break": "\t\n",
+		"hangul filler": "\u3164",
+	} {
+		t.Run(name, func(t *testing.T) {
+			setServerEnv(t, map[string]string{"AUTH_PASSWORD": value})
+			_, err := loadConfig()
+			if !errors.Is(err, envx.ErrBlankSecret) {
+				t.Fatalf("loadConfig() with AUTH_PASSWORD=%q = %v, want envx.ErrBlankSecret", value, err)
+			}
+			if msg := err.Error(); !regexp.MustCompile(`\bAUTH_PASSWORD\b`).MatchString(msg) {
+				t.Errorf("error = %q, want it to name AUTH_PASSWORD", msg)
+			}
+		})
+	}
+}
+
+// TestLoadConfigRefusesABlankAuthPasswordFileContent: a password file whose
+// content is blank, such as a secret mounted before it was written, stops the
+// start even beside a usable AUTH_PASSWORD, and the error names the file
+// setting but carries neither value.
+func TestLoadConfigRefusesABlankAuthPasswordFileContent(t *testing.T) {
+	const inline = "test-password-7f3a"
+	for name, content := range map[string]string{
+		"empty":         "",
+		"line break":    "  \n",
+		"hangul filler": "\u3164\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "password")
+			if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			setServerEnv(t, map[string]string{"AUTH_PASSWORD": inline, "AUTH_PASSWORD_FILE": file})
+			_, err := loadConfig()
+			if !errors.Is(err, envx.ErrBlankSecret) {
+				t.Fatalf("loadConfig() with a blank password file = %v, want envx.ErrBlankSecret", err)
+			}
+			msg := err.Error()
+			if !strings.Contains(msg, "AUTH_PASSWORD_FILE") {
+				t.Errorf("error = %q, want it to name AUTH_PASSWORD_FILE", msg)
+			}
+			if strings.Contains(msg, inline) || (strings.TrimSpace(content) != "" && strings.Contains(msg, strings.TrimSpace(content))) {
+				t.Errorf("error = %q carries a password value", msg)
+			}
+		})
+	}
+}
+
+// TestLoadConfigWiresTheLogin pins the path from the settings to the gate: the
+// handler built from loadConfig challenges a request without credentials,
+// takes the configured user name with the password from whichever setting
+// wins, and refuses the inline password when AUTH_PASSWORD_FILE is set.
+func TestLoadConfigWiresTheLogin(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "password")
+	if err := os.WriteFile(file, []byte("from-file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	type try struct {
+		user, pass string // user "" sends no credentials
+		want       int
+	}
+	for _, tc := range []struct {
+		name  string
+		env   map[string]string
+		tries []try
+	}{
+		{"no password", map[string]string{}, []try{{"", "", http.StatusOK}}},
+		{"inline password and user name", map[string]string{"AUTH_PASSWORD": "from-env", "AUTH_USERNAME": "ops"}, []try{
+			{"", "", http.StatusUnauthorized},
+			{"ops", "from-env", http.StatusOK},
+			{"admin", "from-env", http.StatusUnauthorized},
+		}},
+		{"the file wins", map[string]string{"AUTH_PASSWORD": "from-env", "AUTH_PASSWORD_FILE": file}, []try{
+			{"", "", http.StatusUnauthorized},
+			{"admin", "from-file", http.StatusOK},
+			{"admin", "from-env", http.StatusUnauthorized},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := map[string]string{"ALLOWED_HOSTS": "term.example.com"}
+			maps.Copy(env, tc.env)
+			setServerEnv(t, env)
+			cfg, err := loadConfig()
+			if err != nil {
+				t.Fatalf("loadConfig(): %v", err)
+			}
+			var ready health.Status
+			ready.Set(true)
+			h := newTestHandler(t, cfg, &ready, nil)
+			for _, tr := range tc.tries {
+				req := httptest.NewRequest(http.MethodGet, "http://term.example.com:7681/", nil)
+				req.RemoteAddr = "192.168.1.50:44444"
+				if tr.user != "" {
+					req.SetBasicAuth(tr.user, tr.pass)
+				}
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+				if rec.Code != tr.want {
+					t.Errorf("GET / as %q = %d, want %d", tr.user, rec.Code, tr.want)
+				}
 			}
 		})
 	}
