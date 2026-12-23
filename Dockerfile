@@ -68,17 +68,17 @@ COPY . ./
 # These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.104
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.106
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=b8a4ea12a6cc0e635e4dbdd82912a8fb0efa4d3e7049a72d7353f19f8a697468
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=d8260e4ba34056eb3011f4bca0a47fc31b3cf31ec667db45dac5ca06142ac597
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
 ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.30
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=7994d859219dfe73ed2c9c7cb5083b38fb63f15c4cf423e25d38fc5b58484bf0
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.131
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.132
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=2457d6e6423b053d07dc6439cf5282d469ae32bde6d9da0a26604ee1ad7f8f90
+ARG CPLIEGER_UI_SHA256=15ae9a6b05e136259729e857bff0e388d2619dadfa5a98f38a690351e779f8a5
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
