@@ -33,14 +33,11 @@ RUN ARCH=$(dpkg --print-architecture) && \
     rm -f /tmp/go.tar.gz
 ENV PATH="/usr/local/go/bin:${PATH}"
 
-# tsc — the TypeScript 7 native compiler (a Go binary) — compiles the browser
-# TS. Build-time only. Since TS7 shipped stable, the native compiler is the
-# `typescript` package's per-platform `tsc` (@typescript/typescript-linux-<arch>,
-# published in lockstep with the metapackage). Digest-verified per arch: npm
-# publishes SHA-512 in its metadata and nothing recomputes it here, so the pin is
-# recomputed by scripts/repin-sha.sh from the marker above each ARG. The arch
-# dispatch FAILS on anything unrecognized rather than defaulting to x64, which
-# would silently ship the wrong binary.
+# tsc, the TypeScript 7 native compiler (a Go binary), compiles the browser TS at
+# build time: the `typescript` package's per-platform build. npm publishes only
+# SHA-512, so scripts/repin-sha.sh recomputes each sha256 from the marker above
+# its ARG. The arch dispatch fails on anything unrecognized rather than
+# defaulting to x64.
 # renovate: datasource=npm depName=typescript
 ARG TS_VERSION=7.1.2
 # repin: dep=typescript url=https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-{version}.tgz
@@ -98,15 +95,9 @@ RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/w
     ln -s /tmp/cplieger-ui node_modules/@cplieger/ui && \
     rm -f /tmp/engine.tgz /tmp/ui.tgz /tmp/cplieger-ui.tgz
 
-# Re-arm the bash SHELL before the bash-only RUNs below. It is already declared
-# at the top of this stage and nothing changed it, but hadolint (>=2.15.0) resets
-# its shell-dialect tracking to POSIX sh on any ARG or ENV that FOLLOWS a SHELL
-# directive -- the Renovate-pinned ARGs above do exactly that -- and then
-# shellchecks the rest of the stage as sh, calling this file's bash arrays
-# (SC3054) and process substitution (SC3001) undefined. Re-declaring keeps those
-# two checks live and real, where suppressing the codes on the instruction would
-# switch them off for good. Docker-side this is a no-op: same shell, no layer.
-# Drop it when upstream honours the first declaration again.
+# SHELL is declared again because hadolint >= 2.15.0 resets its dialect to sh
+# after an ARG that follows a SHELL directive, and would then call the bash arrays
+# and process substitution below undefined; drop it when upstream fixes that.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Compile the packages to static/vendor/, assert the emit and bundle the CSS. tsc is
@@ -131,33 +122,13 @@ RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
     cp -R /tmp/cplieger-ui/LICENSE /tmp/cplieger-ui/NOTICE /tmp/cplieger-ui/css /tmp/cplieger-ui/icons \
       /tmp/cplieger-ui/fonts static/vendor/cplieger-ui/
 
-# The terminal's two web fonts, both fetched into static/vendor/fonts/ so they
-# land in the //go:embed static tree, and both TAG- or RELEASE-PINNED with a
-# sha256 per asset: raw files at a git tag are as mutable as release assets, so
-# the hashes are the integrity anchor rather than the ref.
-#
-# Monaspace Neon NF is the text face (box-drawing + icon glyphs that system
-# monospace fonts render as tofu). Fetched from GitHub's own Monaspace repo,
-# which publishes official nerd-fonts-patched WOFF2 webfonts (the nerd-fonts
-# release repo is OTF-only; WOFF2 halves the served bytes, and outlines + PUA
-# icon advances are identical to the previously bundled MonaspiceNe NFM OTFs).
-# Its LICENSE travels with the faces: the SIL Open Font License 1.1 requires the
-# copyright notice and the licence text to accompany every copy of the font, and
-# serving the four woff2 files IS a copy. Every licence file lands under the
-# name of the family it covers, because two differently-licensed families share
-# this directory and a bare LICENSE beside five woff2 files names neither.
-#
-# The faces declare 0.945em ascent + 0.200em descent, which is shorter than the
-# terminal's 17px cell. That used to leave a 1px unpainted stripe on every row
-# of application background, and page.css used to answer it with
-# ascent-override/descent-override — it no longer does, because the row
-# background is the run padding now, so the cell owes the metrics nothing. What
-# a Monaspace bump that moves those tables DOES need is the overlay's copied
-# metrics re-measured — and no gate in this image can do that. The cell-contract
-# gate below opens no font file, and the overlay's own build is forbidden from
-# reading a Monaspace one, so its companion numbers are constants in cell.json
-# rather than a measurement. Re-measuring them is a manual step in
-# cplieger/web-terminal-glyphs whenever this pin moves.
+# The terminal's two web fonts land in static/vendor/fonts/ (the //go:embed tree),
+# each asset pinned by sha256: raw files at a git tag are as mutable as release
+# assets. Monaspace Neon NF is the text face, with the nerd-font glyphs system
+# fonts lack, as WOFF2 from GitHub's Monaspace repo. The overlay's companion
+# metrics in cell.json are constants: when this pin moves, re-measure them in
+# cplieger/web-terminal-glyphs. The SIL OFL 1.1 requires the licence with every
+# copy; each licence file is named for its family.
 # renovate: datasource=github-releases depName=githubnext/monaspace
 ARG MONASPACE_VERSION=v1.400
 # repin: dep=githubnext/monaspace url=https://raw.githubusercontent.com/githubnext/monaspace/{version}/LICENSE dest=MonaspaceNeonNF-LICENSE
@@ -171,24 +142,13 @@ ARG MONASPACE_ITALIC_SHA256=3d77eb9a5ec9e32c5ac7ea49c4325e5d6c8e5fefda7317527de9
 # repin: dep=githubnext/monaspace url=https://raw.githubusercontent.com/githubnext/monaspace/{version}/fonts/Web%20Fonts/NerdFonts%20Web%20Fonts/Monaspace%20Neon/MonaspaceNeonNF-BoldItalic.woff2
 ARG MONASPACE_BOLDITALIC_SHA256=5dffc9465be18eb63263671f1f3ba266ede49043cb6b3edcd65ea993c909b3aa
 
-# cplieger/web-terminal-glyphs is the tiling-glyph overlay: box drawing, block
-# elements, shades, braille, Powerline and the Unicode mosaic blocks, drawn for
-# Monaspace Neon NF's 1240/2000 em advance at 14px on a 17px row. It carries no
-# letters, no digits and no space, which is why 00-tokens.css lists it FIRST in
-# --font-mono and the text face behind it keeps its metrics and its look. One
-# asset serves four @font-face descriptor sets; the outlines are upright by
-# design and must never be slanted or thickened.
-#
-# LICENSE and NOTICE are served beside the font: this repo is public and the font
-# file is redistributed under Apache-2.0, whose section 4 requires both to travel
-# with it. cell.json is the released CELL CONTRACT — the companion's advance and
-# metrics, and the 14px/17px cell those glyphs are drawn for — and it is fetched
-# for the gate below rather than for the browser. The gate reads the CSS-side
-# half of it (the stack and the cell numbers); the companion fields describe the
-# font FILE, travel under the same release digest as the font, and are asserted
-# against it in the overlay repo's own geometry tier. It lands in the same
-# directory under the same per-family name so one derivation serves the image and
-# scripts/dev-build.sh.
+# cplieger/web-terminal-glyphs is the tiling-glyph overlay (box drawing, blocks,
+# shades, braille, Powerline, mosaics) drawn for Monaspace Neon NF's cell at 14px
+# on a 17px row. It carries no letters, digits or space, so 00-tokens.css lists it
+# first in --font-mono and the text face keeps its look; its upright outlines
+# must never be slanted or thickened. Apache-2.0 section 4 requires LICENSE and
+# NOTICE to travel with the font. cell.json, the released cell contract, is
+# fetched for the fontcheck gate, not for the browser.
 # renovate: datasource=github-releases depName=cplieger/web-terminal-glyphs
 ARG WEB_TERMINAL_GLYPHS_VERSION=v1.1.10
 # repin: dep=cplieger/web-terminal-glyphs url=https://github.com/cplieger/web-terminal-glyphs/releases/download/{version}/WebTerminalGlyphs.woff2
@@ -245,57 +205,24 @@ RUN set -eu; mkdir -p static/vendor/fonts && \
 # round trip on a 404 instead of starting the fetch the hint exists for.
 RUN bash scripts/font-fingerprint.sh static/vendor/fonts static/style.css static/index.html
 
-# Cell-contract gate (the served CSS vs the released contract): the overlay's
-# glyphs are drawn for ONE cell — Monaspace's 1240/2000 em advance, its metrics
-# copied, at 14px on a 17px row — and are wrong at any other, while the overlay
-# pin and the UI pin move in separate Renovate PRs. So the pairing is governed by
-# the released cell.json rather than by version strings, and a bump on either
-# side that moves the cell must fail HERE: the alternative is a silently
-# reflowed terminal, or an emboldened stand-in drawn over box drawing, behind a
-# green build and a healthy /healthz. It runs after the fonts AND after the CSS
-# bundle, because what it compares is the bundle this build just served plus the
-# assets beside it.
-#
-# It opens NO font file, and that is the design rather than a gap: every asset
-# fetched above is pinned by sha256 from the same release as cell.json, so the
-# bytes are already fixed, and the font's own agreement with that document is
-# asserted in the overlay repo's geometry tier. What only this image can see is
-# the CSS a DIFFERENT release built beside the fonts a third pin fetched.
-# `fontcheck -h` states the whole chain.
-#
-# BUILT, not `go run`, for the reason the wire-floor gate below states: the exit
-# code is the contract (0 the contract holds, 1 a pin or the CSS has to move,
-# 2 the gate itself is broken and no pin should move), and `go run` reports its
-# own 1 for any non-zero program exit, collapsing "fix the gate" into "bump a
-# pin". The binary goes into a tmpfs mount, so it lands in no layer.
+# Cell-contract gate: the overlay's glyphs are drawn for one cell, and the overlay
+# pin and the UI pin move in separate Renovate PRs, so a bump that moves the cell
+# must fail here rather than reflow the terminal behind a green build. It runs
+# after the fonts and the CSS bundle because it compares the bundle this build
+# serves with the assets beside it; `fontcheck -h` states what it checks. Built,
+# not `go run`, for the wire-floor gate's reason; the binary stays in tmpfs.
 RUN --mount=type=cache,target=/root/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=tmpfs,target=/tmp/fontcheck-bin \
     go build -o /tmp/fontcheck-bin/fontcheck ./scripts/fontcheck && \
     /tmp/fontcheck-bin/fontcheck -cell static/vendor/fonts/WebTerminalGlyphs-cell.json -css static/style.css -fonts static/vendor/fonts
 
-# Wire-floor gate (cross-language compatibility): go.mod's engine module and
-# the ARG-pinned npm client version move INDEPENDENTLY (Renovate bumps them in
-# separate PRs, and a Go-only engine release publishes no npm package), so
-# their pairing is governed by the engine's exported wire-compatibility floors,
-# not by version strings looking alike. Assert both directional floors at build
-# time — a declared-incompatible pairing would refuse every session at first
-# connect (close code 4002) while /healthz stays green, so fail HERE instead.
-# Client constants come from the vendored artifact's PUBLISHED MANIFEST
-# (wire-compatibility.json, a package-root file the engine renders from its own
-# TypeScript constants); server constants come from the engine's public Go API
-# inside scripts/wirecheck. Neither half is scraped from source. This replaced a
-# `sed` extraction of wire-compatibility.ts, which is the practice the engine
-# published the manifest to end -- it breaks on any reformat of that line, and a
-# reformat is not a wire change, so the gate would have failed for the wrong
-# reason. The manifest is decoded by the engine's own terminal.ReadWireManifest,
-# so its schema has one home rather than one per consumer.
-# BUILT, not `go run`: the gate's exit code is its contract (0 compatible,
-# 1 floor violated, 2 the gate itself is broken), and `go run` discards it --
-# it prints "exit status 2" and exits 1 itself, collapsing "fix the gate" into
-# "bump a pin". Dropping the DL3062 ignore with it: that rule fires on an
-# unpinned `go run`/`go install <pkg>`, which is meaningless for a local path,
-# and `go build ./scripts/wirecheck` does not trip it. An unneeded ignore
-# suppresses a real future warning on this step.
+# Wire-floor gate: go.mod's engine module and the npm client pin move
+# independently, so their pairing is governed by the engine's wire-compatibility
+# floors; a declared-incompatible pair refuses every session at first connect
+# (close 4002) while /healthz stays green. The client floors come from the
+# vendored package's wire-compatibility.json (read by terminal.ReadWireManifest),
+# the server floors from the engine's Go API. Built, then invoked: `go run`
+# reports 1 for any non-zero exit, and the gate's 2 means "fix the gate".
 RUN --mount=type=cache,target=/root/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=tmpfs,target=/tmp/wirecheck-bin \
     WIRE_MANIFEST=node_modules/@cplieger/web-terminal-engine/wire-compatibility.json && \
@@ -318,16 +245,12 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# bash for the default command; curl and ca-certificates for HTTPS from within
-# the shell. Operators who set a different SESSION_CMD layer their own tools on
-# top.
-# PKG_REFRESH busts the cache for this layer. Without it BuildKit restores the
-# layer verbatim on every rebuild and `apt-get upgrade` never runs again, so the
-# image keeps shipping whatever packages were current when the layer was first
-# built (measured 2026-08: 11 days stale, with Debian security updates already
-# out for util-linux). The central release/CI/scan builds pass today's UTC date.
-# The `echo` is load-bearing: BuildKit keys a RUN on the build args it actually
-# CONSUMES, so a merely-declared ARG would change nothing.
+# bash for the default command; curl and ca-certificates for HTTPS from the
+# shell. Operators who set a different SESSION_CMD layer their own tools on top.
+
+# PKG_REFRESH busts this layer's cache so `apt-get upgrade` runs on each release
+# build (CI passes today's UTC date); the `echo` consumes it, because BuildKit
+# keys a RUN only on the build args it uses.
 ARG PKG_REFRESH=static
 # Re-declared after the ARG above: hadolint >= 2.15.0 drops a stage's SHELL
 # dialect at the next ARG/ENV and shellchecks the rest of the stage as POSIX

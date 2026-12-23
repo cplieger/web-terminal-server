@@ -1827,14 +1827,13 @@ func TestAccessLogRedactsSessionTokenPaths(t *testing.T) {
 		t.Errorf("access log = %q, want a template-path access line for the title route", log)
 	}
 	// The rename subresource must be DISTINGUISHABLE from the session-delete route,
-	// not merely id-free: a suffix ladder matched "/title" and not "/pinned-title",
-	// so every rename used to log as if it were a DELETE of the session.
+	// not merely id-free: a suffix match on "/title" would log every rename as a
+	// DELETE of the session.
 	if !strings.Contains(log, "path=/api/sessions/{id}/pinned-title") {
 		t.Errorf("access log = %q, want a template-path access line for the rename route", log)
 	}
 	// An unserved subresource is recorded as unmatched, not collapsed onto a
-	// route it is not — the marker is the library's, so this app and
-	// web-terminal-kiro can no longer disagree about its shape.
+	// route it is not; the marker is the library's.
 	if !strings.Contains(log, "path=/api/sessions/(unmatched)") {
 		t.Errorf("access log = %q, want an unmatched-subresource access line", log)
 	}
@@ -1931,9 +1930,8 @@ func TestWebSocketUpgradeSkippedButRefusalLogged(t *testing.T) {
 // main's handler factory. The session id doubles as the /ws attach + resume
 // capability token, and AUTH_PASSWORD is optional, so in the unauthenticated
 // posture a full id in an aggregated log is enough for anyone with log-read
-// reach to attach to a live terminal (CWE-532); the app previously logged the
-// whole id and nothing failed, found by audit rather than CI. The factory
-// binds only terminal.LogID's truncated form; this drives the real session
+// reach to attach to a live terminal (CWE-532). The factory binds only
+// terminal.LogID's truncated form; this drives the real session
 // manager through it. Serial: swaps the process-global default logger.
 func TestSessionLoggerTruncatesSessionID(t *testing.T) {
 	var buf bytes.Buffer
@@ -2269,13 +2267,8 @@ func TestAttentionIconVariantsAreServed(t *testing.T) {
 	}
 }
 
-// Startup-stage attribution. main used to render four different ERROR messages
-// ("invalid configuration", "static assets unavailable", "listen failed", "http
-// server exited") and exit in place, so there was no stable field a log query or
-// alert rule could key on, and each os.Exit skipped the deferred teardown and had
-// to hand-duplicate it — which is how the serve path came to omit cancelBase.
-// These tests pin the replacement: a stable VALUE per startup stage, always
-// present, and a run that RETURNS instead of exiting.
+// Startup-stage attribution: every startup failure carries a stable stage value a
+// log query or alert rule can key on.
 
 func TestStageOf(t *testing.T) {
 	t.Parallel()
@@ -2335,14 +2328,9 @@ func TestStageValuesAreStable(t *testing.T) {
 	}
 }
 
-// The load-bearing property, and the reason main was restructured: a startup
-// failure RETURNS from run, attributed, rather than calling os.Exit past the
-// pending defers. This test can only pass if that holds — an os.Exit here kills
-// the test binary — and the config stage is the one failure a test can drive
-// without binding a port or breaking the embedded static tree.
-//
-// Not parallel: t.Setenv forbids it, and run installs the process-global slog
-// handler, which the swap restores so the rest of the package keeps its own.
+// TestTeardownAfterServeErrorRunsOnlyBeforeASignal pins that a serve error before
+// any signal runs the session teardown once, with a grace deadline, and that it
+// never runs after a signal, when Run has already torn down.
 func TestTeardownAfterServeErrorRunsOnlyBeforeASignal(t *testing.T) {
 	signalled, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -2369,6 +2357,12 @@ func TestTeardownAfterServeErrorRunsOnlyBeforeASignal(t *testing.T) {
 	}
 }
 
+// TestRunReturnsAnAttributedConfigFailureInsteadOfExiting pins that a startup
+// failure returns from run, attributed to its stage, rather than calling os.Exit
+// past the pending defers (an os.Exit would kill the test binary). A regular
+// file as WORK_DIR reaches the config failure before the server binds. Not
+// parallel: t.Setenv forbids it, and run installs the process-global slog
+// handler, which the swap restores.
 func TestRunReturnsAnAttributedConfigFailureInsteadOfExiting(t *testing.T) {
 	capture.SwapDefault(t, slog.Default())
 
