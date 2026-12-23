@@ -1,40 +1,15 @@
-// Command fontcheck asserts the CSS-SIDE half of the cell contract the
+// Command fontcheck asserts the CSS side of the cell contract that the
 // tiling-glyph overlay (cplieger/web-terminal-glyphs) publishes as cell.json:
-// that the CSS this image actually serves (the bundle built from the ARG-pinned
-// @cplieger/web-terminal-ui) leads the contract's stack with the overlay,
-// renders at the cell the glyphs are drawn for, forecloses synthesis, and
-// points four exact @font-face descriptor sets per family at assets this image
-// serves. The overlay pin and the UI pin move in separate Renovate PRs, so that
-// pairing is the one thing no single release can check, and a bump on either
-// side that moves the cell must fail here instead of reflowing the terminal
-// silently.
+// the CSS this image serves leads the contract's stack with the overlay,
+// renders at the contract's cell, forecloses synthesis, and points four exact
+// @font-face descriptor sets per family at assets this image serves. The overlay
+// pin and the UI pin move in separate Renovate PRs, so this pairing is the one
+// thing no single release can check.
 //
-// It deliberately opens NO font file, and the guarantee chain is why. State it
-// here, because a reader who cannot see it either trusts a font nobody
-// inspected or files the absence as a hole:
-//
-//   - THE BYTES are guaranteed by the Dockerfile's sha256 pins.
-//     WebTerminalGlyphs.woff2, each Monaspace face and cell.json itself are
-//     pinned by digest from the SAME release, so the fonts and the document
-//     describing them are fixed together at the version. Re-deriving an advance
-//     out of a WOFF2 would re-prove what the digest already fixes, at the cost
-//     of a brotli decoder in two app repos.
-//   - THE FONT'S OWN AGREEMENT with cell.json — unitsPerEm, the hmtx advance,
-//     the hhea and OS/2 vertical metrics, the drawn frame — is asserted in the
-//     font repo's tests/geometry tier, against the cell.json that release
-//     ships. That is the only place a font file and its contract sit side by
-//     side, so it is the only place the comparison means anything.
-//   - THIS gate owns what neither of those can see: the CSS a DIFFERENT
-//     release built, beside the fonts a third pin fetched.
-//
-// So -fonts is an INVENTORY of names: it answers whether an asset a @font-face
-// names is a file this image serves, and says nothing about that file's
-// contents.
-//
-// Exit 0: the CSS-side contract holds. Exit 1: it is violated — a pin has to
-// move, or the CSS has to be corrected. Exit 2: usage error — the contract or
-// the CSS could not be read, so the gate itself is broken and no pin should
-// move.
+// It opens no font file: the Dockerfile's sha256 pins fix the bytes, the glyphs
+// repo's geometry tests check the overlay against its cell.json, and the
+// companion metrics in cell.json are measured by hand when the Monaspace pin
+// moves. So -fonts is an inventory of names only.
 package main
 
 import (
@@ -88,16 +63,9 @@ Flags:
 // 17/14), so an exact comparison would fail on a correct contract.
 const ratioTolerance = 1e-6
 
-// descriptorPairs is the exact set of @font-face descriptor sets each family
-// must declare. The overlay publishes ONE upright face, so a lone rule would
-// leave the engine free to synthesise an emboldened stand-in for a bold run;
-// four exact sets against the same asset foreclose that. The companion ships
-// four real faces and needs the same four sets to be reachable at all.
 // termSelector is the class the terminal's cell is declared on, and
-// contractProperties are the declarations on it this gate compares. The
-// properties are named in one place because the cascade check has to refuse an
-// unresolvable declaration of ANY of them, not only of whichever one's clause
-// happens to run first.
+// contractProperties are the declarations on it this gate compares; the cascade
+// check refuses an unresolvable declaration of any of them.
 const termSelector = ".term"
 
 var contractProperties = [4]string{"font-family", "font-synthesis", "font-size", "line-height"}
@@ -105,6 +73,11 @@ var contractProperties = [4]string{"font-family", "font-synthesis", "font-size",
 // fontMonoProperty is the custom property carrying the contract's family stack.
 const fontMonoProperty = "--font-mono"
 
+// descriptorPairs is the exact set of @font-face descriptor sets each family
+// must declare: the overlay publishes one upright face, and the four required
+// weight/style pairs (400 or 700, normal or italic) route to it;
+// checkOverlayIsOneAsset checks the shared asset, and checkContract's
+// font-synthesis clause covers what a matching face still leaves to synthesis.
 var descriptorPairs = [4]faceKey{
 	{weight: "400", style: "normal"},
 	{weight: "700", style: "normal"},
@@ -114,10 +87,10 @@ var descriptorPairs = [4]faceKey{
 
 // cellContract is the subset of the released cell.json this gate reads. The
 // remaining fields (the companion's unitsPerEm, advance and vertical metrics,
-// the drawn frame, the generated codepoint ranges) describe the FONT FILE: they
-// travel under the same release digest as the font, and the font repo's
-// tests/geometry tier asserts them against that font. What a consumer owes is
-// the CSS-side cell those numbers were chosen for.
+// the drawn frame, the generated codepoint ranges) describe the FONT FILE and
+// travel under the same release digest as the font (the package comment says
+// who checks them). What a consumer owes is the CSS-side cell those numbers were
+// chosen for.
 type cellContract struct {
 	Companion struct {
 		Family string `json:"family"`
@@ -452,19 +425,11 @@ func remediation() string {
 
 // --- CSS reading -----------------------------------------------------------
 //
-// A deliberately narrow reader over the bundle this build just produced, not a
-// CSS parser: it strips comments, then walks brace depth recording every
-// declaration block with the prelude that introduced it and the at-rule
-// enclosing it. Comment stripping is load-bearing rather than tidy — the UI's
-// own prose mentions `ascent-override`, `line-height: normal` and
-// `--font-mono`, so a reader that kept comments would answer from the
-// documentation instead of the rules.
-//
-// Narrow is a licence to REFUSE, never to guess. Reading a value out of this
-// structure answers "which declaration comes last", and the browser answers
-// "which declaration wins" — the two agree only while importance, layers and
-// specificity are all out of play, which is what cascadeReasons establishes
-// before any value below is read.
+// A narrow reader over the built bundle, not a CSS parser: it strips comments
+// (the UI's own prose names ascent-override, line-height and --font-mono), then
+// records each declaration block with its prelude and enclosing at-rule. It
+// answers "which declaration comes last", and cascadeReasons owns the refusals
+// for every bundle where that may not be the declaration that wins.
 
 var (
 	// A declaration value runs to the first `;` or the end of the block. The
@@ -551,15 +516,12 @@ func enclosingAt(ancestors []string) string {
 	return ""
 }
 
-// rulesFor returns EVERY rule whose selector list ends in a component carrying
-// the given class as a whole token: `.term` is answered by `.term`, by
-// `.term:focus` and by the higher-specificity `.term.wt-with-tabbar`, and not
-// by `.term-row` (a different class whose name merely starts the same way,
-// since `-` continues a CSS identifier).
-//
-// Matching the compound forms is what lets the cascade check see an override at
-// all. A matcher keyed on equality finds the base rule, misses the
-// higher-specificity rule that beats it, and reports the loser's value.
+// rulesFor returns every style rule whose prelude, split as text at each comma,
+// has a fragment whose last whitespace-separated field carries class as a whole
+// token (hasClassToken): `.term`, `.term:focus` and `.term.wt-with-tabbar` match,
+// `.term-row` does not, and a comma inside a functional pseudo-class splits too.
+// Matching those forms is what lets the cascade check see a higher-specificity
+// override.
 func rulesFor(rules []cssRule, class string) []cssRule {
 	var found []cssRule
 	for _, r := range rules {
@@ -610,17 +572,10 @@ func isIdentByte(b byte) bool {
 
 // cascadeReasons returns one reason per declaration whose winner this reader
 // cannot know, and is empty exactly when source order is the whole answer.
-//
-// CSS Cascade Level 5 §6 ranks origin and importance FIRST, then cascade
-// layers, then selector specificity, and only then order of appearance
-// (https://www.w3.org/TR/css-cascade-5/#cascading). This reader implements none
-// of that ranking, so "the last rule textually" is the computed value only
-// while nothing above order is in play — an `!important` declaration prepended
-// to the bundle beats every normal one below it, and a reader answering from
-// order reports the loser and approves a build whose terminal renders a
-// different cell. Each clause here is therefore a REFUSAL, not a resolution:
-// the gate fails closed on a bundle it cannot rank, and teaching it a construct
-// is a deliberate change with its own test rather than a silent guess.
+// Origin, importance, layers and specificity all rank above source order
+// (https://www.w3.org/TR/css-cascade-5/#cascading) and this reader ranks none of
+// them, so each clause is a refusal: the gate fails closed on a bundle it cannot
+// rank.
 func cascadeReasons(css string, rules, matches []cssRule) []string {
 	reasons := termCascadeReasons(matches)
 	reasons = append(reasons, customPropertyCascadeReasons(rules, fontMonoProperty)...)

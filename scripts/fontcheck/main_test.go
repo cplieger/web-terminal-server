@@ -552,12 +552,10 @@ func TestCheckContract(t *testing.T) {
 			want: "declares ascent-override",
 		},
 		// --- the cascade the reader may not rank ----------------------------
-		//
-		// Each of these leaves the later `.term` rule the reader used to answer
-		// from in place, so a gate keyed on source order reports 14px/17px and
-		// exits 0 while the browser computes something else. The first case is
-		// the reproduction from the review that filed this.
 		{
+			// The prepended rule leaves the later `.term` rule a source-order reader
+			// answers from in place, so a gate keyed on order would report 14px/17px
+			// and exit 0 while the browser computes 15px.
 			name: "an important cell declaration outranks the rule the reader reads",
 			mutate: func(c cellContract, css string, fonts []string) (cellContract, string, []string) {
 				return c, `:where(.wt-root) .term { font-size: 15px !important; }` + css, fonts
