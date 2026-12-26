@@ -72,6 +72,8 @@ Run `docker logs web-terminal-server`. You should see `web-terminal-server liste
 
 The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes, and add the name you reach the proxy at to `ALLOWED_HOSTS`. On a private network you can instead change the port line to `"7681:7681"`, keep the password, and add the address you browse to, such as `192.0.2.10`, to `ALLOWED_HOSTS`.
 
+In Safari and in most iPhone and iPad browsers, the page opens but no terminal connects while `AUTH_PASSWORD` is set. For those browsers, leave `AUTH_PASSWORD` unset and put [single sign-on](docs/hardening.md#behind-a-reverse-proxy) in front of the server.
+
 ## Naming and arranging terminals
 
 Each tab is named after the command running in it, the folder an idle shell sits in, or the title a program sets. To type your own name, double-click the tab, press `F2` on it, or right-click it and choose **Rename**. **Use automatic name** in the same menu removes it again.
@@ -111,7 +113,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 
 Whoever passes the login gets a shell inside the container, as root by default. Treat the port like SSH. [Limiting what a terminal can do](docs/hardening.md#limiting-what-a-terminal-can-do) shows how to start terminals as another user. The image listens on every interface inside the container, so the published port decides who reaches it.
 
-- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Failed logins are rate-limited.
+- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Failed logins are rate-limited. Terminals behind this password do not connect in Safari and most iPhone and iPad browsers.
 - Set `ALLOWED_HOSTS` to the exact names you open it at. The server refuses every other name, which stops a malicious web page from using your browser to reach a terminal that answers on the Docker host only. This attack is called DNS rebinding.
 - Without `AUTH_PASSWORD`, a terminal's id in `/ws?session=<id>` lets anyone join it. Keep that query string out of your proxy's access log.
 - The browser keeps each tab's newest 200 lines for up to seven days, readable by anyone using that browser without the password. Set `PERSIST_SCROLLBACK=false` on a shared device.

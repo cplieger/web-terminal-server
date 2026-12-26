@@ -24,6 +24,7 @@ The built-in login suits a simple setup. A reverse proxy that knows your users i
 
 - Point the proxy at `http://127.0.0.1:7681` when it runs on the Docker host. When it runs in a container on the same Docker network, remove the `ports:` lines and point it at `http://web-terminal-server:7681`.
 - Serve the page over HTTPS. Basic auth sends the password with every request.
+- For Safari and most iPhone and iPad browsers, leave `AUTH_PASSWORD` unset and let the proxy ask for the login through single sign-on, such as Authentik or oauth2-proxy. These browsers are built on WebKit, which does not send a Basic auth password with a WebSocket ([WebKit bug 80362](https://bugs.webkit.org/show_bug.cgi?id=80362)). The page then opens, but no terminal connects. A proxy's own Basic auth has the same limit.
 - Drop or redact the query string of `/ws` in the proxy's own access log, as the next section explains.
 
 ## Terminal ids
