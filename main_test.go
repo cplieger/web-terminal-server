@@ -1059,8 +1059,8 @@ func TestWatchTrustedProxies(t *testing.T) {
 	for name, value := range map[string]string{"unset": "", "blank": "  ,  , "} {
 		t.Run(name+" trusts nobody", func(t *testing.T) {
 			t.Setenv("TRUSTED_PROXIES", value)
-			if got := watchTrustedProxies(t.Context()).live(); len(got) != 0 {
-				t.Errorf("trusted proxies = %v, want none", got)
+			if got := watchTrustedProxies(t.Context()); got != nil {
+				t.Errorf("trusted proxies = %v, want none and no watch", got.live())
 			}
 		})
 	}
@@ -1168,8 +1168,8 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 				t.Errorf("%s: GET / on Host %s = %d, want %d", c.name, c.host, rec.Code, c.want)
 			}
 		}
-		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except a request this machine sends to itself") || !strings.Contains(log, "until it is listed") {
-			t.Errorf("warn log %q, want it to say every host is refused, except a request this machine sends to itself, until it is listed", log)
+		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except over loopback") || !strings.Contains(log, "until it is listed") {
+			t.Errorf("warn log %q, want it to say every host is refused until it is listed, except over loopback", log)
 		}
 	})
 
@@ -2285,6 +2285,38 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 		}
 		if code := get(owner, "pw"); code != http.StatusOK {
 			t.Errorf("owner behind the same proxy = %d, want 200", code)
+		}
+	})
+
+	t.Run("a proxy no longer trusted speaks for nobody", func(t *testing.T) {
+		var buf bytes.Buffer
+		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, nil)))
+		var ready health.Status
+		ready.Set(true)
+		trusted := trusting("192.0.2.1/32")
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: func() []netip.Prefix { return trusted.live() },
+		}, &ready, nil)
+		get := func(pass string) int {
+			buf.Reset()
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = "192.0.2.1:44444"
+			r.Header.Set("X-Forwarded-For", guesser)
+			r.SetBasicAuth("admin", pass)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec.Code
+		}
+		for range failedAuthBurst {
+			get("wrong")
+		}
+		if code := get("pw"); code != http.StatusTooManyRequests || !strings.Contains(buf.String(), "client_ip="+guesser) {
+			t.Errorf("while trusted = %d, log %q; want 429 for %s", code, buf.String(), guesser)
+		}
+		trusted = nil
+		if code := get("pw"); code != http.StatusOK || !strings.Contains(buf.String(), "client_ip=192.0.2.1") {
+			t.Errorf("no longer trusted = %d, log %q; want 200 for the peer 192.0.2.1", code, buf.String())
 		}
 	})
 

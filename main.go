@@ -125,7 +125,7 @@ func (p proxies) live() []netip.Prefix {
 // watchTrustedProxies reads TRUSTED_PROXIES, a comma-separated list of proxy
 // addresses and networks, and keeps the set current until ctx ends. Unset yields
 // nil: X-Forwarded-For is ignored and the socket peer is the client. A refused
-// entry counts for nothing and the others stay trusted; the warning gives
+// entry counts for nothing and leaves the others alone; the warning gives
 // positions only, since a compose mistake could put a credential here.
 func watchTrustedProxies(ctx context.Context) proxies {
 	const key = "TRUSTED_PROXIES"
@@ -135,7 +135,7 @@ func watchTrustedProxies(ctx context.Context) proxies {
 	}
 	set, refused := httpserver.NewTrustedProxies(ctx, entries, slog.Default())
 	if len(refused) > 0 {
-		slog.Warn(key+" has refused entries; they count for nothing, the others stay trusted",
+		slog.Warn(key+" has refused entries; they count for nothing, the others are judged on their own",
 			"positions", entryPositions(refused),
 			"hint", "write a proxy as its address, such as 192.0.2.10, or as its network, such as 172.18.0.0/16; a network that names everybody, such as 0.0.0.0/0, is refused")
 	}
@@ -155,7 +155,7 @@ func entryPositions(indexes []int) []int {
 // allowedHosts reads ALLOWED_HOSTS into the policy the host check and
 // crossOrigin share. Rebinding makes Origin and Host agree, so only a Host
 // allowlist closes it (CWE-346). The policy is always active: unset, blank or
-// all-refused admits only a request this machine sends to itself
+// all-refused admits only a request over loopback
 // (WithLoopbackExempt), such as the healthcheck. A refused entry is warned by
 // position only, since a compose mistake could put a credential here.
 func allowedHosts() *httpserver.HostPolicy {
@@ -167,9 +167,9 @@ func allowedHosts() *httpserver.HostPolicy {
 	case len(refused.Setting) > 0:
 		slog.Warn(key+" has entries no browser-sent Host can match; dropped them, the host check stays active",
 			"positions", entryPositions(refused.Setting), "kept", policy.Size(),
-			"hint", "use bare host names or IPs only (no scheme, path or CIDR), e.g. localhost,192.0.2.10,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR; with none kept, only a request this machine sends to itself is answered")
+			"hint", "use bare host names or IPs only (no scheme, path or CIDR), e.g. localhost,192.0.2.10,term.example.com; a lone port like :7681 belongs in LISTEN_ADDR; with none kept, only a request over loopback is answered")
 	case policy.Size() == 0:
-		slog.Warn(key+" is unset or blank; every host is refused, except a request this machine sends to itself, until it is listed",
+		slog.Warn(key+" is unset or blank; every host is refused until it is listed, except over loopback",
 			"hint", "set "+key+" to every host name or IP you browse to, e.g. localhost,192.0.2.10,term.example.com; a browser reaching a container through a published port is not on its loopback, so list localhost too")
 	}
 	return policy
