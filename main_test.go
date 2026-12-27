@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -24,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -352,7 +354,11 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("inner"))
 	})
-	h := newBasicAuthGate(user, pass).middleware(next)
+	gate, err := newBasicAuthGate(user, pass, nil)
+	if err != nil {
+		panic(err)
+	}
+	h := gate.middleware(next)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	if creds != nil {
 		req.SetBasicAuth(creds[0], creds[1])
@@ -1957,12 +1963,12 @@ func TestSessionLoggerTruncatesSessionID(t *testing.T) {
 	}
 }
 
-// failedAuthBurst pins the burst of httpserver.FailedAuthRateLimit as THIS app's
-// documented contract (ten immediate failed attempts, then 429), the same way
-// sessionCreateBurst pins the create gate. A deliberate tuning change in the
-// shared preset fails these tests loudly so this app's docs and expectations
-// are updated consciously rather than drifting silently.
-const failedAuthBurst = 10
+// The documented limits (docs/configuration.md): this many wrong passwords from
+// one address, and from all together, then 429.
+const (
+	failedAuthBurst   = 10
+	failedAuthOverall = 60
+)
 
 // authThrottleHandler builds the real stack with Basic auth configured, plus a
 // requester that drives one GET / through it either with the correct
@@ -1986,13 +1992,10 @@ func authThrottleHandler(t *testing.T) func(validCreds bool) *httptest.ResponseR
 	return do
 }
 
-// TestFailedAuthThrottle pins the failed-auth throttle
-// (httpserver.FailedAuthRateLimit) fronting basicAuth: before it, a wrong password
-// was answered 401 in microseconds with nothing counting attempts, so the single
-// static AUTH_PASSWORD guarding an interactive remote shell could be guessed at
-// wire speed. The properties that make the control correct are that failures
-// cost a token, that success never does, and that the refusal is this app's own
-// envelope.
+// TestFailedAuthThrottle pins the limit on wrong passwords in front of an
+// interactive remote shell: failures count, success and a request without a pair
+// do not, and the refusal is this app's own envelope.
+// TestGuessingStopsAtTheLimit holds what the limit is for.
 func TestFailedAuthThrottle(t *testing.T) {
 	t.Run("failed attempts draw tokens and are 429 past the burst", func(t *testing.T) {
 		do := authThrottleHandler(t)
@@ -2020,21 +2023,6 @@ func TestFailedAuthThrottle(t *testing.T) {
 		if code := do(false).Code; code != http.StatusUnauthorized {
 			t.Errorf("first failed attempt after %d valid ones = %d, want 401 (valid requests must not spend tokens)",
 				failedAuthBurst*3, code)
-		}
-	})
-
-	t.Run("valid credentials still pass with the bucket empty", func(t *testing.T) {
-		do := authThrottleHandler(t)
-		for range failedAuthBurst + 1 {
-			do(false)
-		}
-		if code := do(false).Code; code != http.StatusTooManyRequests {
-			t.Fatalf("bucket is not empty: failed attempt = %d, want 429", code)
-		}
-		// The operator must keep working while an attacker is being throttled on
-		// the same shared bucket.
-		if code := do(true).Code; code != http.StatusOK {
-			t.Errorf("valid request mid-flood = %d, want 200 (a correct credential is never throttled)", code)
 		}
 	})
 
@@ -2115,9 +2103,8 @@ func TestFailedAuthThrottle(t *testing.T) {
 			h.ServeHTTP(rec, req)
 			return rec.Code
 		}
-		// The host gate stays OUTSIDE the throttle: a rebinding probe is not a
-		// credential attempt, so it must not be able to drain the bucket and
-		// throttle the real operator out of their own server.
+		// The host gate stays OUTSIDE the limit: a rebinding page's request is no
+		// login, so it must not use up the limit of the operator's own address.
 		for i := range failedAuthBurst * 2 {
 			if code := get("attacker.evil:7681", "wrong"); code != http.StatusForbidden {
 				t.Fatalf("disallowed-Host request %d = %d, want 403", i+1, code)
@@ -2130,10 +2117,258 @@ func TestFailedAuthThrottle(t *testing.T) {
 	})
 }
 
+// TestGuessingStopsAtTheLimit pins that the limit bounds guessing: past it the
+// right password is answered like a wrong one, so a guesser cannot find it. It
+// also pins who is not locked out by somebody else's guesses.
+func TestGuessingStopsAtTheLimit(t *testing.T) {
+	type req struct {
+		addr, pass, path, cookie string
+	}
+	setup := func(t *testing.T, cfg config) func(req) *httptest.ResponseRecorder {
+		t.Helper()
+		var ready health.Status
+		ready.Set(true)
+		cfg.username, cfg.password = "admin", masked.NewSecret("pw")
+		h := newTestHandler(t, cfg, &ready, nil)
+		return func(q req) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(http.MethodGet, cmp.Or(q.path, "/"), nil)
+			r.RemoteAddr = q.addr + ":44444"
+			r.SetBasicAuth("admin", q.pass)
+			if q.cookie != "" {
+				r.AddCookie(&http.Cookie{Name: knownBrowserCookie, Value: q.cookie})
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec
+		}
+	}
+	const guesser, owner = "192.0.2.10", "192.0.2.20"
+	guess := func(t *testing.T, do func(req) *httptest.ResponseRecorder, addr string, times int) {
+		t.Helper()
+		for i := range times {
+			if code := do(req{addr: addr, pass: "wrong"}).Code; code != http.StatusUnauthorized {
+				t.Fatalf("wrong password %d from %s = %d, want 401", i+1, addr, code)
+			}
+		}
+	}
+	cookieOf := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == knownBrowserCookie {
+				return c
+			}
+		}
+		return nil
+	}
+
+	t.Run("the right password past the limit looks like a wrong one", func(t *testing.T) {
+		do := setup(t, config{})
+		guess(t, do, guesser, failedAuthBurst)
+		wrong, right := do(req{addr: guesser, pass: "wrong"}), do(req{addr: guesser, pass: "pw"})
+		if wrong.Code != http.StatusTooManyRequests || right.Code != http.StatusTooManyRequests {
+			t.Fatalf("past the limit: wrong = %d, right = %d, want 429 for both", wrong.Code, right.Code)
+		}
+		plain := func(rec *httptest.ResponseRecorder) (http.Header, map[string]any) {
+			var body map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body %s: %v", rec.Body, err)
+			}
+			// They name the request and the moment, not the password.
+			delete(body, "request_id")
+			delete(body, "retry_after_ms")
+			h := rec.Header().Clone()
+			for _, name := range []string{"X-Request-Id", "Retry-After", "Content-Length"} {
+				h.Del(name)
+			}
+			return h, body
+		}
+		wrongHeader, wrongBody := plain(wrong)
+		rightHeader, rightBody := plain(right)
+		if !maps.EqualFunc(rightHeader, wrongHeader, slices.Equal) || !maps.Equal(rightBody, wrongBody) {
+			t.Errorf("answers differ: right %v %v, wrong %v %v", rightHeader, rightBody, wrongHeader, wrongBody)
+		}
+		if code := do(req{addr: guesser, pass: "pw", path: terminal.WSPath}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("right password on %s = %d, want 429", terminal.WSPath, code)
+		}
+	})
+
+	t.Run("parallel guesses share the limit", func(t *testing.T) {
+		do := setup(t, config{})
+		var checked atomic.Int32
+		var wg sync.WaitGroup
+		for range failedAuthBurst * 5 {
+			wg.Go(func() {
+				if do(req{addr: guesser, pass: "wrong"}).Code == http.StatusUnauthorized {
+					checked.Add(1)
+				}
+			})
+		}
+		wg.Wait()
+		if got := checked.Load(); got != failedAuthBurst {
+			t.Errorf("%d of %d parallel guesses were checked, want %d", got, failedAuthBurst*5, failedAuthBurst)
+		}
+	})
+
+	t.Run("another address signs in meanwhile", func(t *testing.T) {
+		do := setup(t, config{})
+		guess(t, do, guesser, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw"}).Code; code != http.StatusOK {
+			t.Errorf("right password from another address = %d, want 200", code)
+		}
+	})
+
+	t.Run("visitors of a trusted proxy are told apart", func(t *testing.T) {
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")},
+		}, &ready, nil)
+		get := func(client, pass string) int {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = "192.0.2.1:44444"
+			r.Header.Set("X-Forwarded-For", client)
+			r.SetBasicAuth("admin", pass)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec.Code
+		}
+		for range failedAuthBurst {
+			get(guesser, "wrong")
+		}
+		if code := get(guesser, "pw"); code != http.StatusTooManyRequests {
+			t.Errorf("guesser behind the proxy = %d, want 429", code)
+		}
+		if code := get(owner, "pw"); code != http.StatusOK {
+			t.Errorf("owner behind the same proxy = %d, want 200", code)
+		}
+	})
+
+	t.Run("a browser that signed in is not locked out by its own address", func(t *testing.T) {
+		do := setup(t, config{})
+		cookie := cookieOf(do(req{addr: owner, pass: "pw"}))
+		if cookie == nil {
+			t.Fatal("signing in set no cookie")
+		}
+		if !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" {
+			t.Errorf("cookie = %+v, want HttpOnly, SameSite=Strict, Path=/", cookie)
+		}
+		guess(t, do, owner, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw", cookie: cookie.Value}).Code; code != http.StatusOK {
+			t.Errorf("known browser = %d, want 200", code)
+		}
+		for name, forged := range map[string]string{
+			"made up": "2001:db8::1/00", "altered": "2001:db8::1/" + strings.SplitN(cookie.Value, "/", 2)[1], "no seal": "x",
+		} {
+			if code := do(req{addr: owner, pass: "pw", cookie: forged}).Code; code != http.StatusTooManyRequests {
+				t.Errorf("%s cookie = %d, want 429", name, code)
+			}
+		}
+	})
+
+	t.Run("a stolen cookie gives ten guesses and does not block its owner", func(t *testing.T) {
+		do := setup(t, config{})
+		stolen := cookieOf(do(req{addr: owner, pass: "pw"})).Value
+		// Ten on the cookie's limit, then ten on the thief's own address.
+		for i := range failedAuthBurst * 2 {
+			if code := do(req{addr: guesser, pass: "wrong", cookie: stolen}).Code; code != http.StatusUnauthorized {
+				t.Fatalf("wrong password %d with the cookie = %d, want 401 (it opens nothing)", i+1, code)
+			}
+		}
+		if code := do(req{addr: guesser, pass: "pw", cookie: stolen}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("right password after both limits = %d, want 429", code)
+		}
+		if code := do(req{addr: owner, pass: "pw", cookie: stolen}).Code; code != http.StatusOK {
+			t.Errorf("the browser it was stolen from = %d, want 200", code)
+		}
+	})
+
+	t.Run("a cookie of another server run is unknown", func(t *testing.T) {
+		cookie := cookieOf(setup(t, config{})(req{addr: owner, pass: "pw"})).Value
+		do := setup(t, config{})
+		guess(t, do, owner, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw", cookie: cookie}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("cookie from before the restart = %d, want 429", code)
+		}
+	})
+
+	t.Run("a block ends 15 minutes after the wrong passwords", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			do := setup(t, config{})
+			guess(t, do, guesser, failedAuthBurst)
+			time.Sleep(15*time.Minute - time.Second)
+			if code := do(req{addr: guesser, pass: "pw"}).Code; code != http.StatusTooManyRequests {
+				t.Errorf("a second before = %d, want 429", code)
+			}
+			time.Sleep(time.Second)
+			if code := do(req{addr: guesser, pass: "pw"}).Code; code != http.StatusOK {
+				t.Errorf("after 15 minutes = %d, want 200", code)
+			}
+		})
+	})
+
+	t.Run("the cookie stays on HTTPS when a trusted proxy serves HTTPS", func(t *testing.T) {
+		const proxy = "192.0.2.1"
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: []netip.Prefix{netip.MustParsePrefix(proxy + "/32")},
+		}, &ready, nil)
+		for name, tc := range map[string]struct {
+			peer, proto string
+			want        bool
+		}{
+			"proxy over HTTPS":           {peer: proxy, proto: "https", want: true},
+			"proxy over HTTP":            {peer: proxy, proto: "http"},
+			"stranger who claims HTTPS":  {peer: guesser, proto: "https"},
+			"direct visitor, plain HTTP": {peer: owner},
+		} {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = tc.peer + ":44444"
+			if tc.proto != "" {
+				r.Header.Set("X-Forwarded-For", owner)
+				r.Header.Set("X-Forwarded-Proto", tc.proto)
+			}
+			r.SetBasicAuth("admin", "pw")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			if c := cookieOf(rec); c == nil || c.Secure != tc.want {
+				t.Errorf("%s: cookie = %v, want Secure=%v", name, c, tc.want)
+			}
+		}
+	})
+
+	t.Run("only the page sets the cookie, and only for the right password", func(t *testing.T) {
+		do := setup(t, config{})
+		if c := cookieOf(do(req{addr: owner, pass: "wrong"})); c != nil {
+			t.Errorf("a wrong password got the cookie %v", c)
+		}
+		if c := cookieOf(do(req{addr: owner, pass: "pw", path: "/style.css"})); c != nil {
+			t.Errorf("/style.css set the cookie %v", c)
+		}
+	})
+
+	t.Run("many addresses together are limited, one that signed in is not", func(t *testing.T) {
+		do := setup(t, config{})
+		// Signed in elsewhere first, so the mark comes from a request with the cookie.
+		cookie := cookieOf(do(req{addr: "192.0.2.30", pass: "pw"}))
+		do(req{addr: owner, pass: "pw", cookie: cookie.Value})
+		for i := range failedAuthOverall / failedAuthBurst {
+			guess(t, do, fmt.Sprintf("198.51.100.%d", i+1), failedAuthBurst)
+		}
+		if code := do(req{addr: "203.0.113.7", pass: "pw"}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("new address after %d wrong passwords overall = %d, want 429", failedAuthOverall, code)
+		}
+		if code := do(req{addr: owner, pass: "pw"}).Code; code != http.StatusOK {
+			t.Errorf("address that signed in before = %d, want 200", code)
+		}
+	})
+}
+
 // TestFailedAuthThrottleInertWithoutPassword pins the inert mode. With no
 // AUTH_PASSWORD this app is deliberately unauthenticated — there is no credential
-// to fail — so the throttle must not exist: newHandler builds neither it nor its
-// token bucket, and Chain skips the nil entry. Any 429 here would be a
+// to fail — so the throttle must not exist: newHandler builds no gate, and
+// Chain skips the nil entry. Any 429 here would be a
 // regression that throttled the documented no-auth posture.
 func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	var ready health.Status
@@ -2141,7 +2376,7 @@ func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	h := newTestHandler(t, config{}, &ready, nil)
 	for i := range failedAuthBurst * 3 {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, healthzPath, nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("request %d with no AUTH_PASSWORD = %d, want 200 (the throttle must be absent, not merely lenient)",
 				i+1, rec.Code)
@@ -2150,7 +2385,7 @@ func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	// Credentials nobody asked for are not a failed attempt either: with the
 	// gate absent there is no verdict to count, so these must pass untouched.
 	for i := range failedAuthBurst * 3 {
-		req := httptest.NewRequest(http.MethodGet, healthzPath, nil)
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.SetBasicAuth("nobody", "whatever")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -2645,7 +2880,7 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				}
 			}
 			if line == "" {
-				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate, the throttle and basicAuth (log: %s)", attachMsg, buf.String())
+				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate and basicAuth (log: %s)", attachMsg, buf.String())
 			}
 			if !strings.Contains(line, "client_ip=203.0.113.9") {
 				t.Errorf("attach line = %q, want client_ip resolved through TRUSTED_PROXIES, which only this chain supplies", line)

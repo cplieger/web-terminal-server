@@ -10,8 +10,8 @@ import (
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
-// The package writes exactly codeSpecs (the throttles pass their codes to
-// httpserver options, which CheckCodeSpecs does not count), and every code its
+// The package writes exactly codeSpecs (the create throttle leaves its code to
+// httpserver, which CheckCodeSpecs does not count), and every code its
 // layers answer reaches the client with a remediation.
 func TestCodeSpecs_matchSource(t *testing.T) {
 	written := maps.Clone(codeSpecs)
