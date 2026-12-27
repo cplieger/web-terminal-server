@@ -238,7 +238,8 @@ func loadConfig() (config, error) {
 
 // takePassword reads the login password and removes both of its variables from
 // the environment, which every session inherits: `env` in a shell, or a crash
-// report of a program run there, must not show it.
+// report of a program run there, must not show it. Call it once: a second call
+// finds no password and reports none.
 func takePassword() (masked.Secret, error) {
 	password, _, err := envx.OptionalSecret(envx.K("AUTH_PASSWORD"))
 	for _, key := range []string{"AUTH_PASSWORD", "AUTH_PASSWORD_FILE"} {
