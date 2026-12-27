@@ -92,7 +92,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
-| `TRUSTED_PROXIES` | Reverse-proxy CIDRs or IPs whose `X-Forwarded-For` the access log trusts to name the real client. | _(unset)_ |
+| `TRUSTED_PROXIES` | Reverse-proxy CIDRs or IPs whose `X-Forwarded-For` the server trusts to name the real client, in the access log and for the limit on wrong logins. | _(unset)_ |
 | `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. | `:7681` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` with a warning. | `info` |
 
@@ -110,9 +110,9 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 
 Whoever passes the login gets a shell inside the container, as root by default. Treat the port like SSH. The image listens on every interface inside the container, so the published port decides who reaches it.
 
-- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Failed logins are rate-limited.
+- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Wrong logins are limited for each address.
 - Set `ALLOWED_HOSTS` to the exact names you open it at. With neither it nor a password, a malicious web page can reach even a loopback-only terminal through your browser, a trick called DNS rebinding.
-- Anyone who has a terminal's id in `/ws?session=<id>` can join it. Keep that query string out of your proxy's access log.
+- Anyone who passes the login and has a terminal's id in `/ws?session=<id>` can join it. Keep that query string out of your proxy's access log.
 - The browser keeps each tab's newest 200 lines for up to seven days, readable by anyone using that browser without the password. Set `PERSIST_SCROLLBACK=false` on a shared device.
 
 [Security](docs/hardening.md) covers the reverse proxy, the stored lines, hardening and what the image contains.

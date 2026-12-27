@@ -12,7 +12,7 @@ Anyone who can reach the server and pass its login gets an interactive process r
 
 Before you open it beyond a trusted host, do at least one of these:
 
-- Set `AUTH_PASSWORD`. Every route but `/healthz` then asks for HTTP Basic auth, the terminal connection included. Failed logins are rate-limited.
+- Set `AUTH_PASSWORD`. Every route but `/healthz` then asks for HTTP Basic auth, the terminal connection included. Choose a long random password. The server [limits wrong logins](configuration.md#login) for each address.
 - Put a reverse proxy with its own login in front, such as Caddy with forward auth, oauth2-proxy or Authentik.
 - Keep the published port on loopback or a private network.
 
@@ -24,6 +24,7 @@ The built-in login suits a simple setup. A reverse proxy that knows your users i
 
 - Point the proxy at `http://127.0.0.1:7681` when it runs on the Docker host. When it runs in a container on the same Docker network, remove the `ports:` lines and point it at `http://web-terminal-server:7681`.
 - Serve the page over HTTPS. Basic auth sends the password with every request.
+- Set `TRUSTED_PROXIES` to the proxy's address, so that a stranger's wrong logins count for the stranger's address and not for everybody's. [Login](configuration.md#login) says which address that is when the proxy runs on the Docker host.
 - Drop or redact the query string of `/ws` in the proxy's own access log, as the next section explains.
 
 ## Terminal ids
@@ -34,7 +35,7 @@ A terminal connects at `/ws?session=<id>`. With `AUTH_PASSWORD` set, anyone who 
 
 DNS rebinding reaches even a terminal bound to loopback, through your own browser. A malicious page makes its own host name resolve to this server, and the browser's same-origin checks then pass because the page's origin and the `Host` header agree.
 
-Either of two settings stops it. `ALLOWED_HOSTS` set to the exact names you browse to makes the server refuse every other `Host`. The exceptions are requests the container sends to itself: one from loopback that names a loopback host, and one from the address `LISTEN_ADDR` binds that names that address. The image's health check is one of them. `AUTH_PASSWORD` works too, because the attacker's page cannot present your credentials. The server warns at startup when neither is set.
+Either of two settings stops it. `ALLOWED_HOSTS` set to the exact names you browse to makes the server refuse every other `Host`. The exceptions are requests the container sends to itself: one from loopback that names a loopback host, and one from the address `LISTEN_ADDR` binds that names that address. The image's health check is one of them. `AUTH_PASSWORD` works too, because the attacker's page cannot present your credentials. The page can still guess passwords from your own address until that address is blocked, and a new browser of yours with it, so set `ALLOWED_HOSTS` as well. The server warns at startup when neither is set.
 
 ## Lines stored in the browser
 
