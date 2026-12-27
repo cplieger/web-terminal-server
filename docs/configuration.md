@@ -14,7 +14,15 @@ Where the image and a binary built from source differ, this page says so. The im
 - `AUTH_PASSWORD_FILE` names a file holding the password instead, such as a Docker secret, and wins over `AUTH_PASSWORD`. One trailing line ending is removed. A file that cannot be read, or whose content is blank, stops the start with an error naming the setting. So does an `AUTH_PASSWORD_FILE` that is set but empty, such as `AUTH_PASSWORD_FILE: ${PASSWORD_PATH}` with `PASSWORD_PATH` unset, even when `AUTH_PASSWORD` is set. If you use a Docker secret, set `PASSWORD_PATH` to its mounted path inside the container. Remove `AUTH_PASSWORD_FILE` only when you set a nonempty `AUTH_PASSWORD` or mean to turn the built-in login off.
 - `AUTH_USERNAME` is the user name for that login. It defaults to `admin` and is used only when a password is set, through either setting.
 
-Failed logins are rate-limited, and a request with the right user name and password is never slowed.
+To stop guessing, the server limits wrong logins. Past a limit it refuses the right password too, with `429` and the wait in `Retry-After`:
+
+- 10 wrong logins from one address within 15 minutes block that address. An IPv6 address counts with its whole `/64` network.
+- 60 wrong logins from all addresses together within 15 minutes block every address, except one that has logged in during the last 7 days since the server started and has made no mistake in the last 15 minutes.
+- A browser that has logged in since the server started has 10 wrong logins of its own before its address counts, so wrong logins from elsewhere do not block it. It gets a cookie for that, which does not log anybody in. A browser does not send this cookie when you follow a link from another site, so type the address or use a bookmark.
+
+Somebody who keeps guessing from many addresses can block every new browser for as long as it goes on. After a restart of the server that includes the browsers that had logged in before. A stranger who can reach the terminal can do this, so put a reverse proxy with its own login in front of it, and keep the terminal's own port private.
+
+Behind a reverse proxy, set `TRUSTED_PROXIES`. Without it all visitors count as one address, the proxy's, and a stranger's wrong logins block every new browser. When the proxy runs on the Docker host itself, the server sees the gateway address of the container's Docker network, not `127.0.0.1`. While `TRUSTED_PROXIES` is unset, the access log shows the address to use as `client_ip`. Let only the proxy reach the terminal's port, and check afterwards that the log shows your own address.
 
 ## Host names
 
@@ -42,7 +50,7 @@ Failed logins are rate-limited, and a request with the right user name and passw
 ## Network and logs
 
 - `LISTEN_ADDR` is the listen address as `host:port`. The image listens on `:7681`, every interface inside the container. A binary built from source defaults to `127.0.0.1:7681`. The healthcheck asks `/healthz` at the host and port this value names, or on `127.0.0.1` when the host part is empty, `0.0.0.0` or `::`, so changing the port or naming one IP address is safe. A host given as a name other than `localhost` must also be in `ALLOWED_HOSTS`, or the healthcheck is refused and the container reports `unhealthy`.
-- `TRUSTED_PROXIES` is a comma-separated list of reverse-proxy addresses, each one IP such as `192.0.2.10`, or a `/32` or `/128` CIDR. Only a request from one of them has its `X-Forwarded-For` header read for the access log's `client_ip`. An entry naming more than one address, such as `10.0.0.0/8`, is refused, as is a malformed one. While any entry is refused the server trusts no proxy, and it warns with the entry's position, counted from 1, never its text. Unset, the log records the direct peer. [How it works](how-it-works.md#logs) has the details.
+- `TRUSTED_PROXIES` is a comma-separated list of reverse-proxy addresses, each one IP such as `192.0.2.10`, or a `/32` or `/128` CIDR. Only a request from one of them has its `X-Forwarded-For` header read, for the access log's `client_ip` and for the limit on wrong logins. An entry naming more than one address, such as `10.0.0.0/8`, is refused, as is a malformed one. While any entry is refused the server trusts no proxy, and it warns with the entry's position, counted from 1, never its text. Unset, the log records the direct peer. [How it works](how-it-works.md#logs) has the details.
 - `LOG_LEVEL` is `debug`, `info`, `warn` or `error`, in any case. A level offset such as `warn+1` also works. A level above `error` still shows the one line a failed start writes. An unknown value falls back to `info` with a warning. Log timestamps are UTC whatever the container's `TZ`.
 
 No setting's value appears in a startup error or warning. The message names the variable, or the listener for a failure while serving, and a fixed reason, such as the shape it accepts or `port already in use`, because a compose mistake can put a password on the wrong variable.

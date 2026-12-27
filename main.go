@@ -12,19 +12,25 @@ package main
 import (
 	"cmp"
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/netip"
 	"os"
 	"os/signal"
 	"path"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -492,7 +498,7 @@ func sessionCreateGate() httpserver.Middleware {
 
 // newHandler assembles the HTTP handler: the route mux wrapped in the
 // middleware chain (logging, panic recovery, security headers, host
-// allowlist, canonical paths, auth throttle, basic auth, cross-origin
+// allowlist, canonical paths, basic auth with its limit, cross-origin
 // protection, routes). Session handlers are passed in so a test can
 // exercise routing with stubs and no real PTY. ready gates /healthz.
 func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (http.Handler, error) {
@@ -534,20 +540,12 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 
 	// Built only when a password is configured; nil skips the Chain entry
 	// rather than a predicate that always returns false.
-	var authMW, authThrottleMW httpserver.Middleware
+	var authMW httpserver.Middleware
 	if !cfg.password.IsZero() {
-		gate := newBasicAuthGate(cfg.username, cfg.password.Reveal())
-		// Bounds the guessing RATE against the single static AUTH_PASSWORD:
-		// only a WRONG user name and password draw a token. The right pair is
-		// never throttled, and a request without a pair still gets the 401 that
-		// opens a new browser's sign-in window.
-		authThrottleMW = exceptHealthz(httpserver.FailedAuthRateLimit(
-			func(r *http.Request) bool {
-				_, _, sent := r.BasicAuth()
-				return sent && !gate.presentsValidCredentials(r)
-			},
-			"too many failed authentication attempts. Check the credentials in AUTH_USERNAME/AUTH_PASSWORD",
-		))
+		gate, gateErr := newBasicAuthGate(cfg.username, cfg.password.Reveal(), cfg.trustedProxies)
+		if gateErr != nil {
+			return nil, fmt.Errorf("build the login check: %w", gateErr)
+		}
 		authMW = exceptHealthz(gate.middleware)
 	}
 
@@ -572,8 +570,8 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		httpserver.Gzip(),
 		// Records every /ws upgrade attempt: the access logger skips an
 		// admitted stream, so presenting the session capability token would
-		// otherwise leave no record (CWE-778). Outside the host gate, basicAuth
-		// and the throttle so a refused attach is recorded too.
+		// otherwise leave no record (CWE-778). Outside the host gate and
+		// basicAuth so a refused attach is recorded too.
 		terminal.AttachLog(slog.Default(), func(r *http.Request) string {
 			return httpserver.ClientIP(r, cfg.trustedProxies...)
 		}),
@@ -596,9 +594,8 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// path answers 400 before the login check.
 		httpserver.CanonicalPaths(errorResponder),
 		// Inside Logging (a silent throttle on a remote shell is the wrong
-		// trade) and inside the host gate (a rebinding probe can't drain the
-		// bucket meant for the real operator).
-		authThrottleMW,
+		// trade) and inside the host gate (a rebinding page's guesses can't
+		// use up the limit of the operator's own address).
 		authMW,
 		// httpserver.CrossOrigin exempts GET/HEAD/OPTIONS/TRACE, and a
 		// WebSocket handshake is a GET, so this layer never covers /ws — the
@@ -727,7 +724,7 @@ func crossOrigin(hosts *httpserver.HostPolicy) httpserver.Middleware {
 }
 
 // exceptHealthz lets a request for exactly healthzPath bypass mw, so an uptime
-// prober needs no login and never draws from the failed-login bucket. It
+// prober needs no login and never counts as a failed one. It
 // matches the decoded path, so an escaped alias such as /heal%74hz, the same
 // URI (RFC 3986 section 6.2.2.2), is exempt too.
 func exceptHealthz(mw httpserver.Middleware) httpserver.Middleware {
@@ -743,22 +740,68 @@ func exceptHealthz(mw httpserver.Middleware) httpserver.Middleware {
 	}
 }
 
-// basicAuthGate holds the two constant-time verifiers for the configured
-// Basic credential pair. The throttle and the auth check both ask it, so they
-// can't drift on what a wrong pair is.
+// The limit on wrong passwords, for one client address (an IPv6 /64) and for
+// all of them together. An address that signed in within loginTrustWindow is
+// not held up by the wrong passwords of others. docs/configuration.md states it.
+const (
+	wrongLoginsPerClient = 10
+	wrongLoginsOverall   = 60
+	wrongLoginWindow     = 15 * time.Minute
+	wrongLoginClients    = 10000
+	loginTrustedClients  = 16
+	loginTrustWindow     = 7 * 24 * time.Hour
+)
+
+// knownBrowserCookie names a browser that has signed in since the server
+// started. It opens nothing: it only gives that browser a limit of its own
+// before its address's, so guesses from that address (a shared proxy, a page in
+// another tab) cannot lock its owner out. A thief gains ten guesses with it.
+// Strict, because a link on a hostile page can carry a wrong user name and
+// password.
+const knownBrowserCookie = "web_terminal_known_browser"
+
+// basicAuthGate checks the configured Basic credential pair and limits how
+// often a client may be wrong.
 type basicAuthGate struct {
-	verifyUser httpserver.StaticTokenVerifier
-	verifyPass httpserver.StaticTokenVerifier
+	addresses      *httpserver.FailureLimiter
+	browsers       *httpserver.FailureLimiter // keyed by browser id, an IPv6 address in form only
+	verifyUser     httpserver.StaticTokenVerifier
+	verifyPass     httpserver.StaticTokenVerifier
+	trustedProxies []netip.Prefix
+	browserKey     [sha256.Size]byte
 }
 
 // newBasicAuthGate builds the gate, hashing both values once (SHA-256,
 // constant-time compare) so per-request work hashes only what the client
 // sent. An empty configured value fails CLOSED.
-func newBasicAuthGate(username, password string) *basicAuthGate {
-	return &basicAuthGate{
-		verifyUser: httpserver.NewStaticTokenVerifier(username),
-		verifyPass: httpserver.NewStaticTokenVerifier(password),
+func newBasicAuthGate(username, password string, trustedProxies []netip.Prefix) (*basicAuthGate, error) {
+	limits := httpserver.FailureLimits{
+		PerKey:        wrongLoginsPerClient,
+		PerKeyWindow:  wrongLoginWindow,
+		Global:        wrongLoginsOverall,
+		GlobalWindow:  wrongLoginWindow,
+		MaxKeys:       wrongLoginClients,
+		TrustPerGroup: loginTrustedClients,
+		TrustWindow:   loginTrustWindow,
 	}
+	addresses, err := httpserver.NewFailureLimiter(limits)
+	if err != nil {
+		return nil, err
+	}
+	limits.Global, limits.GlobalWindow, limits.IPv6Prefix = 0, 0, 128
+	browsers, err := httpserver.NewFailureLimiter(limits)
+	if err != nil {
+		return nil, err
+	}
+	g := &basicAuthGate{
+		addresses:      addresses,
+		browsers:       browsers,
+		verifyUser:     httpserver.NewStaticTokenVerifier(username),
+		verifyPass:     httpserver.NewStaticTokenVerifier(password),
+		trustedProxies: trustedProxies,
+	}
+	_, _ = rand.Read(g.browserKey[:]) // never fails: crypto/rand ends the process instead
+	return g, nil
 }
 
 // presentsValidCredentials reports whether r carries Basic credentials
@@ -773,12 +816,75 @@ func (g *basicAuthGate) presentsValidCredentials(r *http.Request) bool {
 	return ok && userOK && passOK
 }
 
+// knownBrowser returns the id in r's cookie when this gate sealed it.
+func (g *basicAuthGate) knownBrowser(r *http.Request) (netip.Addr, bool) {
+	c, err := r.Cookie(knownBrowserCookie)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	id, err := netip.ParseAddr(strings.SplitN(c.Value, "/", 2)[0])
+	return id, err == nil && hmac.Equal([]byte(c.Value), []byte(g.browserCookie(id)))
+}
+
+// browserCookie seals id for knownBrowserCookie.
+func (g *basicAuthGate) browserCookie(id netip.Addr) string {
+	mac := hmac.New(sha256.New, g.browserKey[:])
+	_, _ = mac.Write([]byte(id.String()))
+	return id.String() + "/" + hex.EncodeToString(mac.Sum(nil))
+}
+
+// throttled asks the limit about a request that carries a user name and a
+// password, and writes the 429 when the client was wrong too often. The answer
+// is the same for the right pair, or a guesser would read it from the
+// difference. A request without a pair is no guess: it gets the 401 that opens
+// the browser's sign-in window.
+func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid bool) bool {
+	if _, _, sent := r.BasicAuth(); !sent {
+		return false
+	}
+	address := httpserver.ResolveClient(r, g.trustedProxies...).IP
+	browser, known := g.knownBrowser(r)
+	var throttled bool
+	var wait time.Duration
+	if known {
+		throttled, _ = g.browsers.Decide(browser, !valid)
+	}
+	// A browser over its own limit still has its address's: whoever stole its
+	// cookie must not be able to block it.
+	if !known || throttled {
+		throttled, wait = g.addresses.Decide(address, !valid)
+	}
+	if throttled {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(wait.Seconds())))))
+		errorResponder(w, r, http.StatusTooManyRequests, "too_many_auth_failures",
+			"too many failed authentication attempts. Check the credentials in AUTH_USERNAME/AUTH_PASSWORD")
+		return true
+	}
+	if valid {
+		g.addresses.MarkGood("login", address)
+		// Only with the page: a shared cache may keep the fonts.
+		if !known && r.URL.Path == "/" {
+			var id [16]byte
+			_, _ = rand.Read(id[:])
+			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure would drop it on plain HTTP, and it opens nothing
+				Name: knownBrowserCookie, Value: g.browserCookie(netip.AddrFrom16(id)), Path: "/",
+				MaxAge: int((180 * 24 * time.Hour).Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode,
+			})
+		}
+	}
+	return false
+}
+
 // middleware gates every request behind the configured Basic credentials,
 // answering 401 with a challenge on failure. The browser caches credentials
 // after page load and replays them on the same-origin WebSocket handshake.
 func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !g.presentsValidCredentials(r) {
+		valid := g.presentsValidCredentials(r)
+		if g.throttled(w, r, valid) {
+			return
+		}
+		if !valid {
 			httpserver.SetChallenge(w.Header(), httpserver.Challenge{Scheme: "Basic", Params: []httpserver.AuthParam{
 				{Name: "realm", Value: "web-terminal"},
 				{Name: "charset", Value: "UTF-8"},

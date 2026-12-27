@@ -10,10 +10,11 @@ import (
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
-// codeSpecs are the codes this app answers that no library lists;
+// codeSpecs are the codes this app writes itself;
 // httpservertest.CheckCodeSpecs holds them to the source.
 var codeSpecs = map[errcode.Code]errcode.Spec{
-	"unauthorized": {Status: http.StatusUnauthorized, Remediation: "Send the Basic credentials set in AUTH_USERNAME and AUTH_PASSWORD.", NoEffect: true},
+	"unauthorized":           {Status: http.StatusUnauthorized, Remediation: "Send the Basic credentials set in AUTH_USERNAME and AUTH_PASSWORD.", NoEffect: true},
+	"too_many_auth_failures": {Status: http.StatusTooManyRequests, Remediation: "Wait for the Retry-After delay, then log in with the right user name and password.", NoEffect: true},
 }
 
 // catalog is every code the listener answers, the engine's session routes
