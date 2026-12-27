@@ -14,6 +14,8 @@ Where the image and a binary built from source differ, this page says so. The im
 - `AUTH_PASSWORD_FILE` names a file holding the password instead, such as a Docker secret, and wins over `AUTH_PASSWORD`. One trailing line ending is removed. A file that cannot be read, or whose content is blank, stops the start with an error naming the setting. So does an `AUTH_PASSWORD_FILE` that is set but empty, such as `AUTH_PASSWORD_FILE: ${PASSWORD_PATH}` with `PASSWORD_PATH` unset, even when `AUTH_PASSWORD` is set. If you use a Docker secret, set `PASSWORD_PATH` to its mounted path inside the container. Remove `AUTH_PASSWORD_FILE` only when you set a nonempty `AUTH_PASSWORD` or mean to turn the built-in login off.
 - `AUTH_USERNAME` is the user name for that login. It defaults to `admin` and is used only when a password is set, through either setting.
 
+The terminals do not get the password. The server removes `AUTH_PASSWORD` and `AUTH_PASSWORD_FILE` from its environment before it starts the first one, so `env` does not show them. This prevents a leak by accident, for example in a pasted output. It does not stop somebody who already has a shell: running as the same user as the server, a shell can read the password file and the server's start environment in `/proc`.
+
 To stop guessing, the server limits wrong logins. Past a limit it refuses the right password too, with `429` and the wait in `Retry-After`:
 
 - 10 wrong logins from one address within 15 minutes block that address. An IPv6 address counts with its whole `/64` network.

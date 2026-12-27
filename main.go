@@ -195,7 +195,7 @@ func loadConfig() (config, error) {
 	if len(c.command) == 0 {
 		return config{}, errors.New("SESSION_CMD is empty")
 	}
-	password, _, err := envx.OptionalSecret(envx.K("AUTH_PASSWORD"))
+	password, err := takePassword()
 	if err != nil {
 		return config{}, err
 	}
@@ -234,6 +234,17 @@ func loadConfig() (config, error) {
 		}
 	}
 	return c, nil
+}
+
+// takePassword reads the login password and removes both of its variables from
+// the environment, which every session inherits: `env` in a shell, or a crash
+// report of a program run there, must not show it.
+func takePassword() (masked.Secret, error) {
+	password, _, err := envx.OptionalSecret(envx.K("AUTH_PASSWORD"))
+	for _, key := range []string{"AUTH_PASSWORD", "AUTH_PASSWORD_FILE"} {
+		_ = os.Unsetenv(key) // fails only on an invalid name
+	}
+	return password, err
 }
 
 // checkWorkDir refuses a WORK_DIR that is not a directory this process can
