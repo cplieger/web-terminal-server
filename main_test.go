@@ -405,10 +405,8 @@ mv names.part names
 		defer cancel()
 		_ = mgr.Shutdown(ctx)
 	})
-	rec := httptest.NewRecorder()
-	mgr.RESTHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, terminal.SessionsPath, http.NoBody))
-	if rec.Code >= http.StatusBadRequest {
-		t.Fatalf("POST %s = %d %s", terminal.SessionsPath, rec.Code, rec.Body)
+	if _, err := mgr.Create(); err != nil {
+		t.Fatalf("Create() error: %v", err)
 	}
 
 	var names []byte
