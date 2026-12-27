@@ -7,8 +7,10 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -427,5 +429,46 @@ func TestServeFailureRecordsNeverCarryTheAddress(t *testing.T) {
 				t.Errorf("stderr = %q, want the retried %q", stderr, tc.retry)
 			}
 		})
+	}
+}
+
+// TestRun_trustsTheProxiesOfTheSetting pins that a started server uses
+// TRUSTED_PROXIES: a request the proxy hands on is logged as its visitor's.
+func TestRun_trustsTheProxiesOfTheSetting(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	setServerEnv(t, map[string]string{"LISTEN_ADDR": addr, "AUTH_PASSWORD": "pw", "TRUSTED_PROXIES": "127.0.0.1"})
+
+	stderr, records, code := runMainChild(t, childRun{onRecord: func(rec map[string]string, child *os.Process) {
+		if rec["msg"] != "web-terminal-server listening" {
+			return
+		}
+		req, reqErr := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/", http.NoBody)
+		if reqErr != nil {
+			t.Error(reqErr)
+		} else {
+			req.Header.Set("X-Forwarded-For", "203.0.113.7")
+			resp, doErr := http.DefaultClient.Do(req)
+			if doErr != nil {
+				t.Error(doErr)
+			} else if closeErr := resp.Body.Close(); closeErr != nil {
+				t.Error(closeErr)
+			}
+		}
+		if err := child.Signal(syscall.SIGTERM); err != nil {
+			t.Error(err)
+		}
+	}})
+	if code != 0 {
+		t.Errorf("exit status = %d, want 0 (stderr %q)", code, stderr)
+	}
+	if !slices.ContainsFunc(records, func(rec map[string]string) bool { return rec["client_ip"] == "203.0.113.7" }) {
+		t.Errorf("stderr = %q, want a request line for the forwarded visitor 203.0.113.7", stderr)
 	}
 }
