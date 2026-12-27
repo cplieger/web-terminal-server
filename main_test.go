@@ -368,66 +368,60 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 	return rec
 }
 
-// TestSessionDoesNotInheritThePassword reads the environment of a program that
-// a real session runs, after the server took its configuration.
+// TestSessionDoesNotInheritThePassword asks a program that a real session runs
+// which variables it got, after the server took its configuration. The program
+// reports names only, so a failure prints no value.
 func TestSessionDoesNotInheritThePassword(t *testing.T) {
-	for name, set := range map[string]func(t *testing.T){
-		"AUTH_PASSWORD": func(t *testing.T) { t.Setenv("AUTH_PASSWORD", "test-password") },
-		"AUTH_PASSWORD_FILE": func(t *testing.T) {
-			file := filepath.Join(t.TempDir(), "password")
-			if err := os.WriteFile(file, []byte("test-password\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			t.Setenv("AUTH_PASSWORD_FILE", file)
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			out := filepath.Join(t.TempDir(), "env")
-			script := filepath.Join(t.TempDir(), "print-env.sh")
-			if err := os.WriteFile(script, []byte("env >"+out+".part && mv "+out+".part "+out+"\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			setServerEnv(t, map[string]string{"SESSION_CMD": "/bin/sh " + script})
-			t.Setenv("AN_OPERATORS_VARIABLE", "stays")
-			set(t)
+	dir := t.TempDir()
+	const script = `for name in AUTH_PASSWORD AUTH_PASSWORD_FILE AUTH_PASSWORD_HINT OPERATORS_OWN; do
+  if printenv "$name" >/dev/null; then echo "$name"; fi
+done >names.part
+mv names.part names
+`
+	for name, content := range map[string]string{"report.sh": script, "password": "test-password\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setServerEnv(t, map[string]string{
+		"SESSION_CMD":        "/bin/sh report.sh",
+		"WORK_DIR":           dir,
+		"AUTH_PASSWORD":      "not-used-beside-a-file",
+		"AUTH_PASSWORD_FILE": filepath.Join(dir, "password"),
+	})
+	t.Setenv("AUTH_PASSWORD_HINT", "stays")
+	t.Setenv("OPERATORS_OWN", "stays")
 
-			cfg, err := loadConfig()
-			if err != nil {
-				t.Fatalf("loadConfig() error: %v", err)
-			}
-			if got := cfg.password.Reveal(); got != "test-password" {
-				t.Fatalf("password = %q, want the configured one", got)
-			}
-			mgr := terminal.NewSessionManager(sessionFactory(&cfg))
-			t.Cleanup(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-				defer cancel()
-				_ = mgr.Shutdown(ctx)
-			})
-			rec := httptest.NewRecorder()
-			mgr.RESTHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, terminal.SessionsPath, http.NoBody))
-			if rec.Code >= http.StatusBadRequest {
-				t.Fatalf("POST %s = %d %s", terminal.SessionsPath, rec.Code, rec.Body)
-			}
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig() error: %v", err)
+	}
+	if cfg.password.Reveal() != "test-password" {
+		t.Fatal("the server did not take the password from its file")
+	}
+	mgr := terminal.NewSessionManager(sessionFactory(&cfg))
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = mgr.Shutdown(ctx)
+	})
+	rec := httptest.NewRecorder()
+	mgr.RESTHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, terminal.SessionsPath, http.NoBody))
+	if rec.Code >= http.StatusBadRequest {
+		t.Fatalf("POST %s = %d %s", terminal.SessionsPath, rec.Code, rec.Body)
+	}
 
-			var env []byte
-			for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-				if env, err = os.ReadFile(out); err == nil {
-					break
-				}
-				if time.Now().After(deadline) {
-					t.Fatalf("the session printed no environment: %v", err)
-				}
-			}
-			if !strings.Contains(string(env), "AN_OPERATORS_VARIABLE=stays") {
-				t.Errorf("the session lost the operator's own variable:\n%s", env)
-			}
-			for line := range strings.Lines(string(env)) {
-				if strings.HasPrefix(line, "AUTH_PASSWORD") || strings.Contains(line, "test-password") {
-					t.Errorf("the session inherits %q", line)
-				}
-			}
-		})
+	var names []byte
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if names, err = os.ReadFile(filepath.Join(dir, "names")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the session reported nothing: %v", err)
+		}
+	}
+	if got, want := strings.Fields(string(names)), []string{"AUTH_PASSWORD_HINT", "OPERATORS_OWN"}; !slices.Equal(got, want) {
+		t.Errorf("the session inherits %v, want %v", got, want)
 	}
 }
 
