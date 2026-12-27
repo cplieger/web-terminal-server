@@ -5,7 +5,7 @@
 > This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/web-terminal-server/blob/main/README.md).
 
 <!-- hub-overview BEGIN -->
-web-terminal-server puts a shell in your browser, on a phone or a desktop, running in a container on your server. Each tab runs bash or a command you choose, and works on the folders you mount into the container.
+web-terminal-server puts a shell in your browser, on a phone or a desktop, running in a container on your server. Each tab runs bash or a command you choose, and works on the folders you mount into the container. It is also the most basic app on [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), so you can see their interface here and start from it for a terminal app of your own.
 
 ![web-terminal-server in the browser with five named tabs along the bottom and the split view open. The left pane shows a git log, a directory listing and a passing test run. The right pane shows curl requests, a tail of JSON logs, go vet and git status.](docs/images/header.png)
 
