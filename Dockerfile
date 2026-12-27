@@ -68,9 +68,9 @@ COPY . ./
 # These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.121
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.125
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=403f3c21af461f740bc3b5f679f446ca0683e369467c6c4dbbac85c495c44238
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=1e95aefe9786b1d42aa6b42d7eb697848cb1da496938eb8213694c41dee9789a
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
 ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.31
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz

@@ -270,7 +270,7 @@ func TestLoadConfigScrollbackLowersTooDeepValues(t *testing.T) {
 	if cfg.scrollback == nil || *cfg.scrollback != terminal.MaxScrollbackCapacity {
 		t.Errorf("scrollback = %v, want %d", cfg.scrollback, terminal.MaxScrollbackCapacity)
 	}
-	if log := buf.String(); !strings.Contains(log, "SCROLLBACK") || strings.Contains(log, "50000000") {
+	if log := buf.String(); !strings.Contains(log, "SCROLLBACK is above the largest depth") || strings.Contains(log, "50000000") {
 		t.Errorf("warning = %q, want it to name SCROLLBACK without the operator's value", log)
 	}
 }

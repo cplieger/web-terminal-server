@@ -242,8 +242,11 @@ func loadConfig() (config, error) {
 		// this app's own fixed text; negatives were refused above.
 		capacity, reason := terminal.ClampScrollbackCapacity(scrollbackLines)
 		if reason != "" {
-			slog.Warn(terminal.ScrollbackEnvVar+" is below the depth demand-paged history needs; using the minimum",
-				"lines", capacity)
+			text := " is below the depth demand-paged history needs; using the minimum"
+			if capacity < scrollbackLines {
+				text = " is above the largest depth; using that"
+			}
+			slog.Warn(terminal.ScrollbackEnvVar+text, "lines", capacity)
 		}
 		c.scrollback = &capacity
 	}
