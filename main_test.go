@@ -2420,6 +2420,192 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 	})
 }
 
+// TestTerminalCookie pins the way in for a browser that sends no password with a
+// WebSocket: the cookie from the page opens /ws, and nothing else.
+func TestTerminalCookie(t *testing.T) {
+	setup := func(t *testing.T, trusted ...netip.Prefix) func(path string, change func(*http.Request)) *httptest.ResponseRecorder {
+		t.Helper()
+		var ready health.Status
+		ready.Set(true)
+		cfg := config{username: "admin", password: masked.NewSecret("pw"), trustedProxies: trusted}
+		h := newTestHandler(t, cfg, &ready, nil)
+		return func(path string, change func(*http.Request)) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(http.MethodGet, path, nil)
+			change(r)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec
+		}
+	}
+	login := func(r *http.Request) { r.SetBasicAuth("admin", "pw") }
+	cookieOf := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == terminalCookie {
+				return c
+			}
+		}
+		return nil
+	}
+	with := func(value string) func(*http.Request) {
+		return func(r *http.Request) { r.AddCookie(&http.Cookie{Name: terminalCookie, Value: value}) }
+	}
+
+	t.Run("opens the terminal and nothing else", func(t *testing.T) {
+		get := setup(t)
+		for _, page := range []string{terminal.SessionsPath, terminal.SessionEventsPath} {
+			c := cookieOf(get(page, login))
+			if c == nil {
+				t.Fatalf("logging in at %s set no cookie", page)
+			}
+			if c.Path != terminal.WSPath || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge != 0 || !c.Expires.IsZero() {
+				t.Errorf("cookie from %s = %+v, want Path=%s, HttpOnly, SameSite=Strict, ending with the browser", page, c, terminal.WSPath)
+			}
+			if code := get(terminal.WSPath, with(c.Value)).Code; code != http.StatusOK {
+				t.Errorf("%s with the cookie from %s = %d, want it let through", terminal.WSPath, page, code)
+			}
+		}
+		value := cookieOf(get(terminal.SessionsPath, login)).Value
+		for _, path := range []string{"/", "/style.css", terminal.SessionsPath, terminal.SessionEventsPath, terminal.WSPath + "/x"} {
+			if code := get(path, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("GET %s with the cookie = %d, want 401", path, code)
+			}
+		}
+	})
+
+	t.Run("is not given out without the right password", func(t *testing.T) {
+		get := setup(t)
+		for name, change := range map[string]func(*http.Request){
+			"no password":    func(*http.Request) {},
+			"wrong password": func(r *http.Request) { r.SetBasicAuth("admin", "wrong") },
+		} {
+			if c := cookieOf(get(terminal.SessionsPath, change)); c != nil {
+				t.Errorf("%s: got the cookie %v", name, c)
+			}
+		}
+		for _, path := range []string{"/", "/style.css", terminal.SessionsPath + "X"} {
+			if c := cookieOf(get(path, login)); c != nil {
+				t.Errorf("%s, which a shared cache may keep, set the cookie %v", path, c)
+			}
+		}
+	})
+
+	t.Run("a forged or foreign one is refused", func(t *testing.T) {
+		get := setup(t)
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
+		until, mac, _ := strings.Cut(good, "/")
+		for name, value := range map[string]string{
+			"no signature":     until,
+			"later end":        until + "0/" + mac,
+			"other server run": cookieOf(setup(t)(terminal.SessionsPath, login)).Value,
+			"empty":            "",
+		} {
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("%s: %s = %d, want 401", name, terminal.WSPath, code)
+			}
+		}
+		if code := get(terminal.WSPath, func(r *http.Request) { with(good)(r); r.SetBasicAuth("admin", "wrong") }).Code; code != http.StatusUnauthorized {
+			t.Errorf("a wrong password beside a good cookie = %d, want 401", code)
+		}
+	})
+
+	t.Run("the other cookie's signature does not count", func(t *testing.T) {
+		gate, err := newBasicAuthGate("admin", "pw", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		until := strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+		for cookie, want := range map[string]bool{terminalCookie: true, knownBrowserCookie: false} {
+			r := httptest.NewRequest(http.MethodGet, terminal.WSPath, nil)
+			with(gate.seal(cookie, until))(r)
+			if got := gate.mayOpenTerminal(r); got != want {
+				t.Errorf("a value signed for %s opens the terminal = %v, want %v", cookie, got, want)
+			}
+		}
+	})
+
+	t.Run("no cache may keep an answer that carries it, a refusal included", func(t *testing.T) {
+		get := setup(t)
+		for name, change := range map[string]func(*http.Request){
+			"answer": login,
+			"refusal of a foreign page's write": func(r *http.Request) {
+				login(r)
+				r.Method = http.MethodPost
+				r.Header.Set("Sec-Fetch-Site", "cross-site")
+			},
+		} {
+			rec := get(terminal.SessionsPath, change)
+			if cookieOf(rec) == nil || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
+				t.Errorf("%s: status %d, cookie %v, Cache-Control %q, want the cookie with no-store",
+					name, rec.Code, cookieOf(rec), rec.Header().Get("Cache-Control"))
+			}
+		}
+	})
+
+	t.Run("a planted cookie of the same name does not hide the good one", func(t *testing.T) {
+		get := setup(t)
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
+		if code := get(terminal.WSPath, func(r *http.Request) { with("planted")(r); with(good)(r) }).Code; code != http.StatusOK {
+			t.Errorf("a planted cookie before the good one = %d, want 200", code)
+		}
+	})
+
+	t.Run("two servers at one host name keep apart by port", func(t *testing.T) {
+		get := setup(t)
+		at := func(host string) func(*http.Request) {
+			return func(r *http.Request) { login(r); r.Host = host }
+		}
+		names := map[string]string{}
+		for _, host := range []string{"nas:7681", "nas:7682", "nas"} {
+			for _, c := range get(terminal.SessionsPath, at(host)).Result().Cookies() {
+				names[host] = c.Name
+				for other, want := range map[string]int{host: http.StatusOK, "nas:9999": http.StatusUnauthorized} {
+					code := get(terminal.WSPath, func(r *http.Request) {
+						r.Host = other
+						r.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+					}).Code
+					if code != want {
+						t.Errorf("the cookie of %s at %s = %d, want %d", host, other, code, want)
+					}
+				}
+			}
+		}
+		want := map[string]string{"nas:7681": terminalCookie + "_7681", "nas:7682": terminalCookie + "_7682", "nas": terminalCookie}
+		if !maps.Equal(names, want) {
+			t.Errorf("cookie names = %v, want %v", names, want)
+		}
+	})
+
+	t.Run("ends after a week", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			get := setup(t)
+			value := cookieOf(get(terminal.SessionsPath, login)).Value
+			time.Sleep(7*24*time.Hour - time.Second)
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusOK {
+				t.Errorf("a second before = %d, want 200", code)
+			}
+			time.Sleep(time.Second)
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("after a week = %d, want 401", code)
+			}
+		})
+	})
+
+	t.Run("stays on HTTPS behind an HTTPS proxy", func(t *testing.T) {
+		get := setup(t, netip.MustParsePrefix("192.0.2.1/32"))
+		for proto, want := range map[string]bool{"https": true, "http": false} {
+			c := cookieOf(get(terminal.SessionsPath, func(r *http.Request) {
+				login(r)
+				r.RemoteAddr = "192.0.2.1:44444"
+				r.Header.Set("X-Forwarded-For", "203.0.113.5")
+				r.Header.Set("X-Forwarded-Proto", proto)
+			}))
+			if c == nil || c.Secure != want {
+				t.Errorf("proxy over %s: cookie %v, want Secure=%v", proto, c, want)
+			}
+		}
+	})
+}
+
 // TestFailedAuthThrottleInertWithoutPassword pins the inert mode. With no
 // AUTH_PASSWORD this app is deliberately unauthenticated — there is no credential
 // to fail — so the throttle must not exist: newHandler builds no gate, and
