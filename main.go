@@ -161,8 +161,7 @@ func entryPositions(indexes []int) []int {
 func allowedHosts() *httpserver.HostPolicy {
 	const key = "ALLOWED_HOSTS"
 	policy, refused := httpserver.ParseHostSetting(key, httpserver.SplitHostSetting(os.Getenv(key)),
-		httpserver.WithLoopbackExempt(true),
-		httpserver.WithHostResponder(errorResponder))
+		httpserver.WithLoopbackExempt(true))
 	switch {
 	case len(refused.Setting) > 0:
 		slog.Warn(key+" has entries no browser-sent Host can match; dropped them, the host check stays active",
@@ -541,9 +540,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 	mux.Handle("GET "+healthzPath, health.CheckHandler(health.Check{Signal: ready, Reason: reasonNotServing}))
 	// ServeMux answers 405 itself only when no pattern matches, and the "/"
 	// static mount matches every method.
-	mux.HandleFunc(healthzPath, func(w http.ResponseWriter, r *http.Request) {
-		httpserver.MethodNotAllowed(w, r, http.MethodGet, http.MethodHead)
-	})
+	mux.Handle(healthzPath, httpserver.MethodNotAllowed(errorResponder, http.MethodGet, http.MethodHead))
 
 	sub, err := fs.Sub(staticFS, "static")
 	if err != nil {
@@ -572,7 +569,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 	// rather than a predicate that always returns false.
 	var authMW httpserver.Middleware
 	if !cfg.password.IsZero() {
-		gate, gateErr := newBasicAuthGate(cfg.username, cfg.password.Reveal(), cfg.trustedProxies)
+		gate, gateErr := newBasicAuthGate(cfg.username, cfg.password, cfg.trustedProxies)
 		if gateErr != nil {
 			return nil, fmt.Errorf("build the login check: %w", gateErr)
 		}
@@ -620,7 +617,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// Precedes basicAuth (a disallowed host never reaches credential
 		// evaluation) and crossOrigin (rebinding makes Origin and Host agree,
 		// defeating the origin check alone).
-		cfg.hostPolicy.Middleware(),
+		cfg.hostPolicy.Middleware(errorResponder),
 		// Directly below the host check and above exceptHealthz's path
 		// match, where CanonicalPaths' docs place it, so a non-canonical
 		// path answers 400 before the login check.
@@ -724,19 +721,10 @@ func warnIfPID1() {
 // loopback without authentication — an unauthenticated remote shell. A blank
 // password never gets here: loadConfig refuses it.
 //
-// A portless LISTEN_ADDR is classified as a bare host rather than left
-// unrecognized, so a portless loopback stays silent. Fail-public otherwise.
 // The warning omits the address, which a miswired variable could fill with a
 // credential.
 func warnIfExposed(addr string, password masked.Secret) {
-	class := httpserver.ClassifyBind(addr)
-	if class == httpserver.BindInvalid {
-		class = httpserver.ClassifyBindHost(addr)
-	}
-	if class == httpserver.BindLoopback {
-		return
-	}
-	if password.IsZero() {
+	if httpserver.ExposedBind(addr) && password.IsZero() {
 		slog.Warn("LISTEN_ADDR is a non-loopback address and there is NO authentication",
 			"risk", "anyone who can reach this address gets an interactive shell",
 			"fix", "set AUTH_PASSWORD, bind 127.0.0.1, or front with an authenticating reverse proxy")
@@ -817,7 +805,7 @@ type basicAuthGate struct {
 // newBasicAuthGate builds the gate, hashing both values once (SHA-256,
 // constant-time compare) so per-request work hashes only what the client
 // sent. An empty configured value fails CLOSED.
-func newBasicAuthGate(username, password string, trustedProxies proxies) (*basicAuthGate, error) {
+func newBasicAuthGate(username string, password masked.Secret, trustedProxies proxies) (*basicAuthGate, error) {
 	limits := httpserver.FailureLimits{
 		PerKey:        wrongLoginsPerClient,
 		PerKeyWindow:  wrongLoginWindow,
@@ -839,7 +827,7 @@ func newBasicAuthGate(username, password string, trustedProxies proxies) (*basic
 	g := &basicAuthGate{
 		addresses:      addresses,
 		browsers:       browsers,
-		verifyUser:     httpserver.NewStaticTokenVerifier(username),
+		verifyUser:     httpserver.NewStaticTokenVerifier(masked.NewSecret(username)),
 		verifyPass:     httpserver.NewStaticTokenVerifier(password),
 		trustedProxies: trustedProxies,
 	}

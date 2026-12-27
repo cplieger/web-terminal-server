@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/cplieger/go/masked"
 )
 
 // FuzzBasicAuthRejectsWrongCredentials asserts the auth gate's security
@@ -28,7 +30,7 @@ func FuzzBasicAuthRejectsWrongCredentials(f *testing.F) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.SetBasicAuth(inUser, inPass)
-		gate, err := newBasicAuthGate(user, pass, nil)
+		gate, err := newBasicAuthGate(user, masked.NewSecret(pass), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
