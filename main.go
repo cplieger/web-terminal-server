@@ -842,7 +842,7 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	if _, _, sent := r.BasicAuth(); !sent {
 		return false
 	}
-	address := httpserver.ResolveClient(r, g.trustedProxies...).IP
+	client := httpserver.ResolveClient(r, g.trustedProxies...)
 	browser, known := g.knownBrowser(r)
 	var throttled bool
 	var wait time.Duration
@@ -852,7 +852,7 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	// A browser over its own limit still has its address's: whoever stole its
 	// cookie must not be able to block it.
 	if !known || throttled {
-		throttled, wait = g.addresses.Decide(address, !valid)
+		throttled, wait = g.addresses.Decide(client.IP, !valid)
 	}
 	if throttled {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(wait.Seconds())))))
@@ -861,14 +861,17 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 		return true
 	}
 	if valid {
-		g.addresses.MarkGood("login", address)
+		g.addresses.MarkGood("login", client.IP)
 		// Only with the page: a shared cache may keep the fonts.
 		if !known && r.URL.Path == "/" {
 			var id [16]byte
 			_, _ = rand.Read(id[:])
-			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure would drop it on plain HTTP, and it opens nothing
+			// The server itself speaks plain HTTP, where a browser drops a
+			// Secure cookie, so only a trusted proxy's HTTPS sets it.
+			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see above
 				Name: knownBrowserCookie, Value: g.browserCookie(netip.AddrFrom16(id)), Path: "/",
 				MaxAge: int((180 * 24 * time.Hour).Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode,
+				Secure: client.ForwardedHTTPS,
 			})
 		}
 	}

@@ -2306,6 +2306,38 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 		})
 	})
 
+	t.Run("the cookie stays on HTTPS when a trusted proxy serves HTTPS", func(t *testing.T) {
+		const proxy = "192.0.2.1"
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: []netip.Prefix{netip.MustParsePrefix(proxy + "/32")},
+		}, &ready, nil)
+		for name, tc := range map[string]struct {
+			peer, proto string
+			want        bool
+		}{
+			"proxy over HTTPS":           {peer: proxy, proto: "https", want: true},
+			"proxy over HTTP":            {peer: proxy, proto: "http"},
+			"stranger who claims HTTPS":  {peer: guesser, proto: "https"},
+			"direct visitor, plain HTTP": {peer: owner},
+		} {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = tc.peer + ":44444"
+			if tc.proto != "" {
+				r.Header.Set("X-Forwarded-For", owner)
+				r.Header.Set("X-Forwarded-Proto", tc.proto)
+			}
+			r.SetBasicAuth("admin", "pw")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			if c := cookieOf(rec); c == nil || c.Secure != tc.want {
+				t.Errorf("%s: cookie = %v, want Secure=%v", name, c, tc.want)
+			}
+		}
+	})
+
 	t.Run("only the page sets the cookie, and only for the right password", func(t *testing.T) {
 		do := setup(t, config{})
 		if c := cookieOf(do(req{addr: owner, pass: "wrong"})); c != nil {
