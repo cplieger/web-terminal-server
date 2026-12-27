@@ -26,7 +26,6 @@ The built-in login suits a simple setup. A reverse proxy that knows your users i
 - Serve the page over HTTPS. Basic auth sends the password with every request.
 - Set `TRUSTED_PROXIES` to the proxy's address, so that a stranger's wrong logins count for the stranger's address and not for everybody's. [Login](configuration.md#login) says which address that is when the proxy runs on the Docker host.
 - For Safari and most iPhone and iPad browsers, do not let the proxy ask with Basic auth. These browsers are built on WebKit, which does not send a Basic auth password with a WebSocket ([WebKit bug 80362](https://bugs.webkit.org/show_bug.cgi?id=80362)). The page then opens, but no terminal connects. Single sign-on works, such as Authentik or oauth2-proxy. The server's own `AUTH_PASSWORD` works too, because it gives the browser [a cookie for the terminal](configuration.md#login).
-- Give the terminal a host name of its own. Browsers do not separate cookies by port, so another web app at the same host name that also uses the path `/ws` receives the terminal's cookie, and with it whoever runs that app can open your terminal for up to a day.
 - Drop or redact the query string of `/ws` in the proxy's own access log, as the next section explains.
 
 ## Terminal ids

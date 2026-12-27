@@ -773,9 +773,10 @@ const knownBrowserCookie = "web_terminal_known_browser"
 
 // terminalCookie opens the WebSocket route for a browser that has logged in.
 // WebKit sends no Basic credentials with a WebSocket (webkit.org/b/80362), so
-// without it Safari shows the page and no terminal ever connects. There it is
-// worth the password, so no other route gets it or accepts it, it ends with the
-// browser, and the server refuses it after terminalCookieLife.
+// without it Safari shows the page and no terminal ever connects. It stands in
+// for the password there and nowhere else, ends with the browser, and is refused
+// after terminalCookieLife. Alone it opens nothing: a connection also needs the
+// session id, which only the password gives out.
 const (
 	terminalCookie     = "web_terminal_login"
 	terminalCookieLife = 24 * time.Hour
@@ -913,7 +914,9 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	}
 	if valid {
 		g.addresses.MarkGood("login", client.IP)
-		if r.URL.Path == "/" || strings.HasPrefix(r.URL.Path, "/api/") {
+		// The page asks for its sessions before it connects to one, and no cache
+		// may keep these answers (the engine sends no-store).
+		if strings.HasPrefix(r.URL.Path, terminal.SessionsPath) {
 			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see below
 				Name:  terminalCookie,
 				Value: g.seal(terminalCookie, strconv.FormatInt(time.Now().Add(terminalCookieLife).Unix(), 10)),

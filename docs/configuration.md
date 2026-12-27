@@ -16,7 +16,7 @@ Where the image and a binary built from source differ, this page says so. The im
 
 The terminals do not inherit the password. The server removes `AUTH_PASSWORD` and `AUTH_PASSWORD_FILE` from its environment before it starts the first one, so `env` does not show them. This prevents a leak by accident, for example in a pasted output. It does not stop somebody who already has a shell: running as the same user as the server, a shell can read the password file and the server's start environment in `/proc`. `docker inspect` and `docker exec` still show the variables to whoever may use Docker on the host.
 
-After a right login the browser also gets a cookie for the terminal connection, because Safari and most browsers on iPhones and iPads do not send the password there. The cookie works for `/ws` alone. It ends when the browser closes, and the server refuses it after one day. Every request of the open page renews it.
+After a right login the browser also gets a cookie for the terminal connection, because Safari and most browsers on iPhones and iPads do not send the password there. The cookie works for `/ws` alone, and only together with the id of a terminal, which the server gives out only after a login. It ends when the browser closes, and the server refuses it after one day. The page gets a new one whenever it asks for its terminals, for example after a reload. Browsers do not separate cookies by port, so another web app at the same host name that also uses `/ws` receives it too. It cannot connect without the id of a terminal.
 
 To stop guessing, the server limits wrong logins. Past a limit it refuses the right password too, with `429` and the wait in `Retry-After`:
 

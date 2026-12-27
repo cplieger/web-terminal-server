@@ -2454,7 +2454,7 @@ func TestTerminalCookie(t *testing.T) {
 
 	t.Run("opens the terminal and nothing else", func(t *testing.T) {
 		get := setup(t)
-		for _, page := range []string{"/", terminal.SessionsPath, terminal.SessionEventsPath} {
+		for _, page := range []string{terminal.SessionsPath, terminal.SessionEventsPath} {
 			c := cookieOf(get(page, login))
 			if c == nil {
 				t.Fatalf("logging in at %s set no cookie", page)
@@ -2466,7 +2466,7 @@ func TestTerminalCookie(t *testing.T) {
 				t.Errorf("%s with the cookie from %s = %d, want it let through", terminal.WSPath, page, code)
 			}
 		}
-		value := cookieOf(get("/", login)).Value
+		value := cookieOf(get(terminal.SessionsPath, login)).Value
 		for _, path := range []string{"/", "/style.css", terminal.SessionsPath, terminal.SessionEventsPath, terminal.WSPath + "/x"} {
 			if code := get(path, with(value)).Code; code != http.StatusUnauthorized {
 				t.Errorf("GET %s with the cookie = %d, want 401", path, code)
@@ -2480,32 +2480,26 @@ func TestTerminalCookie(t *testing.T) {
 			"no password":    func(*http.Request) {},
 			"wrong password": func(r *http.Request) { r.SetBasicAuth("admin", "wrong") },
 		} {
-			if c := cookieOf(get("/", change)); c != nil {
+			if c := cookieOf(get(terminal.SessionsPath, change)); c != nil {
 				t.Errorf("%s: got the cookie %v", name, c)
 			}
 		}
-		if c := cookieOf(get("/style.css", login)); c != nil {
-			t.Errorf("an asset, which a shared cache may keep, set the cookie %v", c)
+		for _, path := range []string{"/", "/style.css"} {
+			if c := cookieOf(get(path, login)); c != nil {
+				t.Errorf("%s, which a shared cache may keep, set the cookie %v", path, c)
+			}
 		}
 	})
 
 	t.Run("a forged or foreign one is refused", func(t *testing.T) {
 		get := setup(t)
-		page := get("/", login)
-		good := cookieOf(page).Value
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
 		until, mac, _ := strings.Cut(good, "/")
-		var browser string
-		for _, c := range page.Result().Cookies() {
-			if c.Name == knownBrowserCookie {
-				browser = c.Value
-			}
-		}
 		for name, value := range map[string]string{
-			"no signature":         until,
-			"later end":            until + "0/" + mac,
-			"other cookie's value": browser,
-			"other server run":     cookieOf(setup(t)("/", login)).Value,
-			"empty":                "",
+			"no signature":     until,
+			"later end":        until + "0/" + mac,
+			"other server run": cookieOf(setup(t)(terminal.SessionsPath, login)).Value,
+			"empty":            "",
 		} {
 			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
 				t.Errorf("%s: %s = %d, want 401", name, terminal.WSPath, code)
@@ -2516,10 +2510,25 @@ func TestTerminalCookie(t *testing.T) {
 		}
 	})
 
+	t.Run("the other cookie's signature does not count", func(t *testing.T) {
+		gate, err := newBasicAuthGate("admin", "pw", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		until := strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+		for cookie, want := range map[string]bool{terminalCookie: true, knownBrowserCookie: false} {
+			r := httptest.NewRequest(http.MethodGet, terminal.WSPath, nil)
+			with(gate.seal(cookie, until))(r)
+			if got := gate.mayOpenTerminal(r); got != want {
+				t.Errorf("a value signed for %s opens the terminal = %v, want %v", cookie, got, want)
+			}
+		}
+	})
+
 	t.Run("ends after a day", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			get := setup(t)
-			value := cookieOf(get("/", login)).Value
+			value := cookieOf(get(terminal.SessionsPath, login)).Value
 			time.Sleep(24*time.Hour - time.Second)
 			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusOK {
 				t.Errorf("a second before = %d, want 200", code)
@@ -2534,7 +2543,7 @@ func TestTerminalCookie(t *testing.T) {
 	t.Run("stays on HTTPS behind an HTTPS proxy", func(t *testing.T) {
 		get := setup(t, netip.MustParsePrefix("192.0.2.1/32"))
 		for proto, want := range map[string]bool{"https": true, "http": false} {
-			c := cookieOf(get("/", func(r *http.Request) {
+			c := cookieOf(get(terminal.SessionsPath, func(r *http.Request) {
 				login(r)
 				r.RemoteAddr = "192.0.2.1:44444"
 				r.Header.Set("X-Forwarded-For", "203.0.113.5")
