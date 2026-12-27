@@ -354,7 +354,7 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("inner"))
 	})
-	gate, err := newBasicAuthGate(user, pass, nil)
+	gate, err := newBasicAuthGate(user, masked.NewSecret(pass), nil)
 	if err != nil {
 		panic(err)
 	}
@@ -1277,8 +1277,7 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 func hostPolicyFor(t *testing.T, entries ...string) *httpserver.HostPolicy {
 	t.Helper()
 	policy, refused := httpserver.ParseHostSetting("ALLOWED_HOSTS", entries,
-		httpserver.WithLoopbackExempt(true),
-		httpserver.WithHostResponder(errorResponder))
+		httpserver.WithLoopbackExempt(true))
 	if len(refused.Setting) > 0 {
 		t.Fatalf("test allowlist has refused entries at %v", refused.Setting)
 	}
@@ -2531,7 +2530,7 @@ func TestTerminalCookie(t *testing.T) {
 	})
 
 	t.Run("the other cookie's signature does not count", func(t *testing.T) {
-		gate, err := newBasicAuthGate("admin", "pw", nil)
+		gate, err := newBasicAuthGate("admin", masked.NewSecret("pw"), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
