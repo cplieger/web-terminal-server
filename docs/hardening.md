@@ -24,7 +24,7 @@ The built-in login suits a simple setup. A reverse proxy that knows your users i
 
 - Point the proxy at `http://127.0.0.1:7681` when it runs on the Docker host. When it runs in a container on the same Docker network, remove the `ports:` lines and point it at `http://web-terminal-server:7681`.
 - Serve the page over HTTPS. Basic auth sends the password with every request.
-- Set `TRUSTED_PROXIES` to the proxy's address, so that a stranger's wrong logins count for the stranger's address and not for everybody's. [Login](configuration.md#login) says which address that is when the proxy runs on the Docker host.
+- Set `TRUSTED_PROXIES` to the proxy's address or its network, so that a stranger's wrong logins count for the stranger's address and not for everybody's. [Login](configuration.md#login) says which one to give.
 - For Safari and most iPhone and iPad browsers, do not let the proxy ask with Basic auth. These browsers are built on WebKit, which does not send a Basic auth password with a WebSocket ([WebKit bug 80362](https://bugs.webkit.org/show_bug.cgi?id=80362)). The page then opens, but no terminal connects. Single sign-on works, such as Authentik or oauth2-proxy. The server's own `AUTH_PASSWORD` works too, because it gives the browser [a cookie for the terminal](configuration.md#login).
 - Drop or redact the query string of `/ws` in the proxy's own access log, as the next section explains.
 
@@ -36,7 +36,7 @@ A terminal connects at `/ws?session=<id>`. With `AUTH_PASSWORD` set, anyone who 
 
 DNS rebinding reaches even a terminal bound to loopback, through your own browser. A malicious page makes its own host name resolve to this server, and the browser's same-origin checks then pass because the page's origin and the `Host` header agree.
 
-The server refuses every `Host` that `ALLOWED_HOSTS` leaves out, and with the list unset it refuses every one. Two kinds of request the container sends to itself are the exception. One comes from loopback and names a loopback host, and the other comes from the address `LISTEN_ADDR` binds and names that address. The image's health check is one of them. `AUTH_PASSWORD` also stops it, because the attacker's page cannot present your credentials.
+The server refuses every `Host` that `ALLOWED_HOSTS` leaves out, and with the list unset it refuses every one. The one exception is a request the container sends to itself over loopback, naming a loopback host, such as the image's health check. `AUTH_PASSWORD` also stops it, because the attacker's page cannot present your credentials.
 
 ## Lines stored in the browser
 
