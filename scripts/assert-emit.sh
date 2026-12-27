@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Asserts every module the page's importmap references was actually emitted,
-# and every bare specifier an emitted vendor module imports is mapped. Both lists
-# are DERIVED rather than hardcoded, so a library moving a module or importing a
-# new one fails here instead of in the browser, where it leaves the page blank.
-#
+# Build-time check that the module graph the page loads was emitted. From the
+# page's module scripts (a double-quoted src) and importmap targets it follows
+# import lines as tsc prints them (one statement per line), the `} from` closer
+# of a hand-written named list, and import() of one string literal: a relative
+# or root-absolute reference must name a present, non-empty file, and any other
+# specifier an "imports" key (scopes are not read). It prints every finding,
+# then exits 1. It does not parse the map as JSON; the unit tests do.
 # Usage: assert-emit.sh <index.html> <static-root>
 set -euo pipefail
 
@@ -12,52 +14,102 @@ set -euo pipefail
   exit 2
 }
 page=$1
-root=$2
+root=${2%/}
 
 [ -f "$page" ] || {
   printf 'ERROR page-missing: %s\n' "$page" >&2
   exit 1
 }
 
-targets=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | grep -o '"/[^"]*"' | tr -d '"' || true)
+# Each mapping sits on its own line as "specifier": "/path".
+map=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page")
+keys=$(sed -n 's/^[[:space:]]*"\([^"]*\)":[[:space:]]*"\/.*/\1/p' <<<"$map")
+targets=$(sed -n 's/^[[:space:]]*"[^"]*":[[:space:]]*"\(\/[^"]*\)".*/\1/p' <<<"$map")
 if [ -z "$targets" ]; then
   printf 'ERROR importmap-empty: no module paths extracted from %s (the extraction is broken, or the page lost its importmap)\n' "$page" >&2
   exit 1
 fi
-
-# A key is read only from a line whose value is a path, so the map's "imports"
-# wrapper is not taken for one.
-keys=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | sed -n 's/^[[:space:]]*"\([^"]*\)":[[:space:]]*"\/.*/\1/p')
-# tsc prints each static import or re-export on one line, so a line match finds
-# them all, in either quote style, and takes the specifier whatever follows its
-# closing quote (a semicolon, a comment, an import attribute). A dynamic import()
-# is matched anywhere on a line by its leading string literal, so a concatenation
-# is checked as that literal prefix and a fully computed specifier is not seen.
-q=\"\'
-static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q./][^$q]*)[$q].*\$/\\2/p; s/^import [$q]([^$q./][^$q]*)[$q].*\$/\\1/p"
-dynamic_re="\\bimport\\([[:space:]]*[$q][^$q./][^$q]*[$q]"
-specs=$({
-  find "$root/vendor" -type f -name '*.js' -exec sed -nE "$static_re" {} +
-  find "$root/vendor" -type f -name '*.js' -exec grep -ohE "$dynamic_re" {} + \
-    | sed -E "s/^import\\([[:space:]]*[$q]//; s/[$q]\$//" || true
-} | sort -u)
-if [ -z "$specs" ]; then
-  printf 'ERROR vendor-imports-empty: no bare import found under %s/vendor (the extraction is broken, or nothing was emitted)\n' "$root" >&2
+# A module script's attributes may span lines.
+entries=$(tr '\n' ' ' <"$page" \
+  | { grep -o '<script[^>]*type="module"[^>]*>' || [ $? -eq 1 ]; } \
+  | { grep -o '[[:space:]]src="[^"]*"' || [ $? -eq 1 ]; } \
+  | sed 's/^[[:space:]]src="//; s/"$//')
+if [ -z "$entries" ]; then
+  printf 'ERROR module-script-missing: %s loads no module script by src\n' "$page" >&2
   exit 1
 fi
 
+# resolve <importer path> <reference>: the path a browser requests from the
+# page's origin, so a query or fragment is dropped and ".." stops at the root.
+resolve() {
+  local path seg segs out=()
+  case $2 in
+    /*) path=$2 ;;
+    *) path=${1%/*}/$2 ;;
+  esac
+  IFS=/ read -ra segs <<<"${path%%[?#]*}"
+  for seg in "${segs[@]}"; do
+    case $seg in
+      '' | .) ;;
+      ..) [ ${#out[@]} -eq 0 ] || unset 'out[-1]' ;;
+      *) out+=("$seg") ;;
+    esac
+  done
+  local IFS=/
+  printf '/%s\n' "${out[*]}"
+}
+
 status=0
-for s in $specs; do
-  if ! grep -qxF -- "$s" <<<"$keys"; then
-    printf 'ERROR importmap-unmapped: a vendored module imports %s, which the importmap in %s does not map\n' "$s" "$page" >&2
+declare -A seen=()
+queue=()
+visit() { # <path> <who loads it> <reference>
+  [ -z "${seen[$1]+x}" ] || return 0
+  seen[$1]=1
+  if [ -f "$root$1" ] && [ -s "$root$1" ]; then
+    queue+=("$1")
+  else
+    printf 'ERROR module-missing: %s loads %s but %s is absent or empty\n' "$2" "$3" "$root$1" >&2
     status=1
   fi
+}
+while IFS= read -r e; do
+  visit "$(resolve / "$e")" "$page" "$e"
+done <<<"$entries"
+while IFS= read -r t; do
+  visit "$(resolve / "$t")" "the importmap in $page" "$t"
+done <<<"$targets"
+
+q=\"\'
+static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q]+)[$q].*\$/\\2/p; s/^import [$q]([^$q]+)[$q].*\$/\\1/p; s/^\\}[[:space:]]*from [$q]([^$q]+)[$q].*\$/\\1/p"
+dynamic_re="(^|[^.[:alnum:]_\$])import\\([[:space:]]*[$q][^$q]+[$q][[:space:]]*[,)]"
+specifiers() { # <file>
+  sed -nE "$static_re" "$1" \
+    && { grep -oE "$dynamic_re" "$1" || [ $? -eq 1 ]; } \
+    | sed -E "s/^.*import\\([[:space:]]*[$q]//; s/[$q][[:space:]]*[,)]\$//"
+}
+
+found=0
+i=0
+while [ "$i" -lt "${#queue[@]}" ]; do
+  p=${queue[$i]}
+  i=$((i + 1))
+  specs=$(specifiers "$root$p" | sort -u)
+  while IFS= read -r s; do
+    [ -n "$s" ] || continue
+    found=1
+    case $s in
+      ./* | ../* | /[!/]*) visit "$(resolve "$p" "$s")" "$root$p" "$s" ;;
+      *)
+        if ! grep -qxF -- "$s" <<<"$keys"; then
+          printf 'ERROR importmap-unmapped: %s imports %s, which the importmap in %s does not map\n' "$root$p" "$s" "$page" >&2
+          status=1
+        fi
+        ;;
+    esac
+  done <<<"$specs"
 done
-for t in $targets; do
-  f="$root${t}"
-  if [ ! -s "$f" ]; then
-    printf 'ERROR tsc-emit-missing: the page imports %s but %s is absent or empty\n' "$t" "$f" >&2
-    status=1
-  fi
-done
+if [ "$found" -eq 0 ]; then
+  printf 'ERROR imports-empty: no import found in the modules %s loads; the page always imports its libraries, so the import lines changed form or the extraction broke\n' "$page" >&2
+  exit 1
+fi
 exit "$status"
