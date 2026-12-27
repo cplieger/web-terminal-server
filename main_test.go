@@ -1039,57 +1039,50 @@ func trustedContains(prefixes []netip.Prefix, ip string) bool {
 	return false
 }
 
-// TestLoadConfigTrustedProxies pins TRUSTED_PROXIES' contracts, from
-// httpserver's "Upgrading to v3.0.0-dev.27": unset yields nil (so ClientIP
-// logs the spoof-proof socket peer), each entry names one address, and an entry
-// naming more than one address is refused by its index. A refused entry fails
-// closed: no proxy is trusted, the warning names one-based positions and never
-// the text, and startup goes on. Serial: the cases mutate the process-global
-// default logger and env.
-func TestLoadConfigTrustedProxies(t *testing.T) {
-	t.Run("unset yields nil (socket-peer default)", func(t *testing.T) {
-		setServerEnv(t, nil)
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
+// trusting is a fixed trusted-proxy set, for a handler test.
+func trusting(entries ...string) proxies {
+	return func() []netip.Prefix {
+		out := make([]netip.Prefix, len(entries))
+		for i, e := range entries {
+			out[i] = netip.MustParsePrefix(e)
 		}
-		if cfg.trustedProxies != nil {
-			t.Errorf("trustedProxies = %v, want nil when TRUSTED_PROXIES is unset", cfg.trustedProxies)
-		}
-	})
+		return out
+	}
+}
 
-	t.Run("empty string yields nil", func(t *testing.T) {
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "   "})
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
-		}
-		if cfg.trustedProxies != nil {
-			t.Errorf("trustedProxies = %v, want nil for a blank TRUSTED_PROXIES", cfg.trustedProxies)
-		}
-	})
+// TestWatchTrustedProxies pins TRUSTED_PROXIES as docs/configuration.md states it:
+// unset trusts nobody, so the socket peer is the client; an entry is an address or
+// a network; a refused entry counts for nothing while the others stay trusted, and
+// the warning names one-based positions, never the text. Serial: the cases mutate
+// the process-global default logger and env.
+func TestWatchTrustedProxies(t *testing.T) {
+	for name, value := range map[string]string{"unset": "", "blank": "  ,  , "} {
+		t.Run(name+" trusts nobody", func(t *testing.T) {
+			t.Setenv("TRUSTED_PROXIES", value)
+			if got := watchTrustedProxies(t.Context()).live(); len(got) != 0 {
+				t.Errorf("trusted proxies = %v, want none", got)
+			}
+		})
+	}
 
-	t.Run("one-address entries parsed", func(t *testing.T) {
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "192.0.2.10/32, 192.168.1.5 , ::1"})
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
-		}
-		if len(cfg.trustedProxies) != 3 {
-			t.Fatalf("trustedProxies len = %d, want 3 (%v)", len(cfg.trustedProxies), cfg.trustedProxies)
-		}
+	t.Run("addresses and networks are trusted", func(t *testing.T) {
+		t.Setenv("TRUSTED_PROXIES", "192.0.2.10/32, 192.168.1.5 , ::1, 198.51.100.0/24")
+		live := watchTrustedProxies(t.Context()).live()
 		for _, c := range []struct {
 			ip   string
 			want bool
 		}{
-			{"192.0.2.10", true},   // the /32 entry
-			{"192.0.2.11", false},  // a /32 trusts its one address only
-			{"192.168.1.5", true},  // the bare host itself
-			{"192.168.1.6", false}, // a neighbor of the bare host is NOT trusted
+			{"192.0.2.10", true},
+			{"192.0.2.11", false}, // a /32 trusts its one address only
+			{"192.168.1.5", true},
+			{"192.168.1.6", false}, // nor its neighbor
 			{"::1", true},
+			{"198.51.100.1", true},
+			{"198.51.100.254", true},
+			{"198.51.101.1", false}, // outside the network
 		} {
-			if got := trustedContains(cfg.trustedProxies, c.ip); got != c.want {
-				t.Errorf("trustedProxies contains %s = %v, want %v", c.ip, got, c.want)
+			if got := trustedContains(live, c.ip); got != c.want {
+				t.Errorf("trusted proxies contain %s = %v, want %v", c.ip, got, c.want)
 			}
 		}
 	})
@@ -1098,24 +1091,21 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 		value, positions string
 		hidden           []string
 	}{
-		"a range is refused by its position and no proxy is trusted": {
-			value: "192.0.2.10, 198.51.100.0/24", positions: "positions=[2]", hidden: []string{"198.51.100.0/24"},
+		"a network that names everybody": {
+			value: "192.0.2.10, ::/64", positions: "positions=[2]", hidden: []string{"::/64"},
 		},
-		"malformed entries are refused by position and no proxy is trusted": {
+		"malformed entries": {
 			value: "192.0.2.10, not-an-ip, 999.999.999.999", positions: `positions="[2 3]"`, hidden: []string{"not-an-ip", "999.999.999.999"},
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(name+" is refused by position and the others stay trusted", func(t *testing.T) {
 			var buf bytes.Buffer
 			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
-			setServerEnv(t, map[string]string{"TRUSTED_PROXIES": tc.value})
-			cfg, err := loadConfig()
-			if err != nil {
-				t.Fatalf("loadConfig() error: %v; a refused entry must not abort startup", err)
-			}
-			if cfg.trustedProxies != nil {
-				t.Errorf("trustedProxies = %v, want nil: while an entry is refused no proxy is trusted", cfg.trustedProxies)
+			t.Setenv("TRUSTED_PROXIES", tc.value)
+			live := watchTrustedProxies(t.Context()).live()
+			if len(live) != 1 || !trustedContains(live, "192.0.2.10") {
+				t.Errorf("trusted proxies = %v, want 192.0.2.10 alone", live)
 			}
 			// The values never reach the log: a mis-expanded variable could put a
 			// credential in one (CWE-532).
@@ -2276,7 +2266,7 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 		ready.Set(true)
 		h := newTestHandler(t, config{
 			username: "admin", password: masked.NewSecret("pw"),
-			trustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")},
+			trustedProxies: trusting("192.0.2.1/32"),
 		}, &ready, nil)
 		get := func(client, pass string) int {
 			r := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -2367,7 +2357,7 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 		ready.Set(true)
 		h := newTestHandler(t, config{
 			username: "admin", password: masked.NewSecret("pw"),
-			trustedProxies: []netip.Prefix{netip.MustParsePrefix(proxy + "/32")},
+			trustedProxies: trusting(proxy + "/32"),
 		}, &ready, nil)
 		for name, tc := range map[string]struct {
 			peer, proto string
@@ -2427,7 +2417,7 @@ func TestTerminalCookie(t *testing.T) {
 		t.Helper()
 		var ready health.Status
 		ready.Set(true)
-		cfg := config{username: "admin", password: masked.NewSecret("pw"), trustedProxies: trusted}
+		cfg := config{username: "admin", password: masked.NewSecret("pw"), trustedProxies: func() []netip.Prefix { return trusted }}
 		h := newTestHandler(t, cfg, &ready, nil)
 		return func(path string, change func(*http.Request)) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(http.MethodGet, path, nil)
@@ -3092,7 +3082,7 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				username:       "admin",
 				password:       masked.NewSecret("pw"),
 				hostPolicy:     hostPolicyFor(t, "term.example.com"),
-				trustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")}, // httptest's RemoteAddr
+				trustedProxies: trusting("192.0.2.1/32"), // httptest's RemoteAddr
 			}
 			h := newTestHandler(t, cfg, &ready, nil)
 

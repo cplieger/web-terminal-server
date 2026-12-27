@@ -95,8 +95,8 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
-| `TRUSTED_PROXIES` | Reverse-proxy addresses, one IP each, whose `X-Forwarded-For` the server trusts to name the real client, in the access log and for the limit on wrong logins. A range such as `10.0.0.0/8` is refused, and while any entry is refused no proxy is trusted. | _(unset)_ |
-| `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. | `:7681` |
+| `TRUSTED_PROXIES` | The address of your reverse proxy, or its network, such as `172.18.0.0/16`. The server then takes the real client from the proxy's `X-Forwarded-For` header, for the access log and for the limit on wrong logins. Every machine in that network can claim to be any visitor. Leave it empty if you have no proxy. | _(unset)_ |
+| `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. If you name one address here, such as `192.0.2.10:7681`, put it into `ALLOWED_HOSTS` too. | `:7681` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` with a warning. | `info` |
 
 [Configuration](docs/configuration.md) has the details of each setting.
@@ -124,7 +124,7 @@ Whoever passes the login gets a shell inside the container, as root by default. 
 
 An unhealthy container means the server is not answering its health check, or a shutdown has begun. Docker does not restart the container for it, so `docker ps` shows `unhealthy` while the container keeps running. Docker health alerts nobody by itself. To be told when the server is down, set up a probe as [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) describes.
 
-- `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names a host name other than `localhost` that `ALLOWED_HOSTS` leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
+- `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names one address or host name that `ALLOWED_HOSTS` leaves out. Add it to `ALLOWED_HOSTS`. Only `localhost` and loopback addresses such as `127.0.0.1` need no entry.
 - The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
 - The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Open the page at a name or address `ALLOWED_HOSTS` lists, `localhost` included. A script sends `Sec-Fetch-Site: same-origin`.

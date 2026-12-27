@@ -30,6 +30,7 @@ import (
 	"os"
 	"os/signal"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -109,20 +110,36 @@ func applyBoolEnv(key envx.Key, dst *bool) error {
 	return nil
 }
 
-// parseTrustedProxies reads the comma-separated proxy list, one address per
-// entry, for ClientIP. Unset yields nil, so X-Forwarded-For is ignored and the
-// socket peer is logged. Any refused entry, a range included, trusts no proxy;
-// the warning gives positions only, since a compose mistake could put a
-// credential here.
-func parseTrustedProxies(key string) []netip.Prefix {
-	prefixes, invalid := httpserver.ParseCIDRs(strings.Split(os.Getenv(key), ","))
-	if len(invalid) > 0 {
-		slog.Warn(key+" has refused entries; trusting no proxy until they are fixed",
-			"positions", entryPositions(invalid),
-			"hint", "give each proxy as one address, a bare IP such as 192.0.2.10 or a /32 or /128 CIDR; a range such as 10.0.0.0/8 is refused")
+// proxies answers the proxies trusted now, and nil trusts none. Read it anew for
+// each request: a trusted network leaves the host's own addresses out, and those
+// can change.
+type proxies func() []netip.Prefix
+
+func (p proxies) live() []netip.Prefix {
+	if p == nil {
 		return nil
 	}
-	return prefixes
+	return p()
+}
+
+// watchTrustedProxies reads TRUSTED_PROXIES, a comma-separated list of proxy
+// addresses and networks, and keeps the set current until ctx ends. Unset yields
+// nil: X-Forwarded-For is ignored and the socket peer is the client. A refused
+// entry counts for nothing and the others stay trusted; the warning gives
+// positions only, since a compose mistake could put a credential here.
+func watchTrustedProxies(ctx context.Context) proxies {
+	const key = "TRUSTED_PROXIES"
+	entries := strings.Split(os.Getenv(key), ",")
+	if !slices.ContainsFunc(entries, func(e string) bool { return strings.TrimSpace(e) != "" }) {
+		return nil
+	}
+	set, refused := httpserver.NewTrustedProxies(ctx, entries, slog.Default())
+	if len(refused) > 0 {
+		slog.Warn(key+" has refused entries; they count for nothing, the others stay trusted",
+			"positions", entryPositions(refused),
+			"hint", "write a proxy as its address, such as 192.0.2.10, or as its network, such as 172.18.0.0/16; a network that names everybody, such as 0.0.0.0/0, is refused")
+	}
+	return set.Live
 }
 
 // entryPositions turns a parser's zero-based refused indexes into the
@@ -171,7 +188,7 @@ type config struct {
 	username       string
 	password       masked.Secret
 	command        []string
-	trustedProxies []netip.Prefix
+	trustedProxies proxies // set by run, since it watches the host
 	idleReaper     time.Duration
 	// persistScrollback lets the browser keep recent scrollback in
 	// localStorage so a reloaded/discarded tab resumes with a delta. ON by
@@ -183,12 +200,11 @@ type config struct {
 // than exiting: run owns every failure path, main owns the single exit.
 func loadConfig() (config, error) {
 	c := config{
-		addr:           listenAddr(),
-		command:        strings.Fields(cmp.Or(envx.String(envx.K("SESSION_CMD")), defaultCmd)),
-		workDir:        os.Getenv("WORK_DIR"),
-		username:       cmp.Or(envx.String(envx.K("AUTH_USERNAME")), defaultUsername),
-		trustedProxies: parseTrustedProxies("TRUSTED_PROXIES"),
-		hostPolicy:     allowedHosts(),
+		addr:       listenAddr(),
+		command:    strings.Fields(cmp.Or(envx.String(envx.K("SESSION_CMD")), defaultCmd)),
+		workDir:    os.Getenv("WORK_DIR"),
+		username:   cmp.Or(envx.String(envx.K("AUTH_USERNAME")), defaultUsername),
+		hostPolicy: allowedHosts(),
 		// PERSIST_SCROLLBACK is the opt-OUT; see static_persist.go.
 		persistScrollback: true,
 	}
@@ -381,6 +397,10 @@ func run() error {
 	warnIfExposed(cfg.addr, cfg.password)
 	warnIfPID1()
 
+	baseCtx, cancelBase := context.WithCancel(context.Background())
+	defer cancelBase()
+	cfg.trustedProxies = watchTrustedProxies(baseCtx)
+
 	// Each session gets its own PTY-backed handler.
 	mgrOpts := []terminal.ManagerOption{
 		terminal.WithManagerLogger(slog.Default()),
@@ -430,8 +450,6 @@ func run() error {
 	// BaseContext lets run cancel every in-flight request on shutdown: the
 	// always-open SSE handler returns only on r.Context().Done(), and
 	// srv.Shutdown never interrupts an active stream.
-	baseCtx, cancelBase := context.WithCancel(context.Background())
-	defer cancelBase()
 	srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -561,10 +579,14 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		authMW = exceptHealthz(gate.middleware)
 	}
 
+	clientIP := func(r *http.Request) string {
+		return httpserver.ClientIP(r, cfg.trustedProxies.live()...)
+	}
+
 	// Outermost first, nil entries skipped. Recoverer sits inside Logging so
 	// a recovered request logs its 500 rather than the default 200.
 	handler := httpserver.Chain(mux,
-		httpserver.Logging(httpserver.WithLogger(slog.Default()), httpserver.WithProbeLogLevel(healthzPath), httpserver.WithClientIP(cfg.trustedProxies...),
+		httpserver.Logging(httpserver.WithLogger(slog.Default()), httpserver.WithProbeLogLevel(healthzPath), httpserver.WithClientIPFunc(clientIP),
 			// Session-id path segments are the /ws attach capability token;
 			// rewriting the logged path to the matched route template keeps
 			// a live token out of the access log.
@@ -584,9 +606,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// admitted stream, so presenting the session capability token would
 		// otherwise leave no record (CWE-778). Outside the host gate and
 		// basicAuth so a refused attach is recorded too.
-		terminal.AttachLog(slog.Default(), func(r *http.Request) string {
-			return httpserver.ClientIP(r, cfg.trustedProxies...)
-		}),
+		terminal.AttachLog(slog.Default(), clientIP),
 		httpserver.SecurityHeaders(
 			httpserver.WithCSP(cspPolicy),
 			// The terminal renders clickable OSC 8 hyperlinks straight out
@@ -790,14 +810,14 @@ type basicAuthGate struct {
 	browsers       *httpserver.FailureLimiter // keyed by browser id, an IPv6 address in form only
 	verifyUser     httpserver.StaticTokenVerifier
 	verifyPass     httpserver.StaticTokenVerifier
-	trustedProxies []netip.Prefix
+	trustedProxies proxies
 	cookieKey      [sha256.Size]byte
 }
 
 // newBasicAuthGate builds the gate, hashing both values once (SHA-256,
 // constant-time compare) so per-request work hashes only what the client
 // sent. An empty configured value fails CLOSED.
-func newBasicAuthGate(username, password string, trustedProxies []netip.Prefix) (*basicAuthGate, error) {
+func newBasicAuthGate(username, password string, trustedProxies proxies) (*basicAuthGate, error) {
 	limits := httpserver.FailureLimits{
 		PerKey:        wrongLoginsPerClient,
 		PerKeyWindow:  wrongLoginWindow,
@@ -909,7 +929,7 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	if _, _, sent := r.BasicAuth(); !sent {
 		return false
 	}
-	client := httpserver.ResolveClient(r, g.trustedProxies...)
+	client := httpserver.ResolveClient(r, g.trustedProxies.live()...)
 	browser, known := g.knownBrowser(r)
 	var throttled bool
 	var wait time.Duration
