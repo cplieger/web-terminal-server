@@ -368,6 +368,61 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 	return rec
 }
 
+// TestSessionDoesNotInheritThePassword asks a program that a real session runs
+// which variables it got, after the server took its configuration. The program
+// reports names only, so a failure prints no value.
+func TestSessionDoesNotInheritThePassword(t *testing.T) {
+	dir := t.TempDir()
+	const script = `for name in AUTH_PASSWORD AUTH_PASSWORD_FILE AUTH_PASSWORD_HINT OPERATORS_OWN; do
+  if printenv "$name" >/dev/null; then echo "$name"; fi
+done >names.part
+mv names.part names
+`
+	for name, content := range map[string]string{"report.sh": script, "password": "test-password\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setServerEnv(t, map[string]string{
+		"SESSION_CMD":        "/bin/sh report.sh",
+		"WORK_DIR":           dir,
+		"AUTH_PASSWORD":      "not-used-beside-a-file",
+		"AUTH_PASSWORD_FILE": filepath.Join(dir, "password"),
+	})
+	t.Setenv("AUTH_PASSWORD_HINT", "stays")
+	t.Setenv("OPERATORS_OWN", "stays")
+
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig() error: %v", err)
+	}
+	if cfg.password.Reveal() != "test-password" {
+		t.Fatal("the server did not take the password from its file")
+	}
+	mgr := terminal.NewSessionManager(sessionFactory(&cfg))
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = mgr.Shutdown(ctx)
+	})
+	if _, err := mgr.Create(); err != nil {
+		t.Fatalf("Create() error: %v", err)
+	}
+
+	var names []byte
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if names, err = os.ReadFile(filepath.Join(dir, "names")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the session reported nothing: %v", err)
+		}
+	}
+	if got, want := strings.Fields(string(names)), []string{"AUTH_PASSWORD_HINT", "OPERATORS_OWN"}; !slices.Equal(got, want) {
+		t.Errorf("the session inherits %v, want %v", got, want)
+	}
+}
+
 func TestBasicAuth(t *testing.T) {
 	const user, pass = "admin", "s3cret"
 
