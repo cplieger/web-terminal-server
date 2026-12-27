@@ -538,10 +538,14 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 	if !cfg.password.IsZero() {
 		gate := newBasicAuthGate(cfg.username, cfg.password.Reveal())
 		// Bounds the guessing RATE against the single static AUTH_PASSWORD:
-		// only a request about to be REFUSED draws a token, so a valid
-		// credential is never throttled.
+		// only a WRONG user name and password draw a token. The right pair is
+		// never throttled, and a request without a pair still gets the 401 that
+		// opens a new browser's sign-in window.
 		authThrottleMW = exceptHealthz(httpserver.FailedAuthRateLimit(
-			func(r *http.Request) bool { return !gate.presentsValidCredentials(r) },
+			func(r *http.Request) bool {
+				_, _, sent := r.BasicAuth()
+				return sent && !gate.presentsValidCredentials(r)
+			},
 			"too many failed authentication attempts. Check the credentials in AUTH_USERNAME/AUTH_PASSWORD",
 		))
 		authMW = exceptHealthz(gate.middleware)
@@ -740,8 +744,8 @@ func exceptHealthz(mw httpserver.Middleware) httpserver.Middleware {
 }
 
 // basicAuthGate holds the two constant-time verifiers for the configured
-// Basic credential pair. One parse serves both the throttle and the auth
-// check, so they can't drift on how a missing header is read.
+// Basic credential pair. The throttle and the auth check both ask it, so they
+// can't drift on what a wrong pair is.
 type basicAuthGate struct {
 	verifyUser httpserver.StaticTokenVerifier
 	verifyPass httpserver.StaticTokenVerifier
