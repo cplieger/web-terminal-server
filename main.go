@@ -190,6 +190,7 @@ type config struct {
 	command        []string
 	trustedProxies proxies // set by run, since it watches the host
 	idleReaper     time.Duration
+	maxSessions    int // 0 is no limit
 	// persistScrollback lets the browser keep recent scrollback in
 	// localStorage so a reloaded/discarded tab resumes with a delta. ON by
 	// default; static_persist.go carries the rest.
@@ -200,11 +201,12 @@ type config struct {
 // than exiting: run owns every failure path, main owns the single exit.
 func loadConfig() (config, error) {
 	c := config{
-		addr:       listenAddr(),
-		command:    strings.Fields(cmp.Or(envx.String(envx.K("SESSION_CMD")), defaultCmd)),
-		workDir:    os.Getenv("WORK_DIR"),
-		username:   cmp.Or(envx.String(envx.K("AUTH_USERNAME")), defaultUsername),
-		hostPolicy: allowedHosts(),
+		addr:        listenAddr(),
+		command:     strings.Fields(cmp.Or(envx.String(envx.K("SESSION_CMD")), defaultCmd)),
+		workDir:     os.Getenv("WORK_DIR"),
+		username:    cmp.Or(envx.String(envx.K("AUTH_USERNAME")), defaultUsername),
+		hostPolicy:  allowedHosts(),
+		maxSessions: terminal.DefaultMaxSessions,
 		// PERSIST_SCROLLBACK is the opt-OUT; see static_persist.go.
 		persistScrollback: true,
 	}
@@ -227,6 +229,7 @@ func loadConfig() (config, error) {
 	if err := errors.Join(
 		applyIntEnv(envx.K(terminal.ScrollbackEnvVar), 0, &scrollbackLines),
 		applyDurationEnv(envx.K("IDLE_TIMEOUT"), &c.idleReaper),
+		applyIntEnv(envx.K(terminal.MaxSessionsEnvVar), 0, &c.maxSessions),
 		applyBoolEnv(envx.K("PERSIST_SCROLLBACK"), &c.persistScrollback),
 	); err != nil {
 		return config{}, err
@@ -405,6 +408,7 @@ func run() error {
 	mgrOpts := []terminal.ManagerOption{
 		terminal.WithManagerLogger(slog.Default()),
 		terminal.WithErrors(terminal.ErrorResponder(errorResponder)),
+		terminal.WithMaxSessions(cfg.maxSessions),
 	}
 	if cfg.idleReaper > 0 {
 		mgrOpts = append(mgrOpts, terminal.WithIdleReaper(cfg.idleReaper))
@@ -469,7 +473,7 @@ func run() error {
 	slog.Info("web-terminal-server listening",
 		"addr", cfg.addr, "cmd", strings.Join(cfg.command, " "),
 		"work_dir", cfg.workDir, "scrollback", scrollbackLines,
-		"auth", !cfg.password.IsZero(), "idle_reaper", cfg.idleReaper)
+		"auth", !cfg.password.IsZero(), "idle_reaper", cfg.idleReaper, "max_sessions", cfg.maxSessions)
 	ready.Set(true)
 
 	// httpserver.Run serves on the pre-bound listener and, on ctx cancellation,

@@ -93,6 +93,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `WORK_DIR` | The folder each new terminal starts in. It must exist. | _(unset)_ |
 | `SESSION_CMD` | The command each terminal runs, split on spaces. Use a script for anything more complex. | `/bin/bash` |
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
+| `MAX_SESSIONS` | How many terminals can be open at once, so that a script gone wrong does not use up the host's memory. `0` means no limit. | `50` |
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
 | `TRUSTED_PROXIES` | The address of your reverse proxy, or its network, such as `172.18.0.0/16`. The server then takes the real client from the proxy's `X-Forwarded-For` header, for the access log and for the limit on wrong logins. Every machine in that network can claim to be any visitor. Leave it empty if you have no proxy. | _(unset)_ |
