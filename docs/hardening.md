@@ -12,7 +12,7 @@ Anyone who can reach the server and pass its login gets an interactive process r
 
 Before you open it beyond a trusted host, do at least one of these:
 
-- Set `AUTH_PASSWORD`. Every route but `/healthz` then asks for HTTP Basic auth, the terminal connection included. Choose a long random password. The server [limits wrong logins](configuration.md#login) for each address.
+- Set `AUTH_PASSWORD`. Every route but `/healthz` then asks for HTTP Basic auth. The terminal connection also accepts [a cookie](configuration.md#login) that the browser gets after the login. Choose a long random password. The server [limits wrong logins](configuration.md#login) for each address.
 - Put a reverse proxy with its own login in front, such as Caddy with forward auth, oauth2-proxy or Authentik.
 - Keep the published port on loopback or a private network.
 

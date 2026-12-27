@@ -725,8 +725,8 @@ func warnIfExposed(addr string, password masked.Secret) {
 
 // crossOrigin refuses, with the cross_origin_refused envelope, every unsafe
 // write that does not prove it came from the page's own origin. EveryWrite
-// because the browser's credential here is HTTP Basic or network position,
-// never a cookie. Over plain HTTP to a non-loopback address the browser sends
+// because the browser's credential for a write is HTTP Basic or network
+// position, never a cookie. Over plain HTTP to a non-loopback address the browser sends
 // no Sec-Fetch-Site, so such a write passes only by an Origin equal to its own
 // origin on a Host that hosts lists, so with ALLOWED_HOSTS unset none passes.
 func crossOrigin(hosts *httpserver.HostPolicy) httpserver.Middleware {
@@ -780,7 +780,7 @@ const knownBrowserCookie = "web_terminal_known_browser"
 // session id, which only the password gives out.
 const (
 	terminalCookie     = "web_terminal_login"
-	terminalCookieLife = 24 * time.Hour
+	terminalCookieLife = 7 * 24 * time.Hour
 )
 
 // basicAuthGate checks the configured Basic credential pair and limits how
@@ -841,11 +841,7 @@ func (g *basicAuthGate) presentsValidCredentials(r *http.Request) bool {
 
 // knownBrowser returns the id in r's cookie when this gate sealed it.
 func (g *basicAuthGate) knownBrowser(r *http.Request) (netip.Addr, bool) {
-	c, err := r.Cookie(knownBrowserCookie)
-	if err != nil {
-		return netip.Addr{}, false
-	}
-	value, ok := g.unseal(knownBrowserCookie, c.Value)
+	value, ok := g.sealed(r, knownBrowserCookie)
 	if !ok {
 		return netip.Addr{}, false
 	}
@@ -860,16 +856,34 @@ func (g *basicAuthGate) mayOpenTerminal(r *http.Request) bool {
 	if _, _, sent := r.BasicAuth(); sent || r.URL.Path != terminal.WSPath {
 		return false
 	}
-	c, err := r.Cookie(terminalCookie)
-	if err != nil {
-		return false
-	}
-	value, ok := g.unseal(terminalCookie, c.Value)
+	value, ok := g.sealed(r, terminalCookie)
 	if !ok {
 		return false
 	}
 	until, err := strconv.ParseInt(value, 10, 64)
 	return err == nil && time.Now().Unix() < until
+}
+
+// cookieName is cookie's name in r's browser. Browsers keep cookies apart by
+// host name and not by port, so the port goes into the name: two servers at one
+// host name would otherwise overwrite each other's.
+func cookieName(r *http.Request, cookie string) string {
+	_, port, err := net.SplitHostPort(r.Host)
+	if n, perr := strconv.ParseUint(port, 10, 16); err == nil && perr == nil {
+		return cookie + "_" + strconv.FormatUint(n, 10)
+	}
+	return cookie
+}
+
+// sealed returns the value of the first cookie in r that this gate sealed as
+// cookie. A neighbouring host name can plant another one of the same name.
+func (g *basicAuthGate) sealed(r *http.Request, cookie string) (string, bool) {
+	for _, c := range r.CookiesNamed(cookieName(r, cookie)) {
+		if value, ok := g.unseal(cookie, c.Value); ok {
+			return value, true
+		}
+	}
+	return "", false
 }
 
 // seal signs value for one cookie of this server run. The name goes into the
@@ -917,9 +931,9 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 		g.addresses.MarkGood("login", client.IP)
 		// The page asks for its sessions before it connects to one, and no cache
 		// may keep these answers (the engine sends no-store).
-		if strings.HasPrefix(r.URL.Path, terminal.SessionsPath) {
+		if r.URL.Path == terminal.SessionsPath || strings.HasPrefix(r.URL.Path, terminal.SessionsSubtreePath) {
 			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see below
-				Name:  terminalCookie,
+				Name:  cookieName(r, terminalCookie),
 				Value: g.seal(terminalCookie, strconv.FormatInt(time.Now().Add(terminalCookieLife).Unix(), 10)),
 				Path:  terminal.WSPath, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: client.ForwardedHTTPS,
 			})
@@ -931,7 +945,7 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 			// The server itself speaks plain HTTP, where a browser drops a
 			// Secure cookie, so only a trusted proxy's HTTPS sets it.
 			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see above
-				Name: knownBrowserCookie, Value: g.seal(knownBrowserCookie, netip.AddrFrom16(id).String()), Path: "/",
+				Name: cookieName(r, knownBrowserCookie), Value: g.seal(knownBrowserCookie, netip.AddrFrom16(id).String()), Path: "/",
 				MaxAge: int((180 * 24 * time.Hour).Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode,
 				Secure: client.ForwardedHTTPS,
 			})

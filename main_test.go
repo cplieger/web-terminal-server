@@ -2482,7 +2482,7 @@ func TestTerminalCookie(t *testing.T) {
 				t.Errorf("%s: got the cookie %v", name, c)
 			}
 		}
-		for _, path := range []string{"/", "/style.css"} {
+		for _, path := range []string{"/", "/style.css", terminal.SessionsPath + "X"} {
 			if c := cookieOf(get(path, login)); c != nil {
 				t.Errorf("%s, which a shared cache may keep, set the cookie %v", path, c)
 			}
@@ -2523,17 +2523,42 @@ func TestTerminalCookie(t *testing.T) {
 		}
 	})
 
-	t.Run("ends after a day", func(t *testing.T) {
+	t.Run("a planted cookie of the same name does not hide the good one", func(t *testing.T) {
+		get := setup(t)
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
+		if code := get(terminal.WSPath, func(r *http.Request) { with("planted")(r); with(good)(r) }).Code; code != http.StatusOK {
+			t.Errorf("a planted cookie before the good one = %d, want 200", code)
+		}
+	})
+
+	t.Run("two servers at one host name keep apart by port", func(t *testing.T) {
+		get := setup(t)
+		at := func(host string) func(*http.Request) {
+			return func(r *http.Request) { login(r); r.Host = host }
+		}
+		names := map[string]string{}
+		for _, host := range []string{"nas:7681", "nas:7682", "nas"} {
+			for _, c := range get(terminal.SessionsPath, at(host)).Result().Cookies() {
+				names[host] = c.Name
+			}
+		}
+		want := map[string]string{"nas:7681": terminalCookie + "_7681", "nas:7682": terminalCookie + "_7682", "nas": terminalCookie}
+		if !maps.Equal(names, want) {
+			t.Errorf("cookie names = %v, want %v", names, want)
+		}
+	})
+
+	t.Run("ends after a week", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			get := setup(t)
 			value := cookieOf(get(terminal.SessionsPath, login)).Value
-			time.Sleep(24*time.Hour - time.Second)
+			time.Sleep(7*24*time.Hour - time.Second)
 			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusOK {
 				t.Errorf("a second before = %d, want 200", code)
 			}
 			time.Sleep(time.Second)
 			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
-				t.Errorf("after a day = %d, want 401", code)
+				t.Errorf("after a week = %d, want 401", code)
 			}
 		})
 	})
