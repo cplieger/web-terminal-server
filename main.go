@@ -929,9 +929,11 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	}
 	if valid {
 		g.addresses.MarkGood("login", client.IP)
-		// The page asks for its sessions before it connects to one, and no cache
-		// may keep these answers (the engine sends no-store).
+		// The page asks for its sessions before it connects to one.
 		if r.URL.Path == terminal.SessionsPath || strings.HasPrefix(r.URL.Path, terminal.SessionsSubtreePath) {
+			// The engine forbids storing its answers; a refusal on the way to it
+			// carries the cookie too.
+			w.Header().Set("Cache-Control", "no-store")
 			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see below
 				Name:  cookieName(r, terminalCookie),
 				Value: g.seal(terminalCookie, strconv.FormatInt(time.Now().Add(terminalCookieLife).Unix(), 10)),

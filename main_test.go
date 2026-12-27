@@ -2523,6 +2523,24 @@ func TestTerminalCookie(t *testing.T) {
 		}
 	})
 
+	t.Run("no cache may keep an answer that carries it, a refusal included", func(t *testing.T) {
+		get := setup(t)
+		for name, change := range map[string]func(*http.Request){
+			"answer": login,
+			"refusal of a foreign page's write": func(r *http.Request) {
+				login(r)
+				r.Method = http.MethodPost
+				r.Header.Set("Sec-Fetch-Site", "cross-site")
+			},
+		} {
+			rec := get(terminal.SessionsPath, change)
+			if cookieOf(rec) == nil || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
+				t.Errorf("%s: status %d, cookie %v, Cache-Control %q, want the cookie with no-store",
+					name, rec.Code, cookieOf(rec), rec.Header().Get("Cache-Control"))
+			}
+		}
+	})
+
 	t.Run("a planted cookie of the same name does not hide the good one", func(t *testing.T) {
 		get := setup(t)
 		good := cookieOf(get(terminal.SessionsPath, login)).Value
@@ -2540,6 +2558,15 @@ func TestTerminalCookie(t *testing.T) {
 		for _, host := range []string{"nas:7681", "nas:7682", "nas"} {
 			for _, c := range get(terminal.SessionsPath, at(host)).Result().Cookies() {
 				names[host] = c.Name
+				for other, want := range map[string]int{host: http.StatusOK, "nas:9999": http.StatusUnauthorized} {
+					code := get(terminal.WSPath, func(r *http.Request) {
+						r.Host = other
+						r.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+					}).Code
+					if code != want {
+						t.Errorf("the cookie of %s at %s = %d, want %d", host, other, code, want)
+					}
+				}
 			}
 		}
 		want := map[string]string{"nas:7681": terminalCookie + "_7681", "nas:7682": terminalCookie + "_7682", "nas": terminalCookie}
