@@ -881,15 +881,13 @@ func TestHealthzNeedsNoLogin(t *testing.T) {
 	t.Run("every other route still asks", func(t *testing.T) {
 		var ready health.Status
 		ready.Set(true)
-		// A fresh handler per request: each refusal draws a failed-login token, and
-		// the list is longer than the burst.
-		fresh := func() http.Handler { return newTestHandler(t, cfg, &ready, nil) }
+		h := newTestHandler(t, cfg, &ready, nil)
 		for _, path := range []string{
 			"/", "/index.html", "/style.css", "/ws", "/ws?session=abc",
 			terminal.SessionsPath, terminal.SessionsPath + "/events", terminal.SessionsPath + "/abc",
 			"/healthz/", "/healthz/x",
 		} {
-			rec := get(fresh(), http.MethodGet, path, nil)
+			rec := get(h, http.MethodGet, path, nil)
 			if rec.Code != http.StatusUnauthorized {
 				t.Errorf("unauthenticated GET %s = %d, want 401", path, rec.Code)
 			}
@@ -897,10 +895,10 @@ func TestHealthzNeedsNoLogin(t *testing.T) {
 				t.Errorf("unauthenticated GET %s carries no Basic challenge", path)
 			}
 		}
-		if code := get(fresh(), http.MethodPost, terminal.SessionsPath, nil).Code; code != http.StatusUnauthorized {
+		if code := get(h, http.MethodPost, terminal.SessionsPath, nil).Code; code != http.StatusUnauthorized {
 			t.Errorf("unauthenticated POST %s = %d, want 401", terminal.SessionsPath, code)
 		}
-		if code := get(fresh(), http.MethodGet, "/", &[2]string{"admin", "pw"}).Code; code != http.StatusOK {
+		if code := get(h, http.MethodGet, "/", &[2]string{"admin", "pw"}).Code; code != http.StatusOK {
 			t.Errorf("authenticated GET / = %d, want 200", code)
 		}
 	})
@@ -2040,6 +2038,50 @@ func TestFailedAuthThrottle(t *testing.T) {
 		}
 	})
 
+	t.Run("a request without a user name and password spends no token and is asked for them", func(t *testing.T) {
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{username: "admin", password: masked.NewSecret("pw")}, &ready, nil)
+		get := func(authorization string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			if authorization != "" {
+				req.Header.Set("Authorization", authorization)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			return rec
+		}
+		basic := func(user, pass string) string {
+			return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
+		}
+		noPair := []string{"", "Basic not base64", "Bearer abc"}
+		wrong := []string{basic("admin", "wrong"), basic("admin", ""), basic("", "pw"), basic("", "")}
+
+		for range failedAuthBurst {
+			for _, authorization := range noPair {
+				get(authorization)
+			}
+		}
+		for i := range failedAuthBurst {
+			if code := get(wrong[i%len(wrong)]).Code; code != http.StatusUnauthorized {
+				t.Fatalf("failed attempt %d = %d, want 401 (the requests before it were no attempts)", i+1, code)
+			}
+		}
+		for _, authorization := range wrong {
+			if code := get(authorization).Code; code != http.StatusTooManyRequests {
+				t.Errorf("Authorization %q past the burst = %d, want 429", authorization, code)
+			}
+		}
+		// The 401 opens the browser's sign-in window, the only way in for a new one.
+		for _, authorization := range noPair {
+			rec := get(authorization)
+			if rec.Code != http.StatusUnauthorized || rec.Header().Get("WWW-Authenticate") == "" {
+				t.Errorf("Authorization %q with the bucket empty = %d, WWW-Authenticate %q, want 401 with a challenge",
+					authorization, rec.Code, rec.Header().Get("WWW-Authenticate"))
+			}
+		}
+	})
+
 	t.Run("429 carries the app envelope and a Retry-After hint", func(t *testing.T) {
 		do := authThrottleHandler(t)
 		for range failedAuthBurst {
@@ -2553,12 +2595,16 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 	const attachMsg = "terminal attach attempt"
 	for name, tc := range map[string]struct {
 		host     string
+		password string
 		attempts int
 		want     int
 	}{
 		"host gate refuses": {host: "attacker.example.net", attempts: 1, want: http.StatusForbidden},
 		"basicAuth refuses": {host: "term.example.com", attempts: 1, want: http.StatusUnauthorized},
-		"throttle refuses":  {host: "term.example.com", attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests},
+		"throttle refuses": {
+			host: "term.example.com", password: "wrong",
+			attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -2582,6 +2628,9 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				req.Header.Set("Upgrade", "websocket")
 				req.Header.Set("Connection", "Upgrade")
 				req.Header.Set("X-Forwarded-For", "203.0.113.9")
+				if tc.password != "" {
+					req.SetBasicAuth("admin", tc.password)
+				}
 				rec = httptest.NewRecorder()
 				h.ServeHTTP(rec, req)
 			}
