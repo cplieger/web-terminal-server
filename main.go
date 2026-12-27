@@ -771,6 +771,16 @@ const (
 // password.
 const knownBrowserCookie = "web_terminal_known_browser"
 
+// terminalCookie opens the WebSocket route for a browser that has logged in.
+// WebKit sends no Basic credentials with a WebSocket (webkit.org/b/80362), so
+// without it Safari shows the page and no terminal ever connects. There it is
+// worth the password, so no other route gets it or accepts it, it ends with the
+// browser, and the server refuses it after terminalCookieLife.
+const (
+	terminalCookie     = "web_terminal_login"
+	terminalCookieLife = 24 * time.Hour
+)
+
 // basicAuthGate checks the configured Basic credential pair and limits how
 // often a client may be wrong.
 type basicAuthGate struct {
@@ -779,7 +789,7 @@ type basicAuthGate struct {
 	verifyUser     httpserver.StaticTokenVerifier
 	verifyPass     httpserver.StaticTokenVerifier
 	trustedProxies []netip.Prefix
-	browserKey     [sha256.Size]byte
+	cookieKey      [sha256.Size]byte
 }
 
 // newBasicAuthGate builds the gate, hashing both values once (SHA-256,
@@ -811,7 +821,7 @@ func newBasicAuthGate(username, password string, trustedProxies []netip.Prefix) 
 		verifyPass:     httpserver.NewStaticTokenVerifier(password),
 		trustedProxies: trustedProxies,
 	}
-	_, _ = rand.Read(g.browserKey[:]) // never fails: crypto/rand ends the process instead
+	_, _ = rand.Read(g.cookieKey[:]) // never fails: crypto/rand ends the process instead
 	return g, nil
 }
 
@@ -833,15 +843,45 @@ func (g *basicAuthGate) knownBrowser(r *http.Request) (netip.Addr, bool) {
 	if err != nil {
 		return netip.Addr{}, false
 	}
-	id, err := netip.ParseAddr(strings.SplitN(c.Value, "/", 2)[0])
-	return id, err == nil && hmac.Equal([]byte(c.Value), []byte(g.browserCookie(id)))
+	value, ok := g.unseal(knownBrowserCookie, c.Value)
+	if !ok {
+		return netip.Addr{}, false
+	}
+	id, err := netip.ParseAddr(value)
+	return id, err == nil
 }
 
-// browserCookie seals id for knownBrowserCookie.
-func (g *basicAuthGate) browserCookie(id netip.Addr) string {
-	mac := hmac.New(sha256.New, g.browserKey[:])
-	_, _ = mac.Write([]byte(id.String()))
-	return id.String() + "/" + hex.EncodeToString(mac.Sum(nil))
+// mayOpenTerminal reports whether r is a WebSocket request with a live
+// terminalCookie. A request that carries a user name and password is judged by
+// them alone.
+func (g *basicAuthGate) mayOpenTerminal(r *http.Request) bool {
+	if _, _, sent := r.BasicAuth(); sent || r.URL.Path != terminal.WSPath {
+		return false
+	}
+	c, err := r.Cookie(terminalCookie)
+	if err != nil {
+		return false
+	}
+	value, ok := g.unseal(terminalCookie, c.Value)
+	if !ok {
+		return false
+	}
+	until, err := strconv.ParseInt(value, 10, 64)
+	return err == nil && time.Now().Unix() < until
+}
+
+// seal signs value for one cookie of this server run. The name goes into the
+// signature, so one cookie's value is worth nothing in the other.
+func (g *basicAuthGate) seal(cookie, value string) string {
+	mac := hmac.New(sha256.New, g.cookieKey[:])
+	_, _ = mac.Write([]byte(cookie + "=" + value))
+	return value + "/" + hex.EncodeToString(mac.Sum(nil))
+}
+
+// unseal returns the value that seal signed for cookie.
+func (g *basicAuthGate) unseal(cookie, sealed string) (string, bool) {
+	value, _, _ := strings.Cut(sealed, "/")
+	return value, hmac.Equal([]byte(sealed), []byte(g.seal(cookie, value)))
 }
 
 // throttled asks the limit about a request that carries a user name and a
@@ -873,6 +913,13 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	}
 	if valid {
 		g.addresses.MarkGood("login", client.IP)
+		if r.URL.Path == "/" || strings.HasPrefix(r.URL.Path, "/api/") {
+			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see below
+				Name:  terminalCookie,
+				Value: g.seal(terminalCookie, strconv.FormatInt(time.Now().Add(terminalCookieLife).Unix(), 10)),
+				Path:  terminal.WSPath, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: client.ForwardedHTTPS,
+			})
+		}
 		// Only with the page: a shared cache may keep the fonts.
 		if !known && r.URL.Path == "/" {
 			var id [16]byte
@@ -880,7 +927,7 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 			// The server itself speaks plain HTTP, where a browser drops a
 			// Secure cookie, so only a trusted proxy's HTTPS sets it.
 			http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is a variable here, see above
-				Name: knownBrowserCookie, Value: g.browserCookie(netip.AddrFrom16(id)), Path: "/",
+				Name: knownBrowserCookie, Value: g.seal(knownBrowserCookie, netip.AddrFrom16(id).String()), Path: "/",
 				MaxAge: int((180 * 24 * time.Hour).Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode,
 				Secure: client.ForwardedHTTPS,
 			})
@@ -891,14 +938,15 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 
 // middleware gates every request behind the configured Basic credentials,
 // answering 401 with a challenge on failure. The browser caches credentials
-// after page load and replays them on the same-origin WebSocket handshake.
+// after page load and replays them on the same-origin WebSocket handshake,
+// except WebKit, which terminalCookie serves.
 func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		valid := g.presentsValidCredentials(r)
 		if g.throttled(w, r, valid) {
 			return
 		}
-		if !valid {
+		if !valid && !g.mayOpenTerminal(r) {
 			httpserver.SetChallenge(w.Header(), httpserver.Challenge{Scheme: "Basic", Params: []httpserver.AuthParam{
 				{Name: "realm", Value: "web-terminal"},
 				{Name: "charset", Value: "UTF-8"},

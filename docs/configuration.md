@@ -16,6 +16,8 @@ Where the image and a binary built from source differ, this page says so. The im
 
 The terminals do not inherit the password. The server removes `AUTH_PASSWORD` and `AUTH_PASSWORD_FILE` from its environment before it starts the first one, so `env` does not show them. This prevents a leak by accident, for example in a pasted output. It does not stop somebody who already has a shell: running as the same user as the server, a shell can read the password file and the server's start environment in `/proc`. `docker inspect` and `docker exec` still show the variables to whoever may use Docker on the host.
 
+After a right login the browser also gets a cookie for the terminal connection, because Safari and most browsers on iPhones and iPads do not send the password there. The cookie works for `/ws` alone. It ends when the browser closes, and the server refuses it after one day. Every request of the open page renews it.
+
 To stop guessing, the server limits wrong logins. Past a limit it refuses the right password too, with `429` and the wait in `Retry-After`:
 
 - 10 wrong logins from one address within 15 minutes block that address. An IPv6 address counts with its whole `/64` network.
