@@ -43,7 +43,7 @@ Behind a reverse proxy, set `TRUSTED_PROXIES`. Without it all visitors count as 
 - `SESSION_CMD` is the command each terminal runs. It defaults to `/bin/bash`. The value is split on spaces and nothing else, so put a command with quotes or pipes in a script and point `SESSION_CMD` at the script. An empty value stops startup.
 - `WORK_DIR` is the folder each new terminal starts in. It must be an existing directory the server can enter. A missing folder, one it cannot enter, and a file each stop startup with their own message. Unset, terminals start in the server's own working directory.
 - `IDLE_TIMEOUT` closes a terminal that no browser has had open for that long. Write it as a duration such as `30m` or `2h`. Unset or `0` keeps terminals until they exit or the container stops. A negative or unreadable value stops startup.
-- `MAX_SESSIONS` is how many terminals can be open at once. It defaults to `50`, so that a page or a script gone wrong does not use up the host's memory. The one beyond is refused, and nothing starts. A terminal whose program has ended counts until you close it. `0` means no limit. A negative or unreadable value stops startup.
+- `MAX_SESSIONS` is how many terminals can be open at once. It defaults to `50`, so that a page or a script gone wrong does not use up the host's memory. While that many are open, a new one is refused, and nothing starts. A terminal whose program has ended counts until you close it or `IDLE_TIMEOUT` does. `0` means no limit. A negative or unreadable value stops startup.
 
 ## Scrollback
 
