@@ -29,8 +29,11 @@ func FuzzBasicAuthRejectsWrongCredentials(f *testing.F) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.SetBasicAuth(inUser, inPass)
-		basicAuth := newBasicAuthGate(user, pass).middleware(next)
-		basicAuth.ServeHTTP(rec, req)
+		gate, err := newBasicAuthGate(user, pass, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gate.middleware(next).ServeHTTP(rec, req)
 
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("basicAuth accepted non-matching credentials (user=%q, pass=%q): status=%d, want 401",
