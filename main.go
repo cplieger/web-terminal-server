@@ -922,12 +922,17 @@ func (g *basicAuthGate) throttled(w http.ResponseWriter, r *http.Request, valid 
 	var throttled bool
 	var wait time.Duration
 	if known {
-		throttled, _ = g.browsers.Decide(browser, !valid)
+		throttled, wait = g.browsers.Decide(browser, !valid)
 	}
 	// A browser over its own limit still has its address's: whoever stole its
-	// cookie must not be able to block it.
+	// cookie must not be able to block it. Either lets it in, so the shorter wait
+	// is the true one.
 	if !known || throttled {
-		throttled, wait = g.addresses.Decide(client.IP, !valid)
+		var addressWait time.Duration
+		throttled, addressWait = g.addresses.Decide(client.IP, !valid)
+		if !known || addressWait < wait {
+			wait = addressWait
+		}
 	}
 	if throttled {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(wait.Seconds())))))
