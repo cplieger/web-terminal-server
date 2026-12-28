@@ -89,6 +89,6 @@ The `/root` folder hides the image's `.bashrc` and `.profile`, so the shell star
 
 The base image is pinned by digest, and every archive downloaded at build time is checked against a recorded SHA-256. Debian packages come from Debian's signed repositories and are upgraded at each build. Updates arrive as automated pull requests and ship in a fresh image build.
 
-The runtime image adds bash, curl and CA certificates to Debian, so the terminals start with those tools and whatever you mount.
+The runtime image adds bash, curl, CA certificates and [tini](https://github.com/krallin/tini), the container's first process, to Debian. So the terminals start with those tools and whatever you mount.
 
 The image carries the license text of web-terminal-server and of every Go module built into it under `/usr/share/licenses/`. Each font's license file is served beside the font, under `/vendor/fonts/` and `/vendor/cplieger-ui/fonts/`. Each browser library's LICENSE and NOTICE are served beside its code, under `/vendor/cplieger-<library>/`.

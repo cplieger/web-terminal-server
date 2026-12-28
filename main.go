@@ -41,6 +41,7 @@ import (
 	"github.com/cplieger/go/httpserver/v3"
 	"github.com/cplieger/go/masked"
 	"github.com/cplieger/go/slogx"
+	"github.com/cplieger/go/textsafe"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
@@ -399,7 +400,6 @@ func run() error {
 	}
 
 	warnIfExposed(cfg.addr, cfg.password)
-	warnIfPID1()
 
 	baseCtx, cancelBase := context.WithCancel(context.Background())
 	defer cancelBase()
@@ -617,9 +617,6 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// trade) and inside the host gate (a rebinding page's guesses can't
 		// use up the limit of the operator's own address).
 		authMW,
-		// httpserver.CrossOrigin exempts GET/HEAD/OPTIONS/TRACE, and a
-		// WebSocket handshake is a GET, so this layer never covers /ws — the
-		// cross-origin gate there is entirely the engine's.
 		crossOrigin(cfg.hostPolicy),
 	)
 	return handler, nil
@@ -695,19 +692,6 @@ func sessionFactory(cfg *config) func(terminal.SessionID) *terminal.Handler {
 	}
 }
 
-// warnIfPID1 reports that no container init is present. Orphan reaping is
-// the init's job: a child SESSION_CMD forks can outlive its parent, the
-// kernel reparents it onto PID 1, and os/exec waits only for children this
-// process started — so at PID 1, every orphan is a zombie for the
-// container's lifetime, worsened by the engine's own session reaping.
-func warnIfPID1() {
-	if os.Getpid() != 1 {
-		return
-	}
-	slog.Warn("running as PID 1 with no container init; processes orphaned by a session will accumulate as zombies for the container's lifetime",
-		"hint", "start the image with `docker run --init`, or set `init: true` on the compose service")
-}
-
 // warnIfExposed logs a prominent warning when the server is reachable beyond
 // loopback without authentication — an unauthenticated remote shell. A blank
 // password never gets here: loadConfig refuses it.
@@ -723,7 +707,7 @@ func warnIfExposed(addr string, password masked.Secret) {
 }
 
 // crossOrigin refuses, with the cross_origin_refused envelope, every unsafe
-// write that does not prove it came from the page's own origin. EveryWrite
+// write and every WebSocket that does not prove it came from the page's own origin. EveryWrite
 // because the browser's credential for a write is HTTP Basic or network
 // position, never a cookie. Over plain HTTP to a non-loopback address the browser sends
 // no Sec-Fetch-Site, so such a write passes only by an Origin equal to its own
@@ -971,7 +955,7 @@ func (g *basicAuthGate) middleware(next http.Handler) http.Handler {
 			return
 		}
 		if !valid && !g.mayOpenTerminal(r) {
-			httpserver.SetChallenge(w.Header(), httpserver.Challenge{Scheme: "Basic", Params: []httpserver.AuthParam{
+			httpserver.SetChallenge(w.Header(), textsafe.Challenge{Scheme: "Basic", Params: []textsafe.AuthParam{
 				{Name: "realm", Value: "web-terminal"},
 				{Name: "charset", Value: "UTF-8"},
 			}})
