@@ -356,7 +356,7 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("inner"))
 	})
-	gate, err := newBasicAuthGate(user, pass, nil)
+	gate, err := newBasicAuthGate(user, masked.NewSecret(pass), nil)
 	if err != nil {
 		panic(err)
 	}
@@ -1300,8 +1300,7 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 func hostPolicyFor(t *testing.T, entries ...string) *httpserver.HostPolicy {
 	t.Helper()
 	policy, refused := httpserver.ParseHostSetting("ALLOWED_HOSTS", entries,
-		httpserver.WithLoopbackExempt(true),
-		httpserver.WithHostResponder(errorResponder))
+		httpserver.WithLoopbackExempt(true))
 	if len(refused.Setting) > 0 {
 		t.Fatalf("test allowlist has refused entries at %v", refused.Setting)
 	}
@@ -2205,6 +2204,13 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 			if q.cookie != "" {
 				r.AddCookie(&http.Cookie{Name: knownBrowserCookie, Value: q.cookie})
 			}
+			if q.path == terminal.WSPath {
+				for name, value := range map[string]string{
+					"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+				} {
+					r.Header.Set(name, value)
+				}
+			}
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, r)
 			return rec
@@ -2363,6 +2369,27 @@ func TestGuessingStopsAtTheLimit(t *testing.T) {
 				t.Errorf("%s cookie = %d, want 429", name, code)
 			}
 		}
+	})
+
+	t.Run("a browser is told the shorter of its two waits", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			do := setup(t, config{})
+			cookie := cookieOf(do(req{addr: owner, pass: "pw"})).Value
+			for range failedAuthBurst { // on the browser's own limit
+				do(req{addr: owner, pass: "wrong", cookie: cookie})
+			}
+			synctest.Sleep(10 * time.Minute)
+			guess(t, do, owner, failedAuthBurst) // on the address's, by another browser there
+			rec := do(req{addr: owner, pass: "pw", cookie: cookie})
+			wait, err := strconv.Atoi(rec.Header().Get("Retry-After"))
+			if rec.Code != http.StatusTooManyRequests || err != nil || wait > int((5*time.Minute).Seconds()) {
+				t.Fatalf("answer %d, Retry-After %q, want 429 and at most the browser's 5 minutes", rec.Code, rec.Header().Get("Retry-After"))
+			}
+			synctest.Sleep(time.Duration(wait) * time.Second)
+			if code := do(req{addr: owner, pass: "pw", cookie: cookie}).Code; code != http.StatusOK {
+				t.Errorf("after the wait it was told = %d, want 200", code)
+			}
+		})
 	})
 
 	t.Run("a stolen cookie gives ten guesses and does not block its owner", func(t *testing.T) {
@@ -2554,7 +2581,7 @@ func TestTerminalCookie(t *testing.T) {
 	})
 
 	t.Run("the other cookie's signature does not count", func(t *testing.T) {
-		gate, err := newBasicAuthGate("admin", "pw", nil)
+		gate, err := newBasicAuthGate("admin", masked.NewSecret("pw"), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
