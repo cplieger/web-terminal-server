@@ -58,7 +58,7 @@ function decodeScreen(buf) {
   wsURL.protocol = wsURL.protocol === "https:" ? "wss:" : "ws:";
   wsURL.searchParams.set("session", session.id);
 
-  const ws = new WebSocket(wsURL);
+  const ws = new WebSocket(wsURL, { headers: PAGE_WRITE });
   ws.binaryType = "arraybuffer";
   let wsError = null;
   let screenFrames = 0;

@@ -4,8 +4,6 @@ services:
     image: ghcr.io/cplieger/web-terminal-server:latest
     container_name: web-terminal-server
     restart: unless-stopped
-    # Required. An init at PID 1 cleans up the processes each terminal leaves behind.
-    init: true
 
     environment:
       # Change this before the first start. Without a password there is no login.
