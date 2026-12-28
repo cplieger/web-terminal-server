@@ -237,15 +237,9 @@ func loadConfig() (config, error) {
 		// The shallow-but-nonzero middle is honoured by the ring yet too
 		// shallow for demand-paged history; the engine owns this clamp so all
 		// three consumers apply it identically.
-		// The engine's reason quotes the operator's number, so the warning is
-		// this app's own fixed text; negatives were refused above.
 		capacity, reason := terminal.ClampScrollbackCapacity(scrollbackLines)
 		if reason != "" {
-			text := " is below the depth demand-paged history needs; using the minimum"
-			if capacity < scrollbackLines {
-				text = " is above the largest depth; using that"
-			}
-			slog.Warn(terminal.ScrollbackEnvVar+text, "lines", capacity)
+			slog.Warn(reason)
 		}
 		c.scrollback = &capacity
 	}
