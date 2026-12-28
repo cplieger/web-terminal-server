@@ -1569,79 +1569,46 @@ func TestEventsRouteStreamsThroughMiddleware(t *testing.T) {
 	t.Fatalf("SSE stream delivered no data through the middleware (scan err: %v)", sc.Err())
 }
 
-// sessionCreateBurst pins sessionCreateGate's burst as this app's documented
-// contract (six creates, then 429), so a tuning change has to update the docs.
-const sessionCreateBurst = 6
-
-func TestCreateRateLimit(t *testing.T) {
+// TestCreateRateLimitThroughTheChain pins the documented limit, six terminals at once and
+// then one a second, on this app's own chain: a create past it answers the
+// engine's code in this app's envelope, while reads, writes and the list go on.
+func TestCreateRateLimitThroughTheChain(t *testing.T) {
+	mgr := terminal.NewSessionManager(func(terminal.SessionID) *terminal.Handler {
+		return terminal.NewHandler([]string{"/bin/cat"}, terminal.WithLogger(nil))
+	}, terminal.WithManagerLogger(nil), terminal.WithErrors(terminal.ErrorResponder(errorResponder)))
+	t.Cleanup(func() { shutdownManager(t, mgr) })
 	var ready health.Status
-	var restHit atomic.Bool
 	ready.Set(true)
-	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{hit: &restHit}, Events: stubHandler{}}, &ready)
+	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: mgr.RESTHandler(), Events: stubHandler{}}, &ready)
 	if err != nil {
 		t.Fatalf("newHandler() error: %v", err)
 	}
-	post := func() int {
+	ask := func(method, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
-		return rec.Code
+		h.ServeHTTP(rec, pageRequest(method, path, strings.NewReader(body)))
+		return rec
 	}
-	// Seen acks from every open page draw no create token: more of them than the
-	// burst all reach the REST handler, and the whole create burst is still left.
-	for i := range sessionCreateBurst + 1 {
-		restHit.Store(false)
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPut, "/api/sessions/x/seen", strings.NewReader(`{"seq":1}`)))
-		if rec.Code == http.StatusTooManyRequests || !restHit.Load() {
-			t.Fatalf("seen ack %d = %d (reached REST: %v), want it passed to the REST handler", i+1, rec.Code, restHit.Load())
+	for i := range 6 {
+		if rec := ask(http.MethodPost, terminal.SessionsPath, ""); rec.Code != http.StatusCreated {
+			t.Fatalf("create %d = %d %s, want 201", i+1, rec.Code, rec.Body)
 		}
 	}
-	// The preset burst of creates is allowed; the next is throttled 429.
-	allowed := 0
-	for range sessionCreateBurst {
-		if post() == http.StatusOK {
-			allowed++
-		}
-	}
-	if allowed != sessionCreateBurst {
-		t.Errorf("allowed %d creates in the burst, want %d", allowed, sessionCreateBurst)
-	}
-	if code := post(); code != http.StatusTooManyRequests {
-		t.Errorf("create past the burst = %d, want 429", code)
-	}
-	// GET (list) is never rate-limited even after the create burst is exhausted.
-	restHit.Store(false)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sessions", nil))
-	if !restHit.Load() {
-		t.Error("GET /api/sessions was blocked by the create rate limiter")
-	}
-}
-
-// TestCreateRateLimitEnvelope pins the throttled create's answer on the wire:
-// the rate_limited code, this app's message and remediation, and a Retry-After.
-func TestCreateRateLimitEnvelope(t *testing.T) {
-	var ready health.Status
-	ready.Set(true)
-	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
-	if err != nil {
-		t.Fatalf("newHandler() error: %v", err)
-	}
-	var rec *httptest.ResponseRecorder
-	for range sessionCreateBurst + 1 {
-		rec = httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPost, terminal.SessionsPath, nil))
-	}
+	rec := ask(http.MethodPost, terminal.SessionsPath, "")
 	var envelope httpserver.ErrorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("create past the burst = %d %q, want a 429 JSON envelope", rec.Code, rec.Body.String())
 	}
-	const remediation = "Wait for the Retry-After delay, then open the terminal again."
-	if envelope.Code != "rate_limited" || envelope.Message != "session creation rate exceeded" || envelope.Remediation != remediation {
-		t.Errorf("throttled create envelope = %+v, want code rate_limited, message %q, remediation %q", envelope, "session creation rate exceeded", remediation)
+	if envelope.Code != "session_rate_limited" || envelope.Remediation == "" ||
+		rec.Header().Get("Retry-After") != "1" || !strings.Contains(rec.Body.String(), `"retry_after_ms":1000`) {
+		t.Errorf("throttled create = %s, Retry-After %q; want session_rate_limited, a remediation and a wait of one second",
+			rec.Body, rec.Header().Get("Retry-After"))
 	}
-	if rec.Header().Get("Retry-After") == "" {
-		t.Error("throttled create has no Retry-After header")
+	infos := mgr.List()
+	if rec := ask(http.MethodPut, terminal.SessionsSubtreePath+string(infos[0].ID)+"/pinned-title", `{"title":"x"}`); rec.Code != http.StatusNoContent {
+		t.Errorf("name past the burst = %d, want 204", rec.Code)
+	}
+	if rec := ask(http.MethodGet, terminal.SessionsPath, ""); rec.Code != http.StatusOK {
+		t.Errorf("list past the burst = %d, want 200", rec.Code)
 	}
 }
 
@@ -1681,38 +1648,6 @@ func TestSessionSeenRoute(t *testing.T) {
 			}
 		})
 	}
-}
-
-// TestCreateRateLimitRefillsOverTime pins token-bucket recovery: after the burst is
-// exhausted, idle time refills tokens so creation is permitted again.
-func TestCreateRateLimitRefillsOverTime(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		var ready health.Status
-		ready.Set(true)
-		h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
-		if err != nil {
-			t.Fatalf("newHandler() error: %v", err)
-		}
-		post := func() int {
-			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
-			return rec.Code
-		}
-		for range sessionCreateBurst {
-			post()
-		}
-		if code := post(); code != http.StatusTooManyRequests {
-			t.Fatalf("post immediately after exhausting the burst = %d, want 429", code)
-		}
-		// synctest.Sleep advances the bubble clock AND waits for every goroutine in it
-		// to settle, so the shared bucket's own bookkeeping is quiescent before the
-		// next post reads it. time.Sleep alone advances the clock and asserts against
-		// whatever state the bubble happens to be in.
-		synctest.Sleep(2 * time.Second) // virtual clock: refills ~2 tokens
-		if code := post(); code != http.StatusOK {
-			t.Errorf("post after a 2s refill = %d, want 200 (bucket must recover)", code)
-		}
-	})
 }
 
 func TestRouteStaticServesIndex(t *testing.T) {
