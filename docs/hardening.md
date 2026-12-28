@@ -22,7 +22,7 @@ The built-in login suits a simple setup. A reverse proxy that knows your users i
 
 [Running an app behind a reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) sets web-terminal-server up behind Caddy, nginx, Traefik or Nginx Proxy Manager, with the WebSocket, `ALLOWED_HOSTS` and `TRUSTED_PROXIES` settings it needs.
 
-- Point the proxy at `http://127.0.0.1:7681` when it runs on the Docker host. When it runs in a container on the same Docker network, remove the `ports:` lines and point it at `http://web-terminal-server:7681`.
+- Point the proxy at `http://127.0.0.1:7681` when it runs on the Docker host. That the example publishes the port on `127.0.0.1` keeps other machines away from Docker 28 on. Before, [those on the same network could reach such a port](https://docs.docker.com/engine/network/port-publishing/). When it runs in a container on the same Docker network, remove the `ports:` lines and point it at `http://web-terminal-server:7681`.
 - Serve the page over HTTPS. Basic auth sends the password with every request.
 - Set `TRUSTED_PROXIES` to the proxy's address or its network, so that a stranger's wrong logins count for the stranger's address and not for everybody's. [Login](configuration.md#login) says which one to give.
 - For Safari and most iPhone and iPad browsers, do not let the proxy ask with Basic auth. These browsers are built on WebKit, which does not send a Basic auth password with a WebSocket ([WebKit bug 80362](https://bugs.webkit.org/show_bug.cgi?id=80362)). The page then opens, but no terminal connects. Single sign-on works, such as Authentik or oauth2-proxy. The server's own `AUTH_PASSWORD` works too, because it gives the browser [a cookie for the terminal](configuration.md#login).
