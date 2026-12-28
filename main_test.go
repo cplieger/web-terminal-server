@@ -1598,13 +1598,14 @@ func TestCreateRateLimitThroughTheChain(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("create past the burst = %d %q, want a 429 JSON envelope", rec.Code, rec.Body.String())
 	}
-	if envelope.Code != "session_rate_limited" || envelope.Remediation == "" || rec.Header().Get("Retry-After") == "" {
-		t.Errorf("throttled create = %+v, Retry-After %q; want session_rate_limited, a remediation and a delay",
-			envelope, rec.Header().Get("Retry-After"))
+	if envelope.Code != "session_rate_limited" || envelope.Remediation == "" ||
+		rec.Header().Get("Retry-After") != "1" || !strings.Contains(rec.Body.String(), `"retry_after_ms":1000`) {
+		t.Errorf("throttled create = %s, Retry-After %q; want session_rate_limited, a remediation and a wait of one second",
+			rec.Body, rec.Header().Get("Retry-After"))
 	}
 	infos := mgr.List()
-	if rec := ask(http.MethodPut, terminal.SessionsSubtreePath+string(infos[0].ID)+"/title", `{"title":"x"}`); rec.Code != http.StatusNoContent {
-		t.Errorf("title past the burst = %d, want 204", rec.Code)
+	if rec := ask(http.MethodPut, terminal.SessionsSubtreePath+string(infos[0].ID)+"/pinned-title", `{"title":"x"}`); rec.Code != http.StatusNoContent {
+		t.Errorf("name past the burst = %d, want 204", rec.Code)
 	}
 	if rec := ask(http.MethodGet, terminal.SessionsPath, ""); rec.Code != http.StatusOK {
 		t.Errorf("list past the burst = %d, want 200", rec.Code)
