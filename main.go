@@ -39,7 +39,6 @@ import (
 	"github.com/cplieger/go/envx/v3"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
-	"github.com/cplieger/go/httpwire"
 	"github.com/cplieger/go/masked"
 	"github.com/cplieger/go/slogx"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
@@ -518,20 +517,6 @@ var listen = func(ctx context.Context, addr string) (net.Listener, error) {
 	return httpserver.Listen(ctx, httpserver.ListenSetting{Name: "LISTEN_ADDR", Addr: addr})
 }
 
-// sessionCreateGate throttles session creation in aggregate, because each
-// admitted POST forks a PTY: a burst of six absorbs a user opening several tabs
-// at once, and one token a second bounds sustained churn. Other methods on the
-// sessions path pass through without spending a token.
-func sessionCreateGate() httpserver.Middleware {
-	return httpserver.RateLimiter(6, time.Second,
-		httpserver.WithRateLimitWhen(func(r *http.Request) bool {
-			return r.Method == http.MethodPost && r.URL.Path == terminal.SessionsPath
-		}),
-		httpserver.WithRateLimitError(httpwire.CodeRateLimited, "session creation rate exceeded"),
-		httpserver.WithRateLimitResponder(errorResponder),
-	)
-}
-
 // newHandler assembles the HTTP handler: the route mux wrapped in the
 // middleware chain (logging, panic recovery, security headers, host
 // allowlist, canonical paths, basic auth with its limit, cross-origin
@@ -541,9 +526,8 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 	mux := http.NewServeMux()
 	// The engine owns its route topology (MountSessionRoutes wires exactly
 	// its documented set), so no engine-internal route reaches this surface
-	// unannounced. The create gate bounds unbounded PTY forking.
-	terminal.MountSessionRoutes(mux, h,
-		terminal.WithCreateGate(sessionCreateGate()))
+	// unannounced. The engine's own gate bounds how fast and how many are created.
+	terminal.MountSessionRoutes(mux, h)
 	mux.Handle("GET "+healthzPath, health.CheckHandler(health.Check{Signal: ready, Reason: reasonNotServing}))
 	// ServeMux answers 405 itself only when no pattern matches, and the "/"
 	// static mount matches every method.

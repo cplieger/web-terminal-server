@@ -10,13 +10,12 @@ import (
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
-// The package writes exactly codeSpecs (the create throttle leaves its code to
-// httpserver, which CheckCodeSpecs does not count), and every code its
-// layers answer reaches the client with a remediation.
+// The package writes exactly codeSpecs, and every code its layers answer reaches
+// the client with a remediation.
 func TestCodeSpecs_matchSource(t *testing.T) {
 	written := maps.Clone(codeSpecs)
 	httpservertest.CheckCodeSpecs(t, ".", written)
-	for _, code := range []errcode.Code{"non_canonical_path", "unauthorized", "host_not_allowed", "rate_limited", "too_many_auth_failures", "cross_origin_refused", "method_not_allowed", "internal_error"} {
+	for _, code := range []errcode.Code{"non_canonical_path", "unauthorized", "host_not_allowed", "too_many_auth_failures", "cross_origin_refused", "method_not_allowed", "internal_error"} {
 		if spec, ok := catalog.Lookup(code); !ok || spec.Remediation == "" {
 			t.Errorf("catalog has no remediation for %q", code)
 		}
@@ -33,21 +32,17 @@ func TestCatalogOwnsEngineCodes(t *testing.T) {
 	}
 }
 
-// The two httpserver codes this app rewords carry its words, so an entry keyed
-// by the wrong constant, or a dropped one, cannot leave the built-in words in place.
-func TestCatalogRewordsServerCodes(t *testing.T) {
+// The httpserver code this app rewords carries its words, so an entry keyed by the
+// wrong constant, or a dropped one, cannot leave the built-in words in place.
+func TestCatalogRewordsCrossOriginRefusal(t *testing.T) {
 	base, err := httpwire.NewCatalog()
 	if err != nil {
 		t.Fatalf("NewCatalog() error: %v", err)
 	}
-	for _, code := range []errcode.Code{"cross_origin_refused", "rate_limited"} {
-		t.Run(string(code), func(t *testing.T) {
-			got, _ := catalog.Lookup(code)
-			builtin, _ := base.Lookup(code)
-			if got.Remediation == builtin.Remediation {
-				t.Errorf("catalog %q remediation = %q, the built-in words, want this app's", code, got.Remediation)
-			}
-		})
+	got, _ := catalog.Lookup("cross_origin_refused")
+	builtin, _ := base.Lookup("cross_origin_refused")
+	if got.Remediation == builtin.Remediation {
+		t.Errorf("catalog cross_origin_refused remediation = %q, the built-in words, want this app's", got.Remediation)
 	}
 }
 

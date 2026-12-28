@@ -10,7 +10,7 @@ require (
 	github.com/cplieger/go/httpwire v1.0.0-dev.109
 	github.com/cplieger/go/masked v1.1.0-dev.3
 	github.com/cplieger/go/slogx v1.2.0-dev.7
-	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.126
+	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.130.0.20261228055243-be46f89905cf
 	golang.org/x/sys v0.51.0
 )
 
