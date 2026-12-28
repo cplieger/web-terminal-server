@@ -25,7 +25,7 @@ require (
 	github.com/cplieger/go/sse/v3 v3.0.0-dev.46 // indirect
 	github.com/cplieger/go/ssrf/v2 v2.0.0-dev.23 // indirect
 	github.com/cplieger/go/textsafe v1.2.0-dev.3 // indirect
-	github.com/cplieger/go/urlform v1.3.0-dev.4 // indirect
+	github.com/cplieger/go/urlform v1.3.0-dev.5 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	golang.org/x/net v0.65.0 // indirect
 )
