@@ -3471,25 +3471,6 @@ func TestSessionSurfaceIsNeverCacheable(t *testing.T) {
 	}
 }
 
-// TestWarnIfPID1StaysSilentUnderAnInit pins the half of the PID-1 guard a test can reach:
-// with an init present this process is not PID 1, so nothing is warned. It is what
-// regresses if the condition is ever inverted.
-//
-// Not parallel: it replaces the process-global logger.
-func TestWarnIfPID1StaysSilentUnderAnInit(t *testing.T) {
-	if os.Getpid() == 1 {
-		t.Skip("the test binary IS pid 1 here, so the silent case is unreachable")
-	}
-	var buf bytes.Buffer
-	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
-
-	warnIfPID1()
-
-	if buf.Len() != 0 {
-		t.Errorf("warnIfPID1() warned while not running as PID 1: %s", buf.String())
-	}
-}
-
 // TestLoadConfigReadsAuthPasswordAsASecret pins AUTH_PASSWORD's channels: unset
 // means no login, AUTH_PASSWORD_FILE wins over the variable, and the loaded
 // password never prints.

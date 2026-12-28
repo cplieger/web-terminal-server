@@ -12,9 +12,9 @@ Each tab has its own page address. The server gives every terminal a random 8-ch
 
 The names are not passwords and give no access by themselves. Opening an address shows that tab. Joining the terminal takes its id, and without `AUTH_PASSWORD` that id alone is enough, as [Security](hardening.md#terminal-ids) explains. A restart gives every new terminal a new name, so an address saved before it no longer matches a tab. Opening one shows the current tab with the notice "That tab is no longer open". The browser tab's title starts with the title of the tab you are looking at, followed by the app's name: `bash · Web Terminal`.
 
-## Why the container needs an init
+## What a session leaves behind
 
-Whatever `SESSION_CMD` runs can start a child process that outlives its own parent, and the kernel then hands that orphan to PID 1. This server waits only for the processes it started itself. Without an init it is PID 1, and every orphan stays behind as a zombie process for the life of the container. Docker's `--init`, or `init: true` in compose, puts a small init at PID 1 that collects them. The server logs a warning at startup when it finds itself running as PID 1, and keeps serving.
+Whatever `SESSION_CMD` runs can start a child process that outlives its own parent. The kernel hands that orphan to the container's first process. In this image that is [tini](https://github.com/krallin/tini), a small init that collects such processes when they end. If you run the server without the image, start it below an init of your own. A compose file with `init: true` keeps working and is no longer needed.
 
 ## Reloading a page
 

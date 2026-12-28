@@ -394,7 +394,6 @@ func run() error {
 	}
 
 	warnIfExposed(cfg.addr, cfg.password)
-	warnIfPID1()
 
 	baseCtx, cancelBase := context.WithCancel(context.Background())
 	defer cancelBase()
@@ -702,19 +701,6 @@ func sessionFactory(cfg *config) func(terminal.SessionID) *terminal.Handler {
 		}
 		return terminal.NewHandler(cfg.command, opts...)
 	}
-}
-
-// warnIfPID1 reports that no container init is present. Orphan reaping is
-// the init's job: a child SESSION_CMD forks can outlive its parent, the
-// kernel reparents it onto PID 1, and os/exec waits only for children this
-// process started — so at PID 1, every orphan is a zombie for the
-// container's lifetime, worsened by the engine's own session reaping.
-func warnIfPID1() {
-	if os.Getpid() != 1 {
-		return
-	}
-	slog.Warn("running as PID 1 with no container init; processes orphaned by a session will accumulate as zombies for the container's lifetime",
-		"hint", "start the image with `docker run --init`, or set `init: true` on the compose service")
 }
 
 // warnIfExposed logs a prominent warning when the server is reachable beyond
