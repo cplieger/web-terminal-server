@@ -3407,8 +3407,6 @@ func TestCrossOriginChecksEveryWrite(t *testing.T) {
 	}
 }
 
-// A page of another site opens no WebSocket to a terminal here: the server refuses it
-// before the engine sees it. The page the server sent does.
 func TestCrossOriginChecksWebSockets(t *testing.T) {
 	listed := hostPolicyFor(t, "term.example.com")
 	for _, tc := range []struct {
@@ -3416,7 +3414,8 @@ func TestCrossOriginChecksWebSockets(t *testing.T) {
 		refused            bool
 	}{
 		{name: "own page over plain HTTP", origin: "http://term.example.com:7681"},
-		{name: "own page behind a proxy with TLS", origin: "https://term.example.com:7681", site: "same-origin"},
+		{name: "own page behind a proxy with TLS", origin: "https://term.example.com:7681"},
+		{name: "a script that says so", site: "same-origin"},
 		{name: "another site", origin: "https://attacker.example.net", site: "cross-site", refused: true},
 		{name: "another site over plain HTTP", origin: "http://attacker.example.net", refused: true},
 		{name: "a script that names nothing", refused: true},
