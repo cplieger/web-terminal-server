@@ -26,7 +26,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
       arm64) GO_SHA256="$GO_SHA256_ARM64" ;; \
       *) echo "ERROR unsupported-arch: no Go digest pinned for $ARCH" >&2; exit 1 ;; \
     esac && \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-${ARCH}.tar.gz" && \
     printf '%s  /tmp/go.tar.gz\n' "$GO_SHA256" | sha256sum -c - && \
     tar -C /usr/local -xzf /tmp/go.tar.gz && \
@@ -49,7 +49,7 @@ RUN case "$(dpkg --print-architecture)" in \
       arm64) TS_ARCH=arm64; TS_SHA256="$TS_SHA256_ARM64" ;; \
       *) echo "ERROR unsupported-arch: no tsc digest pinned for $(dpkg --print-architecture)" >&2; exit 1 ;; \
     esac && \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/tsc.tgz "https://registry.npmjs.org/@typescript/typescript-linux-${TS_ARCH}/-/typescript-linux-${TS_ARCH}-${TS_VERSION}.tgz" && \
     printf '%s  /tmp/tsc.tgz\n' "$TS_SHA256" | sha256sum -c - && \
     tar -xzf /tmp/tsc.tgz -C /tmp && \
@@ -68,23 +68,23 @@ COPY . ./
 # These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.107
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.134
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=330cfeb4a7af4d6a9d69e41d54cfcaa90078787b9b308671ed98f10a2bfa1920
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=b1dac64f4d10f0ca0a73b1b52e3b2422d1df36cb0f5aa1823a410b1c976c721b
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.31
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.36
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=9a8bbde72eea4f9d70f649772abf81473d111095657a044dea0786440b2cc8c2
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=c192ff179352fad4f9bb801ff0b165616cd0a82907b0505656a455d01ca523b6
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.135
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.142
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=df67f7489bf93b61303520e6b57942226830d9f0e60a6e670f4f5cc5c0db19db
+ARG CPLIEGER_UI_SHA256=aec080b50aa60822ce95fc90c37a6920ab43e2330afc7e198e970da96ce2aa70
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/ui.tgz "https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-${CPLIEGER_WEB_TERMINAL_UI_VERSION}.tgz" && \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/cplieger-ui.tgz "https://registry.npmjs.org/@cplieger/ui/-/ui-${CPLIEGER_UI_VERSION}.tgz" && \
     printf '%s  /tmp/engine.tgz\n' "$CPLIEGER_WEB_TERMINAL_ENGINE_SHA256" | sha256sum -c - && \
     printf '%s  /tmp/ui.tgz\n' "$CPLIEGER_WEB_TERMINAL_UI_SHA256" | sha256sum -c - && \
@@ -174,12 +174,12 @@ RUN set -eu; mkdir -p static/vendor/fonts && \
         BoldItalic) face_sha="$MONASPACE_BOLDITALIC_SHA256" ;; \
         *) echo "ERROR font-sha-missing: no digest pinned for face $face" >&2; exit 1 ;; \
       esac; \
-      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
         -o "static/vendor/fonts/MonaspaceNeonNF-${face}.woff2" \
         "https://raw.githubusercontent.com/githubnext/monaspace/${MONASPACE_VERSION}/fonts/Web%20Fonts/NerdFonts%20Web%20Fonts/Monaspace%20Neon/MonaspaceNeonNF-${face}.woff2"; \
       printf '%s  static/vendor/fonts/MonaspaceNeonNF-%s.woff2\n' "$face_sha" "$face" | sha256sum -c -; \
     done; \
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o static/vendor/fonts/MonaspaceNeonNF-LICENSE \
       "https://raw.githubusercontent.com/githubnext/monaspace/${MONASPACE_VERSION}/LICENSE"; \
     printf '%s  static/vendor/fonts/MonaspaceNeonNF-LICENSE\n' "$MONASPACE_LICENSE_SHA256" | sha256sum -c -; \
@@ -191,7 +191,7 @@ RUN set -eu; mkdir -p static/vendor/fonts && \
         NOTICE)                  asset_sha="$WEB_TERMINAL_GLYPHS_NOTICE_SHA256";  dest=WebTerminalGlyphs-NOTICE ;; \
         *) echo "ERROR font-sha-missing: no digest pinned for glyph asset $asset" >&2; exit 1 ;; \
       esac; \
-      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 5 --retry-all-errors \
+      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
         -o "static/vendor/fonts/${dest}" \
         "https://github.com/cplieger/web-terminal-glyphs/releases/download/${WEB_TERMINAL_GLYPHS_VERSION}/${asset}"; \
       printf '%s  static/vendor/fonts/%s\n' "$asset_sha" "$dest" | sha256sum -c -; \
@@ -246,7 +246,8 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # bash for the default command; curl and ca-certificates for HTTPS from the
-# shell. Operators who set a different SESSION_CMD layer their own tools on top.
+# shell; tini, see ENTRYPOINT. Operators who set a different SESSION_CMD layer their
+# own tools on top.
 
 # PKG_REFRESH busts this layer's cache so `apt-get upgrade` runs on each release
 # build (CI passes today's UTC date); the `echo` consumes it, because BuildKit
@@ -259,7 +260,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN echo "OS package refresh: ${PKG_REFRESH}" \
     && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-    bash ca-certificates curl \
+    bash ca-certificates curl tini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /web-terminal-server /usr/local/bin/web-terminal-server
@@ -276,4 +277,7 @@ EXPOSE 7681
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["/usr/local/bin/web-terminal-server", "health"]
 
-ENTRYPOINT ["/usr/local/bin/web-terminal-server"]
+# tini collects what a session leaves behind: a process whose parent ended goes to the
+# container's first process, and the server waits only for those it started itself. -s
+# lets it do so also behind another init, which `init: true` in compose puts first.
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/bin/web-terminal-server"]

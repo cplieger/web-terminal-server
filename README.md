@@ -2,8 +2,10 @@
 
 [![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/web-terminal-server/badges/size.json)](https://github.com/cplieger/web-terminal-server/pkgs/container/web-terminal-server) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/cplieger/web-terminal-server/pkgs/container/web-terminal-server) [![base: Debian](https://img.shields.io/badge/base-Debian-A81D33?logo=debian)](https://github.com/cplieger/web-terminal-server/blob/main/Dockerfile) [![Mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/web-terminal-server/badges/mutation.json)](https://github.com/cplieger/web-terminal-server/issues?q=label%3Agremlins-tracker) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/cplieger/web-terminal-server/releases)
 
+> This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/web-terminal-server/blob/main/README.md).
+
 <!-- hub-overview BEGIN -->
-web-terminal-server puts a shell in your browser, on a phone or a desktop, running in a container on your server. Each tab runs bash or a command you choose, and works on the folders you mount into the container.
+web-terminal-server puts a shell in your browser, on a phone or a desktop, running in a container on your server. Each tab runs bash or a command you choose, and works on the folders you mount into the container. It is also the most basic app on [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) and [web-terminal-ui](https://github.com/cplieger/web-terminal-ui), so you can see their interface here and start from it for a terminal app of your own.
 
 ![web-terminal-server in the browser with five named tabs along the bottom and the split view open. The left pane shows a git log, a directory listing and a passing test run. The right pane shows curl requests, a tail of JSON logs, go vet and git status.](docs/images/header.png)
 
@@ -41,8 +43,6 @@ services:
     image: ghcr.io/cplieger/web-terminal-server:latest
     container_name: web-terminal-server
     restart: unless-stopped
-    # Required. An init at PID 1 cleans up the processes each terminal leaves behind.
-    init: true
 
     environment:
       # Change this before the first start. Without a password there is no login.
@@ -72,8 +72,6 @@ Run `docker logs web-terminal-server`. You should see `web-terminal-server liste
 
 The example port answers on the Docker host only. To use the terminal from a phone or another computer, put a [reverse proxy](https://github.com/cplieger/docs/blob/main/docs/reverse-proxy.md) with a login in front of it, as [Security](docs/hardening.md) describes, and add the name you reach the proxy at to `ALLOWED_HOSTS`. On a private network you can instead change the port line to `"7681:7681"`, keep the password, and add the address you browse to, such as `192.0.2.10`, to `ALLOWED_HOSTS`.
 
-In Safari and in most iPhone and iPad browsers, the page opens but no terminal connects while `AUTH_PASSWORD` is set. For those browsers, leave `AUTH_PASSWORD` unset and put [single sign-on](docs/hardening.md#behind-a-reverse-proxy) in front of the server.
-
 ## Naming and arranging terminals
 
 Each tab is named after the command running in it, the folder an idle shell sits in, or the title a program sets. To type your own name, double-click the tab, press `F2` on it, or right-click it and choose **Rename**. **Use automatic name** in the same menu removes it again.
@@ -89,14 +87,15 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `AUTH_PASSWORD` | Password for HTTP Basic auth on every page and terminal connection. `/healthz` answers without it. With `AUTH_PASSWORD_FILE` unset, a blank value (empty, or only Unicode white space or default ignorable characters) stops the start. Leave both unset for no login. | _(unset)_ |
 | `AUTH_PASSWORD_FILE` | Path to a file holding the password, such as a Docker secret. It takes precedence over `AUTH_PASSWORD` and keeps the password out of `docker inspect`. | _(unset)_ |
 | `AUTH_USERNAME` | User name for that login, used only when a password is set through either setting. | `admin` |
-| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at, `localhost` included. Every other host is refused, reads included. Unset, the server answers only requests the container sends to itself, such as its healthcheck. | _(unset)_ |
+| `ALLOWED_HOSTS` | Comma-separated host names and IPs you open the terminal at, `localhost` included. Every other host is refused, reads included. Unset, the server answers only requests over the container's own loopback, such as its healthcheck. | _(unset)_ |
 | `WORK_DIR` | The folder each new terminal starts in. It must exist. | _(unset)_ |
 | `SESSION_CMD` | The command each terminal runs, split on spaces. Use a script for anything more complex. | `/bin/bash` |
 | `IDLE_TIMEOUT` | Close terminals nobody has had open for this long, as a duration such as `30m`. | _(unset)_ |
+| `MAX_SESSIONS` | How many terminals can be open at once, so that a script gone wrong does not use up the host's memory. `0` means no limit. | `50` |
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
-| `TRUSTED_PROXIES` | Reverse-proxy addresses, one IP each, whose `X-Forwarded-For` the access log trusts to name the real client. A range such as `10.0.0.0/8` is refused, and while any entry is refused no proxy is trusted. | _(unset)_ |
-| `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. | `:7681` |
+| `TRUSTED_PROXIES` | The address of your reverse proxy, or its network, such as `172.18.0.0/16`. The server then takes the real client from the proxy's `X-Forwarded-For` header, for the access log and for the limit on wrong logins. Every machine in that network can claim to be any visitor. Leave it empty if you have no proxy. | _(unset)_ |
+| `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. If you name one address here, such as `192.0.2.10:7681`, put it into `ALLOWED_HOSTS` too. | `:7681` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` with a warning. | `info` |
 
 [Configuration](docs/configuration.md) has the details of each setting.
@@ -113,7 +112,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 
 Whoever passes the login gets a shell inside the container, as root by default. Treat the port like SSH. [Limiting what a terminal can do](docs/hardening.md#limiting-what-a-terminal-can-do) shows how to start terminals as another user. The image listens on every interface inside the container, so the published port decides who reaches it.
 
-- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Failed logins are rate-limited. Terminals behind this password do not connect in Safari and most iPhone and iPad browsers.
+- Set `AUTH_PASSWORD`, or put a reverse proxy with its own login in front. Wrong logins are limited for each address.
 - Set `ALLOWED_HOSTS` to the exact names you open it at. The server refuses every other name, which stops a malicious web page from using your browser to reach a terminal that answers on the Docker host only. This attack is called DNS rebinding.
 - Without `AUTH_PASSWORD`, a terminal's id in `/ws?session=<id>` lets anyone join it. Keep that query string out of your proxy's access log.
 - The browser keeps each tab's newest 200 lines for up to seven days, readable by anyone using that browser without the password. Set `PERSIST_SCROLLBACK=false` on a shared device.
@@ -124,8 +123,7 @@ Whoever passes the login gets a shell inside the container, as root by default. 
 
 An unhealthy container means the server is not answering its health check, or a shutdown has begun. Docker does not restart the container for it, so `docker ps` shows `unhealthy` while the container keeps running. Docker health alerts nobody by itself. To be told when the server is down, set up a probe as [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) describes.
 
-- `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names a host name other than `localhost` that `ALLOWED_HOSTS` leaves out. Add that name to `ALLOWED_HOSTS`, or write the address as an IP.
-- The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
+- `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names one address or host name that `ALLOWED_HOSTS` leaves out. Add it to `ALLOWED_HOSTS`. Only `localhost` and loopback addresses such as `127.0.0.1` need no entry.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
 - The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Open the page at a name or address `ALLOWED_HOSTS` lists, `localhost` included. A script sends `Sec-Fetch-Site: same-origin`.
 - The container stops with `web-terminal-server exited with error`. Its `error` field names the problem and its `stage` field names the step that failed.

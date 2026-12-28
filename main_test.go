@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -24,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -69,7 +71,7 @@ func setServerEnv(t *testing.T, over map[string]string) {
 	for _, k := range []string{
 		"LISTEN_ADDR", "SESSION_CMD", "WORK_DIR", "SCROLLBACK",
 		"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_PASSWORD_FILE", "IDLE_TIMEOUT", "TRUSTED_PROXIES",
-		"ALLOWED_HOSTS", "PERSIST_SCROLLBACK", "LOG_LEVEL",
+		"ALLOWED_HOSTS", "PERSIST_SCROLLBACK", "LOG_LEVEL", "MAX_SESSIONS",
 	} {
 		t.Setenv(k, "") // registers the restore of the prior value
 		if err := os.Unsetenv(k); err != nil {
@@ -255,19 +257,21 @@ func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
 	}
 }
 
-// TestLoadConfigScrollbackHonoursDeepValues pins that there is no upper bound to
-// trip over: an operator asking for far more history than any session will reach
-// is how this family spells "never truncate", and the engine's ring allocates
-// only what it fills, so the number costs nothing until it is used.
-func TestLoadConfigScrollbackHonoursDeepValues(t *testing.T) {
-	const deep = 50_000_000
-	setServerEnv(t, map[string]string{"SCROLLBACK": strconv.Itoa(deep)})
+// TestLoadConfigScrollbackLowersTooDeepValues pins that a depth beyond the engine's
+// largest one is lowered to it, with one warning that names the setting alone.
+func TestLoadConfigScrollbackLowersTooDeepValues(t *testing.T) {
+	var buf bytes.Buffer
+	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	setServerEnv(t, map[string]string{"SCROLLBACK": "50000000", "ALLOWED_HOSTS": "localhost"})
 	cfg, err := loadConfig()
 	if err != nil {
 		t.Fatalf("loadConfig() error: %v", err)
 	}
-	if cfg.scrollback == nil || *cfg.scrollback != deep {
-		t.Errorf("scrollback = %v, want %d honoured as given", cfg.scrollback, deep)
+	if cfg.scrollback == nil || *cfg.scrollback != 1_000_000 {
+		t.Errorf("scrollback = %v, want a million", cfg.scrollback)
+	}
+	if log := buf.String(); !strings.Contains(log, "SCROLLBACK is above the largest depth") || strings.Contains(log, "50000000") {
+		t.Errorf("warning = %q, want it to name SCROLLBACK without the operator's value", log)
 	}
 }
 
@@ -352,7 +356,11 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("inner"))
 	})
-	h := newBasicAuthGate(user, pass).middleware(next)
+	gate, err := newBasicAuthGate(user, masked.NewSecret(pass), nil)
+	if err != nil {
+		panic(err)
+	}
+	h := gate.middleware(next)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	if creds != nil {
 		req.SetBasicAuth(creds[0], creds[1])
@@ -360,6 +368,61 @@ func basicAuthRequest(user, pass string, creds *[2]string) *httptest.ResponseRec
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
+}
+
+// TestSessionDoesNotInheritThePassword asks a program that a real session runs
+// which variables it got, after the server took its configuration. The program
+// reports names only, so a failure prints no value.
+func TestSessionDoesNotInheritThePassword(t *testing.T) {
+	dir := t.TempDir()
+	const script = `for name in AUTH_PASSWORD AUTH_PASSWORD_FILE AUTH_PASSWORD_HINT OPERATORS_OWN; do
+  if printenv "$name" >/dev/null; then echo "$name"; fi
+done >names.part
+mv names.part names
+`
+	for name, content := range map[string]string{"report.sh": script, "password": "test-password\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setServerEnv(t, map[string]string{
+		"SESSION_CMD":        "/bin/sh report.sh",
+		"WORK_DIR":           dir,
+		"AUTH_PASSWORD":      "not-used-beside-a-file",
+		"AUTH_PASSWORD_FILE": filepath.Join(dir, "password"),
+	})
+	t.Setenv("AUTH_PASSWORD_HINT", "stays")
+	t.Setenv("OPERATORS_OWN", "stays")
+
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig() error: %v", err)
+	}
+	if cfg.password.Reveal() != "test-password" {
+		t.Fatal("the server did not take the password from its file")
+	}
+	mgr := terminal.NewSessionManager(sessionFactory(&cfg))
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = mgr.Shutdown(ctx)
+	})
+	if _, err := mgr.Create(); err != nil {
+		t.Fatalf("Create() error: %v", err)
+	}
+
+	var names []byte
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if names, err = os.ReadFile(filepath.Join(dir, "names")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the session reported nothing: %v", err)
+		}
+	}
+	if got, want := strings.Fields(string(names)), []string{"AUTH_PASSWORD_HINT", "OPERATORS_OWN"}; !slices.Equal(got, want) {
+		t.Errorf("the session inherits %v, want %v", got, want)
+	}
 }
 
 func TestBasicAuth(t *testing.T) {
@@ -881,15 +944,13 @@ func TestHealthzNeedsNoLogin(t *testing.T) {
 	t.Run("every other route still asks", func(t *testing.T) {
 		var ready health.Status
 		ready.Set(true)
-		// A fresh handler per request: each refusal draws a failed-login token, and
-		// the list is longer than the burst.
-		fresh := func() http.Handler { return newTestHandler(t, cfg, &ready, nil) }
+		h := newTestHandler(t, cfg, &ready, nil)
 		for _, path := range []string{
 			"/", "/index.html", "/style.css", "/ws", "/ws?session=abc",
 			terminal.SessionsPath, terminal.SessionsPath + "/events", terminal.SessionsPath + "/abc",
 			"/healthz/", "/healthz/x",
 		} {
-			rec := get(fresh(), http.MethodGet, path, nil)
+			rec := get(h, http.MethodGet, path, nil)
 			if rec.Code != http.StatusUnauthorized {
 				t.Errorf("unauthenticated GET %s = %d, want 401", path, rec.Code)
 			}
@@ -897,10 +958,10 @@ func TestHealthzNeedsNoLogin(t *testing.T) {
 				t.Errorf("unauthenticated GET %s carries no Basic challenge", path)
 			}
 		}
-		if code := get(fresh(), http.MethodPost, terminal.SessionsPath, nil).Code; code != http.StatusUnauthorized {
+		if code := get(h, http.MethodPost, terminal.SessionsPath, nil).Code; code != http.StatusUnauthorized {
 			t.Errorf("unauthenticated POST %s = %d, want 401", terminal.SessionsPath, code)
 		}
-		if code := get(fresh(), http.MethodGet, "/", &[2]string{"admin", "pw"}).Code; code != http.StatusOK {
+		if code := get(h, http.MethodGet, "/", &[2]string{"admin", "pw"}).Code; code != http.StatusOK {
 			t.Errorf("authenticated GET / = %d, want 200", code)
 		}
 	})
@@ -952,6 +1013,27 @@ func TestRouteWSReachesTerminal(t *testing.T) {
 	}
 }
 
+// TestLoadConfigMaxSessions pins MAX_SESSIONS as docs/configuration.md states it: 50
+// when unset, a number as given, 0 for no limit, and no start with anything else.
+func TestLoadConfigMaxSessions(t *testing.T) {
+	for value, want := range map[string]int{"": 50, "3": 3, "0": 0} {
+		setServerEnv(t, map[string]string{"MAX_SESSIONS": value})
+		cfg, err := loadConfig()
+		if err != nil {
+			t.Fatalf("loadConfig() with MAX_SESSIONS=%q: %v", value, err)
+		}
+		if cfg.maxSessions != want {
+			t.Errorf("MAX_SESSIONS=%q gives %d, want %d", value, cfg.maxSessions, want)
+		}
+	}
+	for _, value := range []string{"-1", "many", "1.5"} {
+		setServerEnv(t, map[string]string{"MAX_SESSIONS": value})
+		if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "MAX_SESSIONS") {
+			t.Errorf("loadConfig() with MAX_SESSIONS=%q = %v, want an error naming MAX_SESSIONS", value, err)
+		}
+	}
+}
+
 func TestLoadConfigIdleReaper(t *testing.T) {
 	t.Run("idle reaper duration parsed and validated", func(t *testing.T) {
 		setServerEnv(t, map[string]string{"IDLE_TIMEOUT": "30m"})
@@ -980,57 +1062,50 @@ func trustedContains(prefixes []netip.Prefix, ip string) bool {
 	return false
 }
 
-// TestLoadConfigTrustedProxies pins TRUSTED_PROXIES' contracts, from
-// httpserver's "Upgrading to v3.0.0-dev.27": unset yields nil (so ClientIP
-// logs the spoof-proof socket peer), each entry names one address, and an entry
-// naming more than one address is refused by its index. A refused entry fails
-// closed: no proxy is trusted, the warning names one-based positions and never
-// the text, and startup goes on. Serial: the cases mutate the process-global
-// default logger and env.
-func TestLoadConfigTrustedProxies(t *testing.T) {
-	t.Run("unset yields nil (socket-peer default)", func(t *testing.T) {
-		setServerEnv(t, nil)
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
+// trusting is a fixed trusted-proxy set, for a handler test.
+func trusting(entries ...string) proxies {
+	return func() []netip.Prefix {
+		out := make([]netip.Prefix, len(entries))
+		for i, e := range entries {
+			out[i] = netip.MustParsePrefix(e)
 		}
-		if cfg.trustedProxies != nil {
-			t.Errorf("trustedProxies = %v, want nil when TRUSTED_PROXIES is unset", cfg.trustedProxies)
-		}
-	})
+		return out
+	}
+}
 
-	t.Run("empty string yields nil", func(t *testing.T) {
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "   "})
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
-		}
-		if cfg.trustedProxies != nil {
-			t.Errorf("trustedProxies = %v, want nil for a blank TRUSTED_PROXIES", cfg.trustedProxies)
-		}
-	})
+// TestWatchTrustedProxies pins TRUSTED_PROXIES as docs/configuration.md states it:
+// unset trusts nobody, so the socket peer is the client; an entry is an address or
+// a network; a refused entry counts for nothing while the others stay trusted, and
+// the warning names one-based positions, never the text. Serial: the cases mutate
+// the process-global default logger and env.
+func TestWatchTrustedProxies(t *testing.T) {
+	for name, value := range map[string]string{"unset": "", "blank": "  ,  , "} {
+		t.Run(name+" trusts nobody", func(t *testing.T) {
+			t.Setenv("TRUSTED_PROXIES", value)
+			if got := watchTrustedProxies(t.Context()); got != nil {
+				t.Errorf("trusted proxies = %v, want none and no watch", got.live())
+			}
+		})
+	}
 
-	t.Run("one-address entries parsed", func(t *testing.T) {
-		setServerEnv(t, map[string]string{"TRUSTED_PROXIES": "192.0.2.10/32, 192.168.1.5 , ::1"})
-		cfg, err := loadConfig()
-		if err != nil {
-			t.Fatalf("loadConfig() error: %v", err)
-		}
-		if len(cfg.trustedProxies) != 3 {
-			t.Fatalf("trustedProxies len = %d, want 3 (%v)", len(cfg.trustedProxies), cfg.trustedProxies)
-		}
+	t.Run("addresses and networks are trusted", func(t *testing.T) {
+		t.Setenv("TRUSTED_PROXIES", "192.0.2.10/32, 192.168.1.5 , ::1, 198.51.100.0/24")
+		live := watchTrustedProxies(t.Context()).live()
 		for _, c := range []struct {
 			ip   string
 			want bool
 		}{
-			{"192.0.2.10", true},   // the /32 entry
-			{"192.0.2.11", false},  // a /32 trusts its one address only
-			{"192.168.1.5", true},  // the bare host itself
-			{"192.168.1.6", false}, // a neighbor of the bare host is NOT trusted
+			{"192.0.2.10", true},
+			{"192.0.2.11", false}, // a /32 trusts its one address only
+			{"192.168.1.5", true},
+			{"192.168.1.6", false}, // nor its neighbor
 			{"::1", true},
+			{"198.51.100.1", true},
+			{"198.51.100.254", true},
+			{"198.51.101.1", false}, // outside the network
 		} {
-			if got := trustedContains(cfg.trustedProxies, c.ip); got != c.want {
-				t.Errorf("trustedProxies contains %s = %v, want %v", c.ip, got, c.want)
+			if got := trustedContains(live, c.ip); got != c.want {
+				t.Errorf("trusted proxies contain %s = %v, want %v", c.ip, got, c.want)
 			}
 		}
 	})
@@ -1039,24 +1114,21 @@ func TestLoadConfigTrustedProxies(t *testing.T) {
 		value, positions string
 		hidden           []string
 	}{
-		"a range is refused by its position and no proxy is trusted": {
-			value: "192.0.2.10, 198.51.100.0/24", positions: "positions=[2]", hidden: []string{"198.51.100.0/24"},
+		"a network that names everybody": {
+			value: "192.0.2.10, ::/64", positions: "positions=[2]", hidden: []string{"::/64"},
 		},
-		"malformed entries are refused by position and no proxy is trusted": {
+		"malformed entries": {
 			value: "192.0.2.10, not-an-ip, 999.999.999.999", positions: `positions="[2 3]"`, hidden: []string{"not-an-ip", "999.999.999.999"},
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(name+" is refused by position and the others stay trusted", func(t *testing.T) {
 			var buf bytes.Buffer
 			capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
-			setServerEnv(t, map[string]string{"TRUSTED_PROXIES": tc.value})
-			cfg, err := loadConfig()
-			if err != nil {
-				t.Fatalf("loadConfig() error: %v; a refused entry must not abort startup", err)
-			}
-			if cfg.trustedProxies != nil {
-				t.Errorf("trustedProxies = %v, want nil: while an entry is refused no proxy is trusted", cfg.trustedProxies)
+			t.Setenv("TRUSTED_PROXIES", tc.value)
+			live := watchTrustedProxies(t.Context()).live()
+			if len(live) != 1 || !trustedContains(live, "192.0.2.10") {
+				t.Errorf("trusted proxies = %v, want 192.0.2.10 alone", live)
 			}
 			// The values never reach the log: a mis-expanded variable could put a
 			// credential in one (CWE-532).
@@ -1119,8 +1191,8 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 				t.Errorf("%s: GET / on Host %s = %d, want %d", c.name, c.host, rec.Code, c.want)
 			}
 		}
-		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except a request this machine sends to itself") || !strings.Contains(log, "until it is listed") {
-			t.Errorf("warn log %q, want it to say every host is refused, except a request this machine sends to itself, until it is listed", log)
+		if log := buf.String(); !strings.Contains(log, "ALLOWED_HOSTS is unset or blank") || !strings.Contains(log, "every host is refused") || !strings.Contains(log, "except over loopback") || !strings.Contains(log, "until it is listed") {
+			t.Errorf("warn log %q, want it to say every host is refused until it is listed, except over loopback", log)
 		}
 	})
 
@@ -1228,8 +1300,7 @@ func TestLoadConfigAllowedHosts(t *testing.T) {
 func hostPolicyFor(t *testing.T, entries ...string) *httpserver.HostPolicy {
 	t.Helper()
 	policy, refused := httpserver.ParseHostSetting("ALLOWED_HOSTS", entries,
-		httpserver.WithLoopbackExempt(true),
-		httpserver.WithHostResponder(errorResponder))
+		httpserver.WithLoopbackExempt(true))
 	if len(refused.Setting) > 0 {
 		t.Fatalf("test allowlist has refused entries at %v", refused.Setting)
 	}
@@ -1498,79 +1569,46 @@ func TestEventsRouteStreamsThroughMiddleware(t *testing.T) {
 	t.Fatalf("SSE stream delivered no data through the middleware (scan err: %v)", sc.Err())
 }
 
-// sessionCreateBurst pins sessionCreateGate's burst as this app's documented
-// contract (six creates, then 429), so a tuning change has to update the docs.
-const sessionCreateBurst = 6
-
-func TestCreateRateLimit(t *testing.T) {
+// TestCreateRateLimitThroughTheChain pins the documented limit, six terminals at once and
+// then one a second, on this app's own chain: a create past it answers the
+// engine's code in this app's envelope, while reads, writes and the list go on.
+func TestCreateRateLimitThroughTheChain(t *testing.T) {
+	mgr := terminal.NewSessionManager(func(terminal.SessionID) *terminal.Handler {
+		return terminal.NewHandler([]string{"/bin/cat"}, terminal.WithLogger(nil))
+	}, terminal.WithManagerLogger(nil), terminal.WithErrors(terminal.ErrorResponder(errorResponder)))
+	t.Cleanup(func() { shutdownManager(t, mgr) })
 	var ready health.Status
-	var restHit atomic.Bool
 	ready.Set(true)
-	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{hit: &restHit}, Events: stubHandler{}}, &ready)
+	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: mgr.RESTHandler(), Events: stubHandler{}}, &ready)
 	if err != nil {
 		t.Fatalf("newHandler() error: %v", err)
 	}
-	post := func() int {
+	ask := func(method, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
-		return rec.Code
+		h.ServeHTTP(rec, pageRequest(method, path, strings.NewReader(body)))
+		return rec
 	}
-	// Seen acks from every open page draw no create token: more of them than the
-	// burst all reach the REST handler, and the whole create burst is still left.
-	for i := range sessionCreateBurst + 1 {
-		restHit.Store(false)
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPut, "/api/sessions/x/seen", strings.NewReader(`{"seq":1}`)))
-		if rec.Code == http.StatusTooManyRequests || !restHit.Load() {
-			t.Fatalf("seen ack %d = %d (reached REST: %v), want it passed to the REST handler", i+1, rec.Code, restHit.Load())
+	for i := range 6 {
+		if rec := ask(http.MethodPost, terminal.SessionsPath, ""); rec.Code != http.StatusCreated {
+			t.Fatalf("create %d = %d %s, want 201", i+1, rec.Code, rec.Body)
 		}
 	}
-	// The preset burst of creates is allowed; the next is throttled 429.
-	allowed := 0
-	for range sessionCreateBurst {
-		if post() == http.StatusOK {
-			allowed++
-		}
-	}
-	if allowed != sessionCreateBurst {
-		t.Errorf("allowed %d creates in the burst, want %d", allowed, sessionCreateBurst)
-	}
-	if code := post(); code != http.StatusTooManyRequests {
-		t.Errorf("create past the burst = %d, want 429", code)
-	}
-	// GET (list) is never rate-limited even after the create burst is exhausted.
-	restHit.Store(false)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sessions", nil))
-	if !restHit.Load() {
-		t.Error("GET /api/sessions was blocked by the create rate limiter")
-	}
-}
-
-// TestCreateRateLimitEnvelope pins the throttled create's answer on the wire:
-// the rate_limited code, this app's message and remediation, and a Retry-After.
-func TestCreateRateLimitEnvelope(t *testing.T) {
-	var ready health.Status
-	ready.Set(true)
-	h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
-	if err != nil {
-		t.Fatalf("newHandler() error: %v", err)
-	}
-	var rec *httptest.ResponseRecorder
-	for range sessionCreateBurst + 1 {
-		rec = httptest.NewRecorder()
-		h.ServeHTTP(rec, pageRequest(http.MethodPost, terminal.SessionsPath, nil))
-	}
+	rec := ask(http.MethodPost, terminal.SessionsPath, "")
 	var envelope httpserver.ErrorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("create past the burst = %d %q, want a 429 JSON envelope", rec.Code, rec.Body.String())
 	}
-	const remediation = "Wait for the Retry-After delay, then open the terminal again."
-	if envelope.Code != "rate_limited" || envelope.Message != "session creation rate exceeded" || envelope.Remediation != remediation {
-		t.Errorf("throttled create envelope = %+v, want code rate_limited, message %q, remediation %q", envelope, "session creation rate exceeded", remediation)
+	if envelope.Code != "session_rate_limited" || envelope.Remediation == "" ||
+		rec.Header().Get("Retry-After") != "1" || !strings.Contains(rec.Body.String(), `"retry_after_ms":1000`) {
+		t.Errorf("throttled create = %s, Retry-After %q; want session_rate_limited, a remediation and a wait of one second",
+			rec.Body, rec.Header().Get("Retry-After"))
 	}
-	if rec.Header().Get("Retry-After") == "" {
-		t.Error("throttled create has no Retry-After header")
+	infos := mgr.List()
+	if rec := ask(http.MethodPut, terminal.SessionsSubtreePath+string(infos[0].ID)+"/pinned-title", `{"title":"x"}`); rec.Code != http.StatusNoContent {
+		t.Errorf("name past the burst = %d, want 204", rec.Code)
+	}
+	if rec := ask(http.MethodGet, terminal.SessionsPath, ""); rec.Code != http.StatusOK {
+		t.Errorf("list past the burst = %d, want 200", rec.Code)
 	}
 }
 
@@ -1610,38 +1648,6 @@ func TestSessionSeenRoute(t *testing.T) {
 			}
 		})
 	}
-}
-
-// TestCreateRateLimitRefillsOverTime pins token-bucket recovery: after the burst is
-// exhausted, idle time refills tokens so creation is permitted again.
-func TestCreateRateLimitRefillsOverTime(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		var ready health.Status
-		ready.Set(true)
-		h, err := newHandler(&config{}, terminal.SessionHandlers{WS: stubHandler{}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
-		if err != nil {
-			t.Fatalf("newHandler() error: %v", err)
-		}
-		post := func() int {
-			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, pageRequest(http.MethodPost, "/api/sessions", nil))
-			return rec.Code
-		}
-		for range sessionCreateBurst {
-			post()
-		}
-		if code := post(); code != http.StatusTooManyRequests {
-			t.Fatalf("post immediately after exhausting the burst = %d, want 429", code)
-		}
-		// synctest.Sleep advances the bubble clock AND waits for every goroutine in it
-		// to settle, so the shared bucket's own bookkeeping is quiescent before the
-		// next post reads it. time.Sleep alone advances the clock and asserts against
-		// whatever state the bubble happens to be in.
-		synctest.Sleep(2 * time.Second) // virtual clock: refills ~2 tokens
-		if code := post(); code != http.StatusOK {
-			t.Errorf("post after a 2s refill = %d, want 200 (bucket must recover)", code)
-		}
-	})
 }
 
 func TestRouteStaticServesIndex(t *testing.T) {
@@ -1959,12 +1965,12 @@ func TestSessionLoggerTruncatesSessionID(t *testing.T) {
 	}
 }
 
-// failedAuthBurst pins the burst of httpserver.FailedAuthRateLimit as THIS app's
-// documented contract (ten immediate failed attempts, then 429), the same way
-// sessionCreateBurst pins the create gate. A deliberate tuning change in the
-// shared preset fails these tests loudly so this app's docs and expectations
-// are updated consciously rather than drifting silently.
-const failedAuthBurst = 10
+// The documented limits (docs/configuration.md): this many wrong passwords from
+// one address, and from all together, then 429.
+const (
+	failedAuthBurst   = 10
+	failedAuthOverall = 60
+)
 
 // authThrottleHandler builds the real stack with Basic auth configured, plus a
 // requester that drives one GET / through it either with the correct
@@ -1988,13 +1994,10 @@ func authThrottleHandler(t *testing.T) func(validCreds bool) *httptest.ResponseR
 	return do
 }
 
-// TestFailedAuthThrottle pins the failed-auth throttle
-// (httpserver.FailedAuthRateLimit) fronting basicAuth: before it, a wrong password
-// was answered 401 in microseconds with nothing counting attempts, so the single
-// static AUTH_PASSWORD guarding an interactive remote shell could be guessed at
-// wire speed. The properties that make the control correct are that failures
-// cost a token, that success never does, and that the refusal is this app's own
-// envelope.
+// TestFailedAuthThrottle pins the limit on wrong passwords in front of an
+// interactive remote shell: failures count, success and a request without a pair
+// do not, and the refusal is this app's own envelope.
+// TestGuessingStopsAtTheLimit holds what the limit is for.
 func TestFailedAuthThrottle(t *testing.T) {
 	t.Run("failed attempts draw tokens and are 429 past the burst", func(t *testing.T) {
 		do := authThrottleHandler(t)
@@ -2025,18 +2028,47 @@ func TestFailedAuthThrottle(t *testing.T) {
 		}
 	})
 
-	t.Run("valid credentials still pass with the bucket empty", func(t *testing.T) {
-		do := authThrottleHandler(t)
-		for range failedAuthBurst + 1 {
-			do(false)
+	t.Run("a request without a user name and password spends no token and is asked for them", func(t *testing.T) {
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{username: "admin", password: masked.NewSecret("pw")}, &ready, nil)
+		get := func(authorization string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			if authorization != "" {
+				req.Header.Set("Authorization", authorization)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			return rec
 		}
-		if code := do(false).Code; code != http.StatusTooManyRequests {
-			t.Fatalf("bucket is not empty: failed attempt = %d, want 429", code)
+		basic := func(user, pass string) string {
+			return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
 		}
-		// The operator must keep working while an attacker is being throttled on
-		// the same shared bucket.
-		if code := do(true).Code; code != http.StatusOK {
-			t.Errorf("valid request mid-flood = %d, want 200 (a correct credential is never throttled)", code)
+		noPair := []string{"", "Basic not base64", "Bearer abc"}
+		wrong := []string{basic("admin", "wrong"), basic("admin", ""), basic("", "pw"), basic("", "")}
+
+		for range failedAuthBurst {
+			for _, authorization := range noPair {
+				get(authorization)
+			}
+		}
+		for i := range failedAuthBurst {
+			if code := get(wrong[i%len(wrong)]).Code; code != http.StatusUnauthorized {
+				t.Fatalf("failed attempt %d = %d, want 401 (the requests before it were no attempts)", i+1, code)
+			}
+		}
+		for _, authorization := range wrong {
+			if code := get(authorization).Code; code != http.StatusTooManyRequests {
+				t.Errorf("Authorization %q past the burst = %d, want 429", authorization, code)
+			}
+		}
+		// The 401 opens the browser's sign-in window, the only way in for a new one.
+		for _, authorization := range noPair {
+			rec := get(authorization)
+			if rec.Code != http.StatusUnauthorized || rec.Header().Get("WWW-Authenticate") == "" {
+				t.Errorf("Authorization %q with the bucket empty = %d, WWW-Authenticate %q, want 401 with a challenge",
+					authorization, rec.Code, rec.Header().Get("WWW-Authenticate"))
+			}
 		}
 	})
 
@@ -2073,9 +2105,8 @@ func TestFailedAuthThrottle(t *testing.T) {
 			h.ServeHTTP(rec, req)
 			return rec.Code
 		}
-		// The host gate stays OUTSIDE the throttle: a rebinding probe is not a
-		// credential attempt, so it must not be able to drain the bucket and
-		// throttle the real operator out of their own server.
+		// The host gate stays OUTSIDE the limit: a rebinding page's request is no
+		// login, so it must not use up the limit of the operator's own address.
 		for i := range failedAuthBurst * 2 {
 			if code := get("attacker.evil:7681", "wrong"); code != http.StatusForbidden {
 				t.Fatalf("disallowed-Host request %d = %d, want 403", i+1, code)
@@ -2088,10 +2119,504 @@ func TestFailedAuthThrottle(t *testing.T) {
 	})
 }
 
+// TestGuessingStopsAtTheLimit pins that the limit bounds guessing: past it the
+// right password is answered like a wrong one, so a guesser cannot find it. It
+// also pins who is not locked out by somebody else's guesses.
+func TestGuessingStopsAtTheLimit(t *testing.T) {
+	type req struct {
+		addr, pass, path, cookie string
+	}
+	setup := func(t *testing.T, cfg config) func(req) *httptest.ResponseRecorder {
+		t.Helper()
+		var ready health.Status
+		ready.Set(true)
+		cfg.username, cfg.password = "admin", masked.NewSecret("pw")
+		h := newTestHandler(t, cfg, &ready, nil)
+		return func(q req) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(http.MethodGet, cmp.Or(q.path, "/"), nil)
+			r.RemoteAddr = q.addr + ":44444"
+			r.SetBasicAuth("admin", q.pass)
+			if q.cookie != "" {
+				r.AddCookie(&http.Cookie{Name: knownBrowserCookie, Value: q.cookie})
+			}
+			if q.path == terminal.WSPath {
+				for name, value := range map[string]string{
+					"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+				} {
+					r.Header.Set(name, value)
+				}
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec
+		}
+	}
+	const guesser, owner = "192.0.2.10", "192.0.2.20"
+	guess := func(t *testing.T, do func(req) *httptest.ResponseRecorder, addr string, times int) {
+		t.Helper()
+		for i := range times {
+			if code := do(req{addr: addr, pass: "wrong"}).Code; code != http.StatusUnauthorized {
+				t.Fatalf("wrong password %d from %s = %d, want 401", i+1, addr, code)
+			}
+		}
+	}
+	cookieOf := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == knownBrowserCookie {
+				return c
+			}
+		}
+		return nil
+	}
+
+	t.Run("the right password past the limit looks like a wrong one", func(t *testing.T) {
+		do := setup(t, config{})
+		guess(t, do, guesser, failedAuthBurst)
+		wrong, right := do(req{addr: guesser, pass: "wrong"}), do(req{addr: guesser, pass: "pw"})
+		if wrong.Code != http.StatusTooManyRequests || right.Code != http.StatusTooManyRequests {
+			t.Fatalf("past the limit: wrong = %d, right = %d, want 429 for both", wrong.Code, right.Code)
+		}
+		plain := func(rec *httptest.ResponseRecorder) (http.Header, map[string]any) {
+			var body map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body %s: %v", rec.Body, err)
+			}
+			// They name the request and the moment, not the password.
+			delete(body, "request_id")
+			delete(body, "retry_after_ms")
+			h := rec.Header().Clone()
+			for _, name := range []string{"X-Request-Id", "Retry-After", "Content-Length"} {
+				h.Del(name)
+			}
+			return h, body
+		}
+		wrongHeader, wrongBody := plain(wrong)
+		rightHeader, rightBody := plain(right)
+		if !maps.EqualFunc(rightHeader, wrongHeader, slices.Equal) || !maps.Equal(rightBody, wrongBody) {
+			t.Errorf("answers differ: right %v %v, wrong %v %v", rightHeader, rightBody, wrongHeader, wrongBody)
+		}
+		if code := do(req{addr: guesser, pass: "pw", path: terminal.WSPath}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("right password on %s = %d, want 429", terminal.WSPath, code)
+		}
+	})
+
+	t.Run("parallel guesses share the limit", func(t *testing.T) {
+		do := setup(t, config{})
+		var checked atomic.Int32
+		var wg sync.WaitGroup
+		for range failedAuthBurst * 5 {
+			wg.Go(func() {
+				if do(req{addr: guesser, pass: "wrong"}).Code == http.StatusUnauthorized {
+					checked.Add(1)
+				}
+			})
+		}
+		wg.Wait()
+		if got := checked.Load(); got != failedAuthBurst {
+			t.Errorf("%d of %d parallel guesses were checked, want %d", got, failedAuthBurst*5, failedAuthBurst)
+		}
+	})
+
+	t.Run("another address signs in meanwhile", func(t *testing.T) {
+		do := setup(t, config{})
+		guess(t, do, guesser, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw"}).Code; code != http.StatusOK {
+			t.Errorf("right password from another address = %d, want 200", code)
+		}
+	})
+
+	t.Run("visitors of a trusted proxy are told apart", func(t *testing.T) {
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: trusting("192.0.2.1/32"),
+		}, &ready, nil)
+		get := func(client, pass string) int {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = "192.0.2.1:44444"
+			r.Header.Set("X-Forwarded-For", client)
+			r.SetBasicAuth("admin", pass)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec.Code
+		}
+		for range failedAuthBurst {
+			get(guesser, "wrong")
+		}
+		if code := get(guesser, "pw"); code != http.StatusTooManyRequests {
+			t.Errorf("guesser behind the proxy = %d, want 429", code)
+		}
+		if code := get(owner, "pw"); code != http.StatusOK {
+			t.Errorf("owner behind the same proxy = %d, want 200", code)
+		}
+	})
+
+	t.Run("a proxy no longer trusted speaks for nobody", func(t *testing.T) {
+		var buf bytes.Buffer
+		capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, nil)))
+		var ready health.Status
+		ready.Set(true)
+		trusted := trusting("192.0.2.1/32")
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: func() []netip.Prefix { return trusted.live() },
+		}, &ready, nil)
+		get := func(pass string) int {
+			buf.Reset()
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = "192.0.2.1:44444"
+			r.Header.Set("X-Forwarded-For", guesser)
+			r.SetBasicAuth("admin", pass)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec.Code
+		}
+		for range failedAuthBurst {
+			get("wrong")
+		}
+		if code := get("pw"); code != http.StatusTooManyRequests || !strings.Contains(buf.String(), "client_ip="+guesser) {
+			t.Errorf("while trusted = %d, log %q; want 429 for %s", code, buf.String(), guesser)
+		}
+		trusted = nil
+		if code := get("pw"); code != http.StatusOK || !strings.Contains(buf.String(), "client_ip=192.0.2.1") {
+			t.Errorf("no longer trusted = %d, log %q; want 200 for the peer 192.0.2.1", code, buf.String())
+		}
+	})
+
+	t.Run("a browser that signed in is not locked out by its own address", func(t *testing.T) {
+		do := setup(t, config{})
+		cookie := cookieOf(do(req{addr: owner, pass: "pw"}))
+		if cookie == nil {
+			t.Fatal("signing in set no cookie")
+		}
+		if !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" {
+			t.Errorf("cookie = %+v, want HttpOnly, SameSite=Strict, Path=/", cookie)
+		}
+		guess(t, do, owner, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw", cookie: cookie.Value}).Code; code != http.StatusOK {
+			t.Errorf("known browser = %d, want 200", code)
+		}
+		for name, forged := range map[string]string{
+			"made up": "2001:db8::1/00", "altered": "2001:db8::1/" + strings.SplitN(cookie.Value, "/", 2)[1], "no seal": "x",
+		} {
+			if code := do(req{addr: owner, pass: "pw", cookie: forged}).Code; code != http.StatusTooManyRequests {
+				t.Errorf("%s cookie = %d, want 429", name, code)
+			}
+		}
+	})
+
+	t.Run("a browser is told the shorter of its two waits", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			do := setup(t, config{})
+			cookie := cookieOf(do(req{addr: owner, pass: "pw"})).Value
+			for range failedAuthBurst { // on the browser's own limit
+				do(req{addr: owner, pass: "wrong", cookie: cookie})
+			}
+			synctest.Sleep(10 * time.Minute)
+			guess(t, do, owner, failedAuthBurst) // on the address's, by another browser there
+			rec := do(req{addr: owner, pass: "pw", cookie: cookie})
+			wait, err := strconv.Atoi(rec.Header().Get("Retry-After"))
+			if rec.Code != http.StatusTooManyRequests || err != nil || wait > int((5*time.Minute).Seconds()) {
+				t.Fatalf("answer %d, Retry-After %q, want 429 and at most the browser's 5 minutes", rec.Code, rec.Header().Get("Retry-After"))
+			}
+			synctest.Sleep(time.Duration(wait) * time.Second)
+			if code := do(req{addr: owner, pass: "pw", cookie: cookie}).Code; code != http.StatusOK {
+				t.Errorf("after the wait it was told = %d, want 200", code)
+			}
+		})
+	})
+
+	t.Run("a stolen cookie gives ten guesses and does not block its owner", func(t *testing.T) {
+		do := setup(t, config{})
+		stolen := cookieOf(do(req{addr: owner, pass: "pw"})).Value
+		// Ten on the cookie's limit, then ten on the thief's own address.
+		for i := range failedAuthBurst * 2 {
+			if code := do(req{addr: guesser, pass: "wrong", cookie: stolen}).Code; code != http.StatusUnauthorized {
+				t.Fatalf("wrong password %d with the cookie = %d, want 401 (it opens nothing)", i+1, code)
+			}
+		}
+		if code := do(req{addr: guesser, pass: "pw", cookie: stolen}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("right password after both limits = %d, want 429", code)
+		}
+		if code := do(req{addr: owner, pass: "pw", cookie: stolen}).Code; code != http.StatusOK {
+			t.Errorf("the browser it was stolen from = %d, want 200", code)
+		}
+	})
+
+	t.Run("a cookie of another server run is unknown", func(t *testing.T) {
+		cookie := cookieOf(setup(t, config{})(req{addr: owner, pass: "pw"})).Value
+		do := setup(t, config{})
+		guess(t, do, owner, failedAuthBurst)
+		if code := do(req{addr: owner, pass: "pw", cookie: cookie}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("cookie from before the restart = %d, want 429", code)
+		}
+	})
+
+	t.Run("a block ends 15 minutes after the wrong passwords", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			do := setup(t, config{})
+			guess(t, do, guesser, failedAuthBurst)
+			time.Sleep(15*time.Minute - time.Second)
+			if code := do(req{addr: guesser, pass: "pw"}).Code; code != http.StatusTooManyRequests {
+				t.Errorf("a second before = %d, want 429", code)
+			}
+			time.Sleep(time.Second)
+			if code := do(req{addr: guesser, pass: "pw"}).Code; code != http.StatusOK {
+				t.Errorf("after 15 minutes = %d, want 200", code)
+			}
+		})
+	})
+
+	t.Run("the cookie stays on HTTPS when a trusted proxy serves HTTPS", func(t *testing.T) {
+		const proxy = "192.0.2.1"
+		var ready health.Status
+		ready.Set(true)
+		h := newTestHandler(t, config{
+			username: "admin", password: masked.NewSecret("pw"),
+			trustedProxies: trusting(proxy + "/32"),
+		}, &ready, nil)
+		for name, tc := range map[string]struct {
+			peer, proto string
+			want        bool
+		}{
+			"proxy over HTTPS":           {peer: proxy, proto: "https", want: true},
+			"proxy over HTTP":            {peer: proxy, proto: "http"},
+			"stranger who claims HTTPS":  {peer: guesser, proto: "https"},
+			"direct visitor, plain HTTP": {peer: owner},
+		} {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = tc.peer + ":44444"
+			if tc.proto != "" {
+				r.Header.Set("X-Forwarded-For", owner)
+				r.Header.Set("X-Forwarded-Proto", tc.proto)
+			}
+			r.SetBasicAuth("admin", "pw")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			if c := cookieOf(rec); c == nil || c.Secure != tc.want {
+				t.Errorf("%s: cookie = %v, want Secure=%v", name, c, tc.want)
+			}
+		}
+	})
+
+	t.Run("only the page sets the cookie, and only for the right password", func(t *testing.T) {
+		do := setup(t, config{})
+		if c := cookieOf(do(req{addr: owner, pass: "wrong"})); c != nil {
+			t.Errorf("a wrong password got the cookie %v", c)
+		}
+		if c := cookieOf(do(req{addr: owner, pass: "pw", path: "/style.css"})); c != nil {
+			t.Errorf("/style.css set the cookie %v", c)
+		}
+	})
+
+	t.Run("many addresses together are limited, one that signed in is not", func(t *testing.T) {
+		do := setup(t, config{})
+		// Signed in elsewhere first, so the mark comes from a request with the cookie.
+		cookie := cookieOf(do(req{addr: "192.0.2.30", pass: "pw"}))
+		do(req{addr: owner, pass: "pw", cookie: cookie.Value})
+		for i := range failedAuthOverall / failedAuthBurst {
+			guess(t, do, fmt.Sprintf("198.51.100.%d", i+1), failedAuthBurst)
+		}
+		if code := do(req{addr: "203.0.113.7", pass: "pw"}).Code; code != http.StatusTooManyRequests {
+			t.Errorf("new address after %d wrong passwords overall = %d, want 429", failedAuthOverall, code)
+		}
+		if code := do(req{addr: owner, pass: "pw"}).Code; code != http.StatusOK {
+			t.Errorf("address that signed in before = %d, want 200", code)
+		}
+	})
+}
+
+// TestTerminalCookie pins the way in for a browser that sends no password with a
+// WebSocket: the cookie from the page opens /ws, and nothing else.
+func TestTerminalCookie(t *testing.T) {
+	setup := func(t *testing.T, trusted ...netip.Prefix) func(path string, change func(*http.Request)) *httptest.ResponseRecorder {
+		t.Helper()
+		var ready health.Status
+		ready.Set(true)
+		cfg := config{username: "admin", password: masked.NewSecret("pw"), trustedProxies: func() []netip.Prefix { return trusted }}
+		h := newTestHandler(t, cfg, &ready, nil)
+		return func(path string, change func(*http.Request)) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(http.MethodGet, path, nil)
+			change(r)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec
+		}
+	}
+	login := func(r *http.Request) { r.SetBasicAuth("admin", "pw") }
+	cookieOf := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == terminalCookie {
+				return c
+			}
+		}
+		return nil
+	}
+	with := func(value string) func(*http.Request) {
+		return func(r *http.Request) { r.AddCookie(&http.Cookie{Name: terminalCookie, Value: value}) }
+	}
+
+	t.Run("opens the terminal and nothing else", func(t *testing.T) {
+		get := setup(t)
+		for _, page := range []string{terminal.SessionsPath, terminal.SessionEventsPath} {
+			c := cookieOf(get(page, login))
+			if c == nil {
+				t.Fatalf("logging in at %s set no cookie", page)
+			}
+			if c.Path != terminal.WSPath || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge != 0 || !c.Expires.IsZero() {
+				t.Errorf("cookie from %s = %+v, want Path=%s, HttpOnly, SameSite=Strict, ending with the browser", page, c, terminal.WSPath)
+			}
+			if code := get(terminal.WSPath, with(c.Value)).Code; code != http.StatusOK {
+				t.Errorf("%s with the cookie from %s = %d, want it let through", terminal.WSPath, page, code)
+			}
+		}
+		value := cookieOf(get(terminal.SessionsPath, login)).Value
+		for _, path := range []string{"/", "/style.css", terminal.SessionsPath, terminal.SessionEventsPath, terminal.WSPath + "/x"} {
+			if code := get(path, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("GET %s with the cookie = %d, want 401", path, code)
+			}
+		}
+	})
+
+	t.Run("is not given out without the right password", func(t *testing.T) {
+		get := setup(t)
+		for name, change := range map[string]func(*http.Request){
+			"no password":    func(*http.Request) {},
+			"wrong password": func(r *http.Request) { r.SetBasicAuth("admin", "wrong") },
+		} {
+			if c := cookieOf(get(terminal.SessionsPath, change)); c != nil {
+				t.Errorf("%s: got the cookie %v", name, c)
+			}
+		}
+		for _, path := range []string{"/", "/style.css", terminal.SessionsPath + "X"} {
+			if c := cookieOf(get(path, login)); c != nil {
+				t.Errorf("%s, which a shared cache may keep, set the cookie %v", path, c)
+			}
+		}
+	})
+
+	t.Run("a forged or foreign one is refused", func(t *testing.T) {
+		get := setup(t)
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
+		until, mac, _ := strings.Cut(good, "/")
+		for name, value := range map[string]string{
+			"no signature":     until,
+			"later end":        until + "0/" + mac,
+			"other server run": cookieOf(setup(t)(terminal.SessionsPath, login)).Value,
+			"empty":            "",
+		} {
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("%s: %s = %d, want 401", name, terminal.WSPath, code)
+			}
+		}
+		if code := get(terminal.WSPath, func(r *http.Request) { with(good)(r); r.SetBasicAuth("admin", "wrong") }).Code; code != http.StatusUnauthorized {
+			t.Errorf("a wrong password beside a good cookie = %d, want 401", code)
+		}
+	})
+
+	t.Run("the other cookie's signature does not count", func(t *testing.T) {
+		gate, err := newBasicAuthGate("admin", masked.NewSecret("pw"), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		until := strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+		for cookie, want := range map[string]bool{terminalCookie: true, knownBrowserCookie: false} {
+			r := httptest.NewRequest(http.MethodGet, terminal.WSPath, nil)
+			with(gate.seal(cookie, until))(r)
+			if got := gate.mayOpenTerminal(r); got != want {
+				t.Errorf("a value signed for %s opens the terminal = %v, want %v", cookie, got, want)
+			}
+		}
+	})
+
+	t.Run("no cache may keep an answer that carries it, a refusal included", func(t *testing.T) {
+		get := setup(t)
+		for name, change := range map[string]func(*http.Request){
+			"answer": login,
+			"refusal of a foreign page's write": func(r *http.Request) {
+				login(r)
+				r.Method = http.MethodPost
+				r.Header.Set("Sec-Fetch-Site", "cross-site")
+			},
+		} {
+			rec := get(terminal.SessionsPath, change)
+			if cookieOf(rec) == nil || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
+				t.Errorf("%s: status %d, cookie %v, Cache-Control %q, want the cookie with no-store",
+					name, rec.Code, cookieOf(rec), rec.Header().Get("Cache-Control"))
+			}
+		}
+	})
+
+	t.Run("a planted cookie of the same name does not hide the good one", func(t *testing.T) {
+		get := setup(t)
+		good := cookieOf(get(terminal.SessionsPath, login)).Value
+		if code := get(terminal.WSPath, func(r *http.Request) { with("planted")(r); with(good)(r) }).Code; code != http.StatusOK {
+			t.Errorf("a planted cookie before the good one = %d, want 200", code)
+		}
+	})
+
+	t.Run("two servers at one host name keep apart by port", func(t *testing.T) {
+		get := setup(t)
+		at := func(host string) func(*http.Request) {
+			return func(r *http.Request) { login(r); r.Host = host }
+		}
+		names := map[string]string{}
+		for _, host := range []string{"nas:7681", "nas:7682", "nas"} {
+			for _, c := range get(terminal.SessionsPath, at(host)).Result().Cookies() {
+				names[host] = c.Name
+				for other, want := range map[string]int{host: http.StatusOK, "nas:9999": http.StatusUnauthorized} {
+					code := get(terminal.WSPath, func(r *http.Request) {
+						r.Host = other
+						r.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+					}).Code
+					if code != want {
+						t.Errorf("the cookie of %s at %s = %d, want %d", host, other, code, want)
+					}
+				}
+			}
+		}
+		want := map[string]string{"nas:7681": terminalCookie + "_7681", "nas:7682": terminalCookie + "_7682", "nas": terminalCookie}
+		if !maps.Equal(names, want) {
+			t.Errorf("cookie names = %v, want %v", names, want)
+		}
+	})
+
+	t.Run("ends after a week", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			get := setup(t)
+			value := cookieOf(get(terminal.SessionsPath, login)).Value
+			time.Sleep(7*24*time.Hour - time.Second)
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusOK {
+				t.Errorf("a second before = %d, want 200", code)
+			}
+			time.Sleep(time.Second)
+			if code := get(terminal.WSPath, with(value)).Code; code != http.StatusUnauthorized {
+				t.Errorf("after a week = %d, want 401", code)
+			}
+		})
+	})
+
+	t.Run("stays on HTTPS behind an HTTPS proxy", func(t *testing.T) {
+		get := setup(t, netip.MustParsePrefix("192.0.2.1/32"))
+		for proto, want := range map[string]bool{"https": true, "http": false} {
+			c := cookieOf(get(terminal.SessionsPath, func(r *http.Request) {
+				login(r)
+				r.RemoteAddr = "192.0.2.1:44444"
+				r.Header.Set("X-Forwarded-For", "203.0.113.5")
+				r.Header.Set("X-Forwarded-Proto", proto)
+			}))
+			if c == nil || c.Secure != want {
+				t.Errorf("proxy over %s: cookie %v, want Secure=%v", proto, c, want)
+			}
+		}
+	})
+}
+
 // TestFailedAuthThrottleInertWithoutPassword pins the inert mode. With no
 // AUTH_PASSWORD this app is deliberately unauthenticated — there is no credential
-// to fail — so the throttle must not exist: newHandler builds neither it nor its
-// token bucket, and Chain skips the nil entry. Any 429 here would be a
+// to fail — so the throttle must not exist: newHandler builds no gate, and
+// Chain skips the nil entry. Any 429 here would be a
 // regression that throttled the documented no-auth posture.
 func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	var ready health.Status
@@ -2099,7 +2624,7 @@ func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	h := newTestHandler(t, config{}, &ready, nil)
 	for i := range failedAuthBurst * 3 {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, healthzPath, nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("request %d with no AUTH_PASSWORD = %d, want 200 (the throttle must be absent, not merely lenient)",
 				i+1, rec.Code)
@@ -2108,7 +2633,7 @@ func TestFailedAuthThrottleInertWithoutPassword(t *testing.T) {
 	// Credentials nobody asked for are not a failed attempt either: with the
 	// gate absent there is no verdict to count, so these must pass untouched.
 	for i := range failedAuthBurst * 3 {
-		req := httptest.NewRequest(http.MethodGet, healthzPath, nil)
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.SetBasicAuth("nobody", "whatever")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -2553,12 +3078,16 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 	const attachMsg = "terminal attach attempt"
 	for name, tc := range map[string]struct {
 		host     string
+		password string
 		attempts int
 		want     int
 	}{
 		"host gate refuses": {host: "attacker.example.net", attempts: 1, want: http.StatusForbidden},
 		"basicAuth refuses": {host: "term.example.com", attempts: 1, want: http.StatusUnauthorized},
-		"throttle refuses":  {host: "term.example.com", attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests},
+		"throttle refuses": {
+			host: "term.example.com", password: "wrong",
+			attempts: failedAuthBurst + 1, want: http.StatusTooManyRequests,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -2570,7 +3099,7 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				username:       "admin",
 				password:       masked.NewSecret("pw"),
 				hostPolicy:     hostPolicyFor(t, "term.example.com"),
-				trustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")}, // httptest's RemoteAddr
+				trustedProxies: trusting("192.0.2.1/32"), // httptest's RemoteAddr
 			}
 			h := newTestHandler(t, cfg, &ready, nil)
 
@@ -2582,6 +3111,9 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				req.Header.Set("Upgrade", "websocket")
 				req.Header.Set("Connection", "Upgrade")
 				req.Header.Set("X-Forwarded-For", "203.0.113.9")
+				if tc.password != "" {
+					req.SetBasicAuth("admin", tc.password)
+				}
 				rec = httptest.NewRecorder()
 				h.ServeHTTP(rec, req)
 			}
@@ -2596,7 +3128,7 @@ func TestWSAttachLogIsWiredIntoTheChain(t *testing.T) {
 				}
 			}
 			if line == "" {
-				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate, the throttle and basicAuth (log: %s)", attachMsg, buf.String())
+				t.Fatalf("a refused /ws attach left no %q record; terminal.AttachLog must sit OUTSIDE the host gate and basicAuth (log: %s)", attachMsg, buf.String())
 			}
 			if !strings.Contains(line, "client_ip=203.0.113.9") {
 				t.Errorf("attach line = %q, want client_ip resolved through TRUSTED_PROXIES, which only this chain supplies", line)
@@ -2833,6 +3365,47 @@ func TestCrossOriginChecksEveryWrite(t *testing.T) {
 	}
 }
 
+func TestCrossOriginChecksWebSockets(t *testing.T) {
+	listed := hostPolicyFor(t, "term.example.com")
+	for _, tc := range []struct {
+		name, origin, site string
+		refused            bool
+	}{
+		{name: "own page over plain HTTP", origin: "http://term.example.com:7681"},
+		{name: "own page behind a proxy with TLS", origin: "https://term.example.com:7681"},
+		{name: "a script that says so", site: "same-origin"},
+		{name: "another site", origin: "https://attacker.example.net", site: "cross-site", refused: true},
+		{name: "another site over plain HTTP", origin: "http://attacker.example.net", refused: true},
+		{name: "a script that names nothing", refused: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var ready health.Status
+			ready.Set(true)
+			var hit atomic.Bool
+			h, err := newHandler(&config{hostPolicy: listed}, terminal.SessionHandlers{WS: stubHandler{hit: &hit}, REST: stubHandler{}, Events: stubHandler{}}, &ready)
+			if err != nil {
+				t.Fatalf("newHandler() error: %v", err)
+			}
+			req := httptest.NewRequest(http.MethodGet, "http://term.example.com:7681"+terminal.WSPath, http.NoBody)
+			req.Header.Set("Connection", "Upgrade")
+			req.Header.Set("Upgrade", "websocket")
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.site != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.site)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			var env httpserver.ErrorResponse
+			_ = json.Unmarshal(rec.Body.Bytes(), &env)
+			if hit.Load() == tc.refused || tc.refused && (rec.Code != http.StatusForbidden || env.Code != "cross_origin_refused") {
+				t.Errorf("answered %d %q, reached the terminal %t, want refused %t", rec.Code, rec.Body.String(), hit.Load(), tc.refused)
+			}
+		})
+	}
+}
+
 // TestNoDiagnosticRoutesOnThisSurface pins the route table's shape. The engine's mount
 // contract is that only its documented set appears, and this app adds exactly /healthz and
 // the static root, so no profiling or engine-internal path may answer on what is an
@@ -2894,25 +3467,6 @@ func TestSessionSurfaceIsNeverCacheable(t *testing.T) {
 		if !strings.Contains(cc, "no-store") {
 			t.Errorf("%s %s (status %d) Cache-Control = %q, want it to carry no-store: the session id is an attach capability", tc.method, tc.path, rec.Code, cc)
 		}
-	}
-}
-
-// TestWarnIfPID1StaysSilentUnderAnInit pins the half of the PID-1 guard a test can reach:
-// with an init present this process is not PID 1, so nothing is warned. It is what
-// regresses if the condition is ever inverted.
-//
-// Not parallel: it replaces the process-global logger.
-func TestWarnIfPID1StaysSilentUnderAnInit(t *testing.T) {
-	if os.Getpid() == 1 {
-		t.Skip("the test binary IS pid 1 here, so the silent case is unreachable")
-	}
-	var buf bytes.Buffer
-	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
-
-	warnIfPID1()
-
-	if buf.Len() != 0 {
-		t.Errorf("warnIfPID1() warned while not running as PID 1: %s", buf.String())
 	}
 }
 
