@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"github.com/cplieger/go/slogx/capture"
+	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 
 // mainChildEnv and mainChildArg together make the test binary run main instead
@@ -435,14 +437,7 @@ func TestServeFailureRecordsNeverCarryTheAddress(t *testing.T) {
 // TestRun_trustsTheProxiesOfTheSetting pins that a started server uses
 // TRUSTED_PROXIES: a request the proxy hands on is logged as its visitor's.
 func TestRun_trustsTheProxiesOfTheSetting(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	if err := ln.Close(); err != nil {
-		t.Fatal(err)
-	}
+	addr := freeAddr(t)
 	setServerEnv(t, map[string]string{"LISTEN_ADDR": addr, "AUTH_PASSWORD": "pw", "TRUSTED_PROXIES": "127.0.0.1"})
 
 	stderr, records, code := runMainChild(t, childRun{onRecord: func(rec map[string]string, child *os.Process) {
@@ -471,4 +466,62 @@ func TestRun_trustsTheProxiesOfTheSetting(t *testing.T) {
 	if !slices.ContainsFunc(records, func(rec map[string]string) bool { return rec["client_ip"] == "203.0.113.7" }) {
 		t.Errorf("stderr = %q, want a request line for the forwarded visitor 203.0.113.7", stderr)
 	}
+}
+
+// TestRun_refusesATerminalBeyondTheSetting pins that a started server keeps
+// MAX_SESSIONS: with one terminal allowed the second is refused by code.
+func TestRun_refusesATerminalBeyondTheSetting(t *testing.T) {
+	addr := freeAddr(t)
+	setServerEnv(t, map[string]string{
+		"LISTEN_ADDR": addr, "AUTH_PASSWORD": "pw", "MAX_SESSIONS": "1", "SESSION_CMD": "/bin/cat",
+	})
+	var answers []string
+	stderr, _, code := runMainChild(t, childRun{onRecord: func(rec map[string]string, child *os.Process) {
+		if rec["msg"] != "web-terminal-server listening" {
+			return
+		}
+		for range 2 {
+			req, reqErr := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+addr+terminal.SessionsPath, http.NoBody)
+			if reqErr != nil {
+				t.Error(reqErr)
+				break
+			}
+			req.SetBasicAuth("admin", "pw")
+			req.Header.Set("Sec-Fetch-Site", "same-origin")
+			resp, doErr := http.DefaultClient.Do(req)
+			if doErr != nil {
+				t.Error(doErr)
+				break
+			}
+			body, readErr := io.ReadAll(resp.Body)
+			if err := errors.Join(readErr, resp.Body.Close()); err != nil {
+				t.Error(err)
+			}
+			answers = append(answers, strconv.Itoa(resp.StatusCode)+" "+string(body))
+		}
+		if err := child.Signal(syscall.SIGTERM); err != nil {
+			t.Error(err)
+		}
+	}})
+	if code != 0 {
+		t.Errorf("exit status = %d, want 0 (stderr %q)", code, stderr)
+	}
+	if len(answers) != 2 || !strings.HasPrefix(answers[0], "201 ") ||
+		!strings.HasPrefix(answers[1], "409 ") || !strings.Contains(answers[1], `"code":"session_limit"`) {
+		t.Errorf("two creates = %q, want 201 and 409 session_limit", answers)
+	}
+}
+
+// freeAddr is a loopback address nothing listens on.
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return addr
 }

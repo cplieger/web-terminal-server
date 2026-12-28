@@ -28,7 +28,7 @@ A startup failure ends with exactly one final `ERROR` line, `web-terminal-server
 
 | `stage` | What failed |
 | --- | --- |
-| `config` | The environment is invalid, such as a bad `WORK_DIR`, an empty `SESSION_CMD`, or an unreadable `PERSIST_SCROLLBACK`, `SCROLLBACK` or `IDLE_TIMEOUT`. |
+| `config` | The environment is invalid, such as a bad `WORK_DIR`, an empty `SESSION_CMD`, or an unreadable `PERSIST_SCROLLBACK`, `SCROLLBACK`, `MAX_SESSIONS` or `IDLE_TIMEOUT`. |
 | `static` | The bundled web page or its Content-Security-Policy is unusable. This is a build defect, not a setting, and no environment change fixes it. |
 | `listen` | The address in `LISTEN_ADDR` could not be bound. |
 | `serve` | The HTTP server stopped with an error while running, such as the listener failing to accept connections. |

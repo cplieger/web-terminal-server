@@ -71,7 +71,7 @@ func setServerEnv(t *testing.T, over map[string]string) {
 	for _, k := range []string{
 		"LISTEN_ADDR", "SESSION_CMD", "WORK_DIR", "SCROLLBACK",
 		"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_PASSWORD_FILE", "IDLE_TIMEOUT", "TRUSTED_PROXIES",
-		"ALLOWED_HOSTS", "PERSIST_SCROLLBACK", "LOG_LEVEL",
+		"ALLOWED_HOSTS", "PERSIST_SCROLLBACK", "LOG_LEVEL", "MAX_SESSIONS",
 	} {
 		t.Setenv(k, "") // registers the restore of the prior value
 		if err := os.Unsetenv(k); err != nil {
@@ -257,19 +257,21 @@ func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
 	}
 }
 
-// TestLoadConfigScrollbackHonoursDeepValues pins that there is no upper bound to
-// trip over: an operator asking for far more history than any session will reach
-// is how this family spells "never truncate", and the engine's ring allocates
-// only what it fills, so the number costs nothing until it is used.
-func TestLoadConfigScrollbackHonoursDeepValues(t *testing.T) {
-	const deep = 50_000_000
-	setServerEnv(t, map[string]string{"SCROLLBACK": strconv.Itoa(deep)})
+// TestLoadConfigScrollbackLowersTooDeepValues pins that a depth beyond the engine's
+// largest one is lowered to it, with one warning that names the setting alone.
+func TestLoadConfigScrollbackLowersTooDeepValues(t *testing.T) {
+	var buf bytes.Buffer
+	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	setServerEnv(t, map[string]string{"SCROLLBACK": "50000000", "ALLOWED_HOSTS": "localhost"})
 	cfg, err := loadConfig()
 	if err != nil {
 		t.Fatalf("loadConfig() error: %v", err)
 	}
-	if cfg.scrollback == nil || *cfg.scrollback != deep {
-		t.Errorf("scrollback = %v, want %d honoured as given", cfg.scrollback, deep)
+	if cfg.scrollback == nil || *cfg.scrollback != 1_000_000 {
+		t.Errorf("scrollback = %v, want a million", cfg.scrollback)
+	}
+	if log := buf.String(); !strings.Contains(log, "SCROLLBACK is above the largest depth") || strings.Contains(log, "50000000") {
+		t.Errorf("warning = %q, want it to name SCROLLBACK without the operator's value", log)
 	}
 }
 
@@ -1008,6 +1010,27 @@ func TestRouteWSReachesTerminal(t *testing.T) {
 	}
 	if rec.Body.String() != "ws-stub" {
 		t.Errorf("/ws body = %q, want %q", rec.Body.String(), "ws-stub")
+	}
+}
+
+// TestLoadConfigMaxSessions pins MAX_SESSIONS as docs/configuration.md states it: 50
+// when unset, a number as given, 0 for no limit, and no start with anything else.
+func TestLoadConfigMaxSessions(t *testing.T) {
+	for value, want := range map[string]int{"": 50, "3": 3, "0": 0} {
+		setServerEnv(t, map[string]string{"MAX_SESSIONS": value})
+		cfg, err := loadConfig()
+		if err != nil {
+			t.Fatalf("loadConfig() with MAX_SESSIONS=%q: %v", value, err)
+		}
+		if cfg.maxSessions != want {
+			t.Errorf("MAX_SESSIONS=%q gives %d, want %d", value, cfg.maxSessions, want)
+		}
+	}
+	for _, value := range []string{"-1", "many", "1.5"} {
+		setServerEnv(t, map[string]string{"MAX_SESSIONS": value})
+		if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "MAX_SESSIONS") {
+			t.Errorf("loadConfig() with MAX_SESSIONS=%q = %v, want an error naming MAX_SESSIONS", value, err)
+		}
 	}
 }
 
