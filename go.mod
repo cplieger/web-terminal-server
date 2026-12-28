@@ -7,11 +7,11 @@ require (
 	github.com/cplieger/go/errcode v1.0.0-dev.9
 	github.com/cplieger/go/health/v2 v2.1.0-dev.17
 	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.85
-	github.com/cplieger/go/httpwire v1.0.0-dev.115
+	github.com/cplieger/go/httpwire v1.0.0-dev.116
 	github.com/cplieger/go/masked v1.1.0-dev.4
 	github.com/cplieger/go/slogx v1.2.0-dev.8
 	github.com/cplieger/go/textsafe v1.2.0-dev.4
-	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.126
+	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.134
 	golang.org/x/sys v0.51.0
 )
 
