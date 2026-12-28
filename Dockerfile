@@ -246,7 +246,8 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # bash for the default command; curl and ca-certificates for HTTPS from the
-# shell. Operators who set a different SESSION_CMD layer their own tools on top.
+# shell; tini, see ENTRYPOINT. Operators who set a different SESSION_CMD layer their
+# own tools on top.
 
 # PKG_REFRESH busts this layer's cache so `apt-get upgrade` runs on each release
 # build (CI passes today's UTC date); the `echo` consumes it, because BuildKit
@@ -259,7 +260,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN echo "OS package refresh: ${PKG_REFRESH}" \
     && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-    bash ca-certificates curl \
+    bash ca-certificates curl tini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /web-terminal-server /usr/local/bin/web-terminal-server
@@ -276,4 +277,7 @@ EXPOSE 7681
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["/usr/local/bin/web-terminal-server", "health"]
 
-ENTRYPOINT ["/usr/local/bin/web-terminal-server"]
+# tini collects what a session leaves behind: a process whose parent ended goes to the
+# container's first process, and the server waits only for those it started itself. -s
+# lets it do so also behind another init, which `init: true` in compose puts first.
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/bin/web-terminal-server"]

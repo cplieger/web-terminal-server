@@ -43,8 +43,6 @@ services:
     image: ghcr.io/cplieger/web-terminal-server:latest
     container_name: web-terminal-server
     restart: unless-stopped
-    # Required. An init at PID 1 cleans up the processes each terminal leaves behind.
-    init: true
 
     environment:
       # Change this before the first start. Without a password there is no login.
@@ -125,7 +123,6 @@ Whoever passes the login gets a shell inside the container, as root by default. 
 An unhealthy container means the server is not answering its health check, or a shutdown has begun. Docker does not restart the container for it, so `docker ps` shows `unhealthy` while the container keeps running. Docker health alerts nobody by itself. To be told when the server is down, set up a probe as [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) describes.
 
 - `docker ps` shows `unhealthy` while the page works. This happens when `LISTEN_ADDR` names one address or host name that `ALLOWED_HOSTS` leaves out. Add it to `ALLOWED_HOSTS`. Only `localhost` and loopback addresses such as `127.0.0.1` need no entry.
-- The log warns that the server runs as PID 1. Add `init: true` to the service, or `--init` to `docker run`.
 - The browser shows `host not allowed`. Add that host name to `ALLOWED_HOSTS`.
 - The page loads but says `Could not open a terminal`, and the browser's network panel shows `403` with the code `cross_origin_refused`. Open the page at a name or address `ALLOWED_HOSTS` lists, `localhost` included. A script sends `Sec-Fetch-Site: same-origin`.
 - The container stops with `web-terminal-server exited with error`. Its `error` field names the problem and its `stage` field names the step that failed.
