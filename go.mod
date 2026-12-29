@@ -6,7 +6,7 @@ require (
 	github.com/cplieger/go/envx/v3 v3.0.0-dev.26
 	github.com/cplieger/go/errcode v1.0.0-dev.10
 	github.com/cplieger/go/health/v2 v2.1.0-dev.18
-	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.87
+	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.88
 	github.com/cplieger/go/httpwire v1.0.0-dev.116
 	github.com/cplieger/go/masked v1.1.0-dev.5
 	github.com/cplieger/go/slogx v1.2.0-dev.8
