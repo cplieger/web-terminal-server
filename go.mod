@@ -11,7 +11,7 @@ require (
 	github.com/cplieger/go/masked v1.1.0-dev.5
 	github.com/cplieger/go/slogx v1.2.0-dev.8
 	github.com/cplieger/go/textsafe v1.2.0-dev.4
-	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.134
+	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.137
 	golang.org/x/sys v0.51.0
 )
 
