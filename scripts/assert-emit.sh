@@ -1,63 +1,67 @@
 #!/usr/bin/env bash
-# Asserts every module the page's importmap references was actually emitted,
-# and every bare specifier an emitted vendor module imports is mapped. Both lists
-# are DERIVED rather than hardcoded, so a library moving a module or importing a
-# new one fails here instead of in the browser, where it leaves the page blank.
+# Fails when the page asks for a file that the image does not serve: a module that its
+# script reaches by any import, or a file that index.html names. Either leaves the page
+# blank or bare in the browser while the build stays green. tsc walks the imports, with
+# the page's import map as its only map of bare names, so nothing here reads JavaScript.
+# At the end it takes one module away and wants to hear of it, so a tsc that changes
+# what it says cannot turn this check silent.
 #
-# Usage: assert-emit.sh <index.html> <static-root>
+# Usage: assert-emit.sh <tsc> <index.html> <static-root>
 set -euo pipefail
 
-[ $# -eq 2 ] || {
-  printf 'usage: assert-emit.sh <index.html> <static-root>\n' >&2
+[ $# -eq 3 ] || {
+  printf 'usage: assert-emit.sh <tsc> <index.html> <static-root>\n' >&2
   exit 2
 }
-page=$1
-root=$2
+tsc=$1
+page=$2
+root=$3
 
-[ -f "$page" ] || {
-  printf 'ERROR page-missing: %s\n' "$page" >&2
+fail() {
+  printf 'ERROR %s\n' "$1" >&2
   exit 1
 }
 
-targets=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | grep -o '"/[^"]*"' | tr -d '"' || true)
-if [ -z "$targets" ]; then
-  printf 'ERROR importmap-empty: no module paths extracted from %s (the extraction is broken, or the page lost its importmap)\n' "$page" >&2
-  exit 1
-fi
+# "name": "/path" becomes "name": ["./static/path"], the form of tsc's `paths`.
+paths=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" \
+  | sed -nE 's#^[[:space:]]*("[^"]+"):[[:space:]]*"(/[^"]+)",?[[:space:]]*$#\1: ["./static\2"]#p')
+[ -n "$paths" ] || fail "importmap-empty: no module of an import map read from $page"
 
-# A key is read only from a line whose value is a path, so the map's "imports"
-# wrapper is not taken for one.
-keys=$(sed -n '/<script type="importmap">/,/<\/script>/p' "$page" | sed -n 's/^[[:space:]]*"\([^"]*\)":[[:space:]]*"\/.*/\1/p')
-# tsc prints each static import or re-export on one line, so a line match finds
-# them all, in either quote style, and takes the specifier whatever follows its
-# closing quote (a semicolon, a comment, an import attribute). A dynamic import()
-# is matched anywhere on a line by its leading string literal, so a concatenation
-# is checked as that literal prefix and a fully computed specifier is not seen.
-q=\"\'
-static_re="s/^(import|export)\\b[^$q]*\\bfrom [$q]([^$q./][^$q]*)[$q].*\$/\\2/p; s/^import [$q]([^$q./][^$q]*)[$q].*\$/\\1/p"
-dynamic_re="\\bimport\\([[:space:]]*[$q][^$q./][^$q]*[$q]"
-specs=$({
-  find "$root/vendor" -type f -name '*.js' -exec sed -nE "$static_re" {} +
-  find "$root/vendor" -type f -name '*.js' -exec grep -ohE "$dynamic_re" {} + \
-    | sed -E "s/^import\\([[:space:]]*[$q]//; s/[$q]\$//" || true
-} | sort -u)
-if [ -z "$specs" ]; then
-  printf 'ERROR vendor-imports-empty: no bare import found under %s/vendor (the extraction is broken, or nothing was emitted)\n' "$root" >&2
-  exit 1
-fi
+# A copy, because tsc would find a name that the map lacks in a node_modules above.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -R "$root" "$work/static"
+cat >"$work/tsconfig.json" <<JSON
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true, "strict": false, "types": [],
+    "module": "esnext", "moduleResolution": "bundler", "target": "esnext",
+    "noUncheckedSideEffectImports": true,
+    "paths": { $(paste -sd, - <<<"$paths") }
+  },
+  "files": ["./static/app.js"]
+}
+JSON
 
-status=0
-for s in $specs; do
-  if ! grep -qxF -- "$s" <<<"$keys"; then
-    printf 'ERROR importmap-unmapped: a vendored module imports %s, which the importmap in %s does not map\n' "$s" "$page" >&2
-    status=1
-  fi
+# Prints each import that leads nowhere: TS2307 no such module, TS2882 the same for an
+# import without names, TS2306 a file that holds no module, TS6053 no app.js; and each
+# name that its module does not have, as between two libraries whose versions do not fit:
+# TS2305, TS2614, TS2724, and TS1192 for a default.
+missing_modules() {
+  local said
+  said=$("$tsc" --project "$work/tsconfig.json" --pretty false 2>&1) || true
+  grep -E 'error TS(2307|2882|2306|6053|18003|2305|2614|2724|1192):' <<<"$said" || true
+}
+
+missing=$(missing_modules)
+[ -z "$missing" ] || fail "page-import-missing: the page imports what is not served:
+$missing"
+
+named=$(grep -oE '(href|src)="/[^"]+"' "$page" | sed -E 's/^[a-z]+="(.*)"$/\1/')
+for file in $named; do
+  [ -s "$root$file" ] || fail "page-file-missing: $page names $file, which is absent or empty"
 done
-for t in $targets; do
-  f="$root${t}"
-  if [ ! -s "$f" ]; then
-    printf 'ERROR tsc-emit-missing: the page imports %s but %s is absent or empty\n' "$t" "$f" >&2
-    status=1
-  fi
-done
-exit "$status"
+
+taken=$(sed -nE '1s#.*\["\./static(/[^"]+)"\].*#\1#p' <<<"$paths")
+rm "$work/static$taken"
+[ -n "$(missing_modules)" ] || fail "check-silent: $taken was taken away and tsc did not say so"

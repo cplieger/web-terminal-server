@@ -100,7 +100,7 @@ RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/w
 # and process substitution below undefined; drop it when upstream fixes that.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Compile the packages to static/vendor/, assert the emit and bundle the CSS. tsc is
+# Compile the packages to static/vendor/ and bundle the CSS. tsc is
 # not a bundler: the committed static/index.html importmap resolves the bare specifiers
 # it leaves, and the committed static/app.js is the entry, so no app code compiles here.
 # Keep the cplieger-ui compilation roots in sync with the @cplieger/ui targets in
@@ -114,7 +114,6 @@ RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc cplieger-ui \
         /tmp/cplieger-ui/src static/vendor/cplieger-ui \
         feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts layout/splitter/splitter.ts && \
-    bash scripts/assert-emit.sh static/index.html static && \
     bash scripts/css-bundle.sh node_modules/@cplieger/web-terminal-ui/css static/style.css && \
     for pkg in web-terminal-engine web-terminal-ui; do \
       cp "node_modules/@cplieger/$pkg/LICENSE" "node_modules/@cplieger/$pkg/NOTICE" "static/vendor/cplieger-$pkg/" || exit 1; \
@@ -203,7 +202,8 @@ RUN set -eu; mkdir -p static/vendor/fonts && \
 # dropping this step degrades to revalidation instead of to a stale face. index.html is
 # rewritten too: its font preload gates the first frame, so a stale href there spends a
 # round trip on a 404 instead of starting the fetch the hint exists for.
-RUN bash scripts/font-fingerprint.sh static/vendor/fonts static/style.css static/index.html
+RUN bash scripts/font-fingerprint.sh static/vendor/fonts static/style.css static/index.html && \
+    bash scripts/assert-emit.sh /tmp/package/lib/tsc static/index.html static
 
 # Cell-contract gate: the overlay's glyphs are drawn for one cell, and the overlay
 # pin and the UI pin move in separate Renovate PRs, so a bump that moves the cell
