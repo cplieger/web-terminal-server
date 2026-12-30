@@ -7,7 +7,7 @@ require (
 	github.com/cplieger/go/health/v2 v2.1.0-dev.19
 	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.90
 	github.com/cplieger/go/httpwire v1.0.0-dev.121
-	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.145
+	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147
 	golang.org/x/sys v0.51.0
 )
 

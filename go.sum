@@ -14,8 +14,8 @@ github.com/cplieger/go/sse/v3 v3.0.0-dev.53 h1:Ns5WmNBYmJVY9gWYPO09+bxkIq9iaQJk/
 github.com/cplieger/go/sse/v3 v3.0.0-dev.53/go.mod h1:N633lTbttI4MfrmKc5k866abLOAvtGAGaYQK9iBt/pc=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.27 h1:JMM3l102ckVKrdcvwaVDwbkWU7xaEV+6eN9wMbXMrlo=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.27/go.mod h1:T2Sf1vrn1ttglJlZRi2WBLJ2gEYXGFAg55kZeEmo2Rw=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.145 h1:6Hh61BI20KjKLCZHNUhXZrSllbsTk/QV7K1Mzl8XtoY=
-github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.145/go.mod h1:WivoGoczlqGgkvclHZco9250ZZzcCaIiLov/my6wJgQ=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147 h1:VwiqV43URKSwyDnDDIGd4qD62JJ1hzWnOP7iao219DM=
+github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147/go.mod h1:WivoGoczlqGgkvclHZco9250ZZzcCaIiLov/my6wJgQ=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
 golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=
