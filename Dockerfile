@@ -72,13 +72,13 @@ ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.141
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=1e8c183e4f1a29dc991808e6a967618b295dd525fff55f6c0344f87df4663004
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.36
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.37
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=c192ff179352fad4f9bb801ff0b165616cd0a82907b0505656a455d01ca523b6
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=38fae0b3e68d0233f6f27bce02dc93f32d6a3dfffe86591aa8eb92a99d996d73
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.155
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.157
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=89e47c63a086b3f0f71a8025f471fa801ae08d2300e65d9a510063acca286586
+ARG CPLIEGER_UI_SHA256=d761718b82665a0f03d6dcfb4a0db5d335aa2d8b81d282aa10ab973dfa185b98
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
