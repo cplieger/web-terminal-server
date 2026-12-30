@@ -602,7 +602,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// Precedes basicAuth (a disallowed host never reaches credential
 		// evaluation) and crossOrigin (rebinding makes Origin and Host agree,
 		// defeating the origin check alone).
-		cfg.hostPolicy.Middleware(errorResponder),
+		hostGate(cfg.hostPolicy, cfg.addr),
 		// Directly below the host check and above exceptHealthz's path
 		// match, where CanonicalPaths' docs place it, so a non-canonical
 		// path answers 400 before the login check.
@@ -614,6 +614,23 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		crossOrigin(cfg.hostPolicy),
 	)
 	return handler, nil
+}
+
+// hostGate is hosts' check, and lets the image's healthcheck in where it asks: a request for
+// /healthz whose Host is the address in addr, LISTEN_ADDR, which ALLOWED_HOSTS need not name.
+func hostGate(hosts *httpserver.HostPolicy, addr string) httpserver.Middleware {
+	host, _, _ := net.SplitHostPort(addr) // an address that cannot be split fails at its bind
+	own, _ := httpserver.ParseHostSetting("LISTEN_ADDR", []string{host})
+	return func(next http.Handler) http.Handler {
+		checked := hosts.Middleware(errorResponder)(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == healthzPath && own.Allows(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			checked.ServeHTTP(w, r)
+		})
+	}
 }
 
 const (
