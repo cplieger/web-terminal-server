@@ -41,7 +41,7 @@ The image is on GitHub Container Registry and on Docker Hub as `cplieger/web-ter
 ```yaml
 services:
   web-terminal-server:
-    image: ghcr.io/cplieger/web-terminal-server:latest
+    image: ghcr.io/cplieger/web-terminal-server:v2
     container_name: web-terminal-server
     restart: unless-stopped
 
