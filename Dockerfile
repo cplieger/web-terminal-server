@@ -76,9 +76,9 @@ ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.36
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=c192ff179352fad4f9bb801ff0b165616cd0a82907b0505656a455d01ca523b6
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.151
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.154
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=6164aa1bd006ae81c1b4487857a1ffdfb103cc50e25fcad8e6ad865d181422ca
+ARG CPLIEGER_UI_SHA256=7d72e807f81fa3819548dfea774ea68c074517819a1cb4a7398d8e9d408b0e27
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
