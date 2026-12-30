@@ -95,7 +95,7 @@ Each setting is an environment variable in `compose.yaml`. The server reads them
 | `PERSIST_SCROLLBACK` | Keep each tab's newest 200 lines in the browser, so a reloaded page fills in faster. `false` turns it off. | `true` |
 | `SCROLLBACK` | Lines of history kept per terminal on the server. | `100000` |
 | `TRUSTED_PROXIES` | The address of your reverse proxy, or its network, such as `172.18.0.0/16`. The server then takes the real client from the proxy's `X-Forwarded-For` header, for the access log and for the limit on wrong logins. Every machine in that network can claim to be any visitor. Leave it empty if you have no proxy. | _(unset)_ |
-| `LISTEN_ADDR` | Listen address as `host:port`. If you name one address here, such as `192.0.2.10:7681`, the server also answers on `127.0.0.1` inside the container, for its own healthcheck. | `:7681` |
+| `LISTEN_ADDR` | Listen address as `host:port`. The healthcheck asks the same address, or `127.0.0.1` when the host part is empty. To open the page at an address you name here, such as `192.0.2.10:7681`, list it in `ALLOWED_HOSTS`. The healthcheck needs no entry. | `:7681` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` with a warning. | `info` |
 
 [Configuration](docs/configuration.md) has the details of each setting.

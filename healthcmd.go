@@ -21,5 +21,5 @@ func listenAddr() string {
 // healthCommand is the image's healthcheck: it asks /healthz on the address
 // listenAddr binds and returns the exit code, writing each failure to w.
 func healthCommand(w io.Writer, addr string) int {
-	return probe.CheckSetting(w, healthProbeTimeout, "LISTEN_ADDR", probeAddr(addr), healthzPath)
+	return probe.CheckSetting(w, healthProbeTimeout, "LISTEN_ADDR", addr, healthzPath)
 }

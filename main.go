@@ -442,14 +442,14 @@ func run() error {
 	// hijacked /ws stream's lifetime). WithSlogErrorLog routes net/http's own
 	// connection-level lines into slog at Error, since an accept loop that
 	// can't accept is an outage for a process that exists only to serve this.
-	newServer := func() *http.Server {
-		srv := httpserver.New(handler, httpserver.WithSlogErrorLog(slog.LevelError))
-		// BaseContext lets run cancel every in-flight request on shutdown: the
-		// always-open SSE handler returns only on r.Context().Done(), and
-		// srv.Shutdown never interrupts an active stream.
-		srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
-		return srv
-	}
+	srv := httpserver.New(handler,
+		httpserver.WithSlogErrorLog(slog.LevelError),
+	)
+
+	// BaseContext lets run cancel every in-flight request on shutdown: the
+	// always-open SSE handler returns only on r.Context().Done(), and
+	// srv.Shutdown never interrupts an active stream.
+	srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -458,7 +458,6 @@ func run() error {
 	if err != nil {
 		return atStage(stageListen, err)
 	}
-	serveLoopback(ctx, ln, newServer())
 
 	// The effective retained-history depth, resolved for the log: when this
 	// app omits the option that number lives in the engine.
@@ -477,7 +476,7 @@ func run() error {
 	// teardown. The pre-drain hook drains the health verdict and cancels
 	// in-flight contexts before the drain starts, so /healthz reports 503
 	// during the window and open SSE streams unblock (see BaseContext above).
-	if err := httpserver.Run(ctx, newServer(), ln,
+	if err := httpserver.Run(ctx, srv, ln,
 		httpserver.WithTeardown(shutdownSessions),
 		httpserver.WithShutdownGrace(shutdownGrace),
 		httpserver.WithPreDrain(func(context.Context) {
@@ -603,7 +602,7 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		// Precedes basicAuth (a disallowed host never reaches credential
 		// evaluation) and crossOrigin (rebinding makes Origin and Host agree,
 		// defeating the origin check alone).
-		cfg.hostPolicy.Middleware(errorResponder),
+		hostGate(cfg.hostPolicy, cfg.addr),
 		// Directly below the host check and above exceptHealthz's path
 		// match, where CanonicalPaths' docs place it, so a non-canonical
 		// path answers 400 before the login check.
@@ -615,6 +614,23 @@ func newHandler(cfg *config, h terminal.SessionHandlers, ready health.Signal) (h
 		crossOrigin(cfg.hostPolicy),
 	)
 	return handler, nil
+}
+
+// hostGate is hosts' check, and lets the image's healthcheck in where it asks: a request for
+// /healthz whose Host is the address in addr, LISTEN_ADDR, which ALLOWED_HOSTS need not name.
+func hostGate(hosts *httpserver.HostPolicy, addr string) httpserver.Middleware {
+	host, _, _ := net.SplitHostPort(addr) // an address that cannot be split fails at its bind
+	own, _ := httpserver.ParseHostSetting("LISTEN_ADDR", []string{host})
+	return func(next http.Handler) http.Handler {
+		checked := hosts.Middleware(errorResponder)(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == healthzPath && own.Allows(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			checked.ServeHTTP(w, r)
+		})
+	}
 }
 
 const (

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -128,32 +127,32 @@ func TestHealthCommand_probesTheNamedAddress(t *testing.T) {
 	}
 }
 
-// TestHealthProbe_singleAddressBindNeedsItsEntry pins the host gate for a bind on
-// one address that is not loopback: a request from that address to itself passes
-// only when ALLOWED_HOSTS lists the address. Rootless Podman hands on a published
-// port's visitors in exactly that form, so it proves nothing about the caller.
-func TestHealthProbe_singleAddressBindNeedsItsEntry(t *testing.T) {
-	var ready health.Status
-	ready.Set(true)
-
-	local := &net.TCPAddr{IP: net.ParseIP("192.0.2.5"), Port: 7681}
+// The healthcheck asks at the address LISTEN_ADDR names, so /healthz answers there without
+// an entry in ALLOWED_HOSTS. Nothing else does, and no other host gets the verdict.
+func TestHostGate_letsTheHealthcheckInAtItsOwnAddress(t *testing.T) {
 	for name, tc := range map[string]struct {
-		hosts string
-		want  int
+		listen, url string
+		want        int
 	}{
-		"left out": {"term.example.com", http.StatusForbidden},
-		"listed":   {"term.example.com,192.0.2.5", http.StatusOK},
+		"the healthcheck":                {"192.0.2.5:7681", "http://192.0.2.5:7681" + healthzPath, http.StatusOK},
+		"over IPv6":                      {"[2001:db8::5]:7681", "http://[2001:db8::5]:7681" + healthzPath, http.StatusOK},
+		"by the name it is bound to":     {"box.example:7681", "http://box.example:7681" + healthzPath, http.StatusOK},
+		"the page at that address":       {"192.0.2.5:7681", "http://192.0.2.5:7681/", http.StatusForbidden},
+		"the tabs at that address":       {"192.0.2.5:7681", "http://192.0.2.5:7681/api/sessions", http.StatusForbidden},
+		"another host":                   {"192.0.2.5:7681", "http://attacker.example" + healthzPath, http.StatusForbidden},
+		"another host at every address":  {":7681", "http://attacker.example" + healthzPath, http.StatusForbidden},
+		"no list for a bind on them all": {"0.0.0.0:7681", "http://192.0.2.5:7681" + healthzPath, http.StatusForbidden},
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := newTestHandler(t, config{hostPolicy: hostPolicyFor(t, strings.Split(tc.hosts, ",")...)}, &ready, nil)
-
-			req := httptest.NewRequest(http.MethodGet, "http://192.0.2.5:7681"+healthzPath, http.NoBody)
-			req = req.WithContext(context.WithValue(req.Context(), http.LocalAddrContextKey, local))
+			var ready health.Status
+			ready.Set(true)
+			h := newTestHandler(t, config{addr: tc.listen, hostPolicy: hostPolicyFor(t, "term.example.com")}, &ready, nil)
+			req := httptest.NewRequest(http.MethodGet, tc.url, http.NoBody)
 			req.RemoteAddr = "192.0.2.5:54321"
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 			if rec.Code != tc.want {
-				t.Errorf("GET %s from the bound address = %d, want %d", healthzPath, rec.Code, tc.want)
+				t.Errorf("GET %s = %d, want %d", tc.url, rec.Code, tc.want)
 			}
 		})
 	}
