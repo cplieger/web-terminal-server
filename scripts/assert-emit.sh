@@ -44,11 +44,13 @@ cat >"$work/tsconfig.json" <<JSON
 JSON
 
 # Prints each import that leads nowhere: TS2307 no such module, TS2882 the same for an
-# import without names, TS2306 a file that holds no module, TS6053 no app.js.
+# import without names, TS2306 a file that holds no module, TS6053 no app.js; and each
+# name that its module does not have, as between two libraries whose versions do not fit:
+# TS2305, TS2614, TS2724, and TS1192 for a default.
 missing_modules() {
   local said
   said=$("$tsc" --project "$work/tsconfig.json" --pretty false 2>&1) || true
-  grep -E 'error TS(2307|2882|2306|6053|18003):' <<<"$said" || true
+  grep -E 'error TS(2307|2882|2306|6053|18003|2305|2614|2724|1192):' <<<"$said" || true
 }
 
 missing=$(missing_modules)
