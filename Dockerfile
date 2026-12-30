@@ -72,13 +72,13 @@ ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.145
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
 ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=cede022fec6d73cc1874dc85e92b18c45651d7ad14d38a34783a5b534443aa66
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.40
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.43
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=084849ab069dcc4321e37024aa68982a256a61d7246494915e79f1f402e151a4
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=07606bae704c069bf73a43fde38e6139db70c10dc59acd8d6754ef8215ea5430
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.163
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.165
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=8e8c8b1bd5762b5fdfd91eb72642a9689caa04a811af999e5f9896a749b37393
+ARG CPLIEGER_UI_SHA256=864c35967c7cb5865e6d924e42e03da6e5d22834dce60ce331f2db2b5ce5bdd4
 # The forms of ui's settings page run on it.
 # renovate: datasource=npm depName=@cplieger/reactive
 ARG CPLIEGER_REACTIVE_VERSION=3.0.0-dev.21
