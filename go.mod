@@ -3,7 +3,7 @@ module github.com/cplieger/web-terminal-server
 go 1.27.5
 
 require (
-	github.com/cplieger/go/core v1.0.0-dev.4
+	github.com/cplieger/go/core v1.0.0-dev.9
 	github.com/cplieger/go/health/v2 v2.1.0-dev.19
 	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.90
 	github.com/cplieger/go/httpwire v1.0.0-dev.119.0.20261230000413-4739d149b2c6
