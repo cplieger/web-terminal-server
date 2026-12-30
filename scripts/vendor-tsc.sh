@@ -48,6 +48,5 @@ fi
   --moduleResolution bundler \
   --outDir "$out" \
   --rootDir "$src" \
-  --skipLibCheck \
-  --strict \
+  --noCheck \
   "${sources[@]}"

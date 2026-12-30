@@ -215,10 +215,7 @@ bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
   "$CPLIEGER_UI_DIR/src" static/vendor/cplieger-ui \
   feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts layout/splitter/splitter.ts
 
-echo "[3/7] assert every module the page imports was emitted"
-bash scripts/assert-emit.sh static/index.html static
-
-echo "[4/7] CSS bundle + verified fonts"
+echo "[3/7] CSS bundle + verified fonts"
 bash scripts/css-bundle.sh "$UI_DIR/css" static/style.css
 cp -R "$CPLIEGER_UI_DIR/css" "$CPLIEGER_UI_DIR/icons" "$CPLIEGER_UI_DIR/fonts" static/vendor/cplieger-ui/
 cp "$ENGINE_DIR/web/LICENSE" "$ENGINE_DIR/web/NOTICE" static/vendor/cplieger-web-terminal-engine/
@@ -233,6 +230,9 @@ fetch_pinned githubnext/monaspace MONASPACE_VERSION \
   web-terminal-fonts static/vendor/fonts
 fetch_pinned cplieger/web-terminal-glyphs WEB_TERMINAL_GLYPHS_VERSION \
   web-terminal-glyphs static/vendor/fonts
+
+echo "[4/7] every file the page asks for is there"
+bash scripts/assert-emit.sh "$TSC_BIN" static/index.html static
 
 echo "[5/7] cell-contract gate (the released cell contract vs the CSS this build serves)"
 # A local UI checkout is where the CSS moves ahead of the released contract.
