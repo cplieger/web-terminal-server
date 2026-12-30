@@ -126,6 +126,11 @@ func fixture(t *testing.T, cell, css string, fonts []string) (cellPath, cssPath,
 	return cellPath, cssPath, fontsDir
 }
 
+// tokenised is css with the size of its cell in a token, which the caller declares.
+func tokenised(css string) string {
+	return strings.Replace(css, "font-size: 14px", "font-size: var(--wt-text-size)", 1)
+}
+
 // served is the fixture's font set as checkContract wants it.
 func served(names []string) map[string]bool {
 	m := make(map[string]bool, len(names))
@@ -307,11 +312,16 @@ func TestPxDeclaration(t *testing.T) {
 		{name: "unitless is refused", body: "line-height: 1.2", wantOK: false},
 		{name: "rem is refused", body: "line-height: 1.2rem", wantOK: false},
 		{name: "normal is refused", body: "line-height: normal", wantOK: false},
+		{name: "a token in px", body: "line-height: var(--row)", want: 17, wantOK: true},
+		{name: "a token that nothing declares", body: "line-height: var(--none)", wantOK: false},
+		{name: "a token in rem is refused", body: "line-height: var(--rem)", wantOK: false},
+		{name: "a sum with a token is refused", body: "line-height: calc(var(--row) + 1px)", wantOK: false},
 	}
+	rules := []cssRule{{prelude: ".root", body: "--row: 17px; --rem: 1.2rem"}}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, ok := pxDeclaration(cssRule{prelude: ".x", body: tc.body}, "line-height")
+			got, ok := pxDeclaration(rules, cssRule{prelude: ".x", body: tc.body}, "line-height")
 			if ok != tc.wantOK || (ok && got != tc.want) {
 				t.Errorf("pxDeclaration(%q) = %v, %v, want %v, %v", tc.body, got, ok, tc.want, tc.wantOK)
 			}
@@ -423,6 +433,10 @@ func TestCheckContract(t *testing.T) {
 		t.Fatalf("Setup: checkContract(fixture) = %v, want no reasons; every case below would be vacuous", reasons)
 	}
 
+	if reasons := checkContract(&contract, tokenised(fixtureCSS)+`.wt-root { --wt-text-size: 14px; }`, served(fixtureFonts)); len(reasons) != 0 {
+		t.Errorf("checkContract(the same cell in a token) = %v, want no reasons", reasons)
+	}
+
 	cases := []struct {
 		name string
 		// mutate returns the contract, CSS and served set for this case.
@@ -443,6 +457,20 @@ func TestCheckContract(t *testing.T) {
 				return c, strings.Replace(css, "font-size: 14px", "font-size: 15px", 1), fonts
 			},
 			want: "the served cell is 15px/17px where the contract declares 14px/17px",
+		},
+		{
+			name: "the served cell moved in its token",
+			mutate: func(c cellContract, css string, fonts []string) (cellContract, string, []string) {
+				return c, tokenised(css) + `.wt-root { --wt-text-size: 15px; }`, fonts
+			},
+			want: "the served cell is 15px/17px where the contract declares 14px/17px",
+		},
+		{
+			name: "the token of the cell is declared twice",
+			mutate: func(c cellContract, css string, fonts []string) (cellContract, string, []string) {
+				return c, tokenised(css) + `.wt-root { --wt-text-size: 14px; } .wt-root.big { --wt-text-size: 28px; }`, fonts
+			},
+			want: "declares --wt-text-size in 2 rules",
 		},
 		{
 			name: "the contract's ratio disagrees with its own numbers",

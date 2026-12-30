@@ -257,9 +257,8 @@ func TestLoadConfigScrollbackClampsBelowPagingFloor(t *testing.T) {
 	}
 }
 
-// TestLoadConfigScrollbackLowersTooDeepValues pins that a depth beyond the engine's
-// largest one is lowered to it, with one warning that names the setting alone.
-func TestLoadConfigScrollbackLowersTooDeepValues(t *testing.T) {
+// A depth that no session reaches is how an operator says "keep everything".
+func TestLoadConfigScrollbackTakesAnyDepth(t *testing.T) {
 	var buf bytes.Buffer
 	capture.SwapDefault(t, slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	setServerEnv(t, map[string]string{"SCROLLBACK": "50000000", "ALLOWED_HOSTS": "localhost"})
@@ -267,11 +266,11 @@ func TestLoadConfigScrollbackLowersTooDeepValues(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadConfig() error: %v", err)
 	}
-	if cfg.scrollback == nil || *cfg.scrollback != 1_000_000 {
-		t.Errorf("scrollback = %v, want a million", cfg.scrollback)
+	if cfg.scrollback == nil || *cfg.scrollback != 50_000_000 {
+		t.Errorf("scrollback = %v, want 50,000,000", cfg.scrollback)
 	}
-	if log := buf.String(); !strings.Contains(log, "SCROLLBACK is above") || strings.Contains(log, "50000000") {
-		t.Errorf("warning = %q, want it to name SCROLLBACK without the operator's value", log)
+	if log := buf.String(); strings.Contains(log, "SCROLLBACK") {
+		t.Errorf("warning = %q, want none", log)
 	}
 }
 

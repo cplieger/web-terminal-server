@@ -46,6 +46,8 @@ Most ways to read that storage also hand over a live shell, so it is rarely the 
 
 The stored text never leaves the browser. When it reconnects, the browser tells the server only the number of the last line it kept, and the server sends the lines after it. `localStorage` needs no permission prompt. A browser that blocks site data restores nothing and loads the history from the server as before.
 
+The text size that somebody chooses in the page's settings is kept in the same storage, as a number.
+
 ## Limiting what a terminal can do
 
 The terminals run as the container user, which is root by default. Restrict them as your threat model requires:
@@ -79,7 +81,7 @@ The `/root` folder hides the image's `.bashrc` and `.profile`, so the shell star
 | Debian, slim variant | The base image, pinned by digest. `apt-get upgrade` runs at build time, so each release ships the current Debian security updates. |
 | [web-terminal-engine](https://github.com/cplieger/web-terminal-engine) | The Go engine that runs each terminal, and its TypeScript browser renderer. |
 | [web-terminal-ui](https://github.com/cplieger/web-terminal-ui) | The touch-first browser interface. |
-| [@cplieger/ui](https://github.com/cplieger/ui) | The page's toasts, screen-reader announcements and split view divider, with the stylesheet, fonts and icons they use, and the link gate that decides which terminal links open. That gate opens only `http:` and `https:` links with no user info, control characters or backslash. |
+| [@cplieger/ui](https://github.com/cplieger/ui), [@cplieger/reactive](https://github.com/cplieger/reactive) | The page's settings, toasts, screen-reader announcements and split view divider, with the stylesheet, fonts and icons they use, and the link gate that decides which terminal links open. That gate opens only `http:` and `https:` links with no user info, control characters or backslash. |
 | [httpserver](https://github.com/cplieger/go/tree/main/httpserver) | The HTTP plumbing: access logging, middleware, security headers, static files and rate limiting. |
 | [health](https://github.com/cplieger/go/tree/main/health) | The `/healthz` readiness answer and the `health` command the image's healthcheck runs. |
 | [envx](https://github.com/cplieger/go/tree/main/core/envx), [slogx](https://github.com/cplieger/go/tree/main/core/slogx) | Typed environment parsing and the structured-logging setup. |

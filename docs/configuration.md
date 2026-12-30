@@ -47,7 +47,7 @@ Behind a reverse proxy, set `TRUSTED_PROXIES`. Without it all visitors count as 
 
 ## Scrollback
 
-- `SCROLLBACK` is how many lines of history the server keeps per terminal. That is how far back you can scroll, and what a reconnecting page can replay. It defaults to `100000`. Memory is used only as history is produced, so a large value costs nothing until a terminal reaches it. A value above one million is lowered to one million with a warning. `0` keeps nothing beyond the screen.
+- `SCROLLBACK` is how many lines of history the server keeps per terminal. That is how far back you can scroll, and what a reconnecting page can replay. It defaults to `100000`. Memory is used only as history is produced, so a large value costs nothing until a terminal reaches it. A million lines of dense colored text take several hundred MB in one terminal. `0` keeps nothing beyond the screen.
 - A value from `1` to `2000` is raised to `2001` with a warning. Below that depth the browser cannot load older history on demand and keeps its whole buffer instead, so less server history would cost the phone more memory.
 - `SCROLLBACK` is the terminal engine's own variable, which is why its name has no prefix and why this server sets no default of its own.
 - `PERSIST_SCROLLBACK` keeps each tab's newest 200 lines in the browser, so a reloaded page asks the server only for what it missed. It defaults to `true`. Set `false` to turn it off. Any value other than a boolean stops startup. What the browser stores, and for how long, is in [Security](hardening.md#lines-stored-in-the-browser).

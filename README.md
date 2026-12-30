@@ -17,6 +17,7 @@ Use a terminal on your server from any browser, and pick it up on any device.
 - Works on a phone, with on-screen keys for Tab, Esc, the arrows, Enter and Ctrl.
 - Keeps every terminal running when you close the page, and reopens your tabs on any device.
 - Names each tab after what runs in it, or a name you type.
+- Shows the text in seven sizes, chosen for each device.
 
 ## Who it is for
 

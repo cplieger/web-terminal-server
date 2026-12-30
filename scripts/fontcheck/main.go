@@ -285,7 +285,7 @@ func checkContract(c *cellContract, sheet string, served map[string]bool) []stri
 	// The cell itself: the two CSS numbers the glyphs were drawn for, and their
 	// ratio. The em ADVANCE those numbers were chosen against is the font's own
 	// and is checked where the font is, per the package comment.
-	if reason := checkCell(c, term); reason != "" {
+	if reason := checkCell(c, rules, term); reason != "" {
 		reasons = append(reasons, reason)
 	}
 
@@ -337,9 +337,9 @@ func checkStack(c *cellContract, rules []cssRule, term cssRule) string {
 // that catches a release whose ratio was edited without its numbers (the
 // glyphs are correct at any size SHARING the ratio, so the ratio is the field
 // a second cell target would move).
-func checkCell(c *cellContract, term cssRule) string {
-	size, sizeOK := pxDeclaration(term, "font-size")
-	height, heightOK := pxDeclaration(term, "line-height")
+func checkCell(c *cellContract, rules []cssRule, term cssRule) string {
+	size, sizeOK := pxDeclaration(rules, term, "font-size")
+	height, heightOK := pxDeclaration(rules, term, "line-height")
 	switch {
 	case !sizeOK:
 		return "the served `.term` rule declares no font-size in px, so the cell width cannot be compared with the contract"
@@ -579,6 +579,13 @@ func isIdentByte(b byte) bool {
 func cascadeReasons(css string, rules, matches []cssRule) []string {
 	reasons := termCascadeReasons(matches)
 	reasons = append(reasons, customPropertyCascadeReasons(rules, fontMonoProperty)...)
+	term := termOwner(matches)
+	for _, property := range []string{"font-size", "line-height"} {
+		value, _ := declaration(term, property)
+		if m := tokenPattern.FindStringSubmatch(value); m != nil {
+			reasons = append(reasons, customPropertyCascadeReasons(rules, m[1])...)
+		}
+	}
 	// A cascade layer outranks specificity, so a layered and an unlayered
 	// declaration cannot be compared by anything read here. @layer has a
 	// statement form (`@layer a, b;`) as well as a block form, so the presence
@@ -630,12 +637,12 @@ func customPropertyCascadeReasons(rules []cssRule, name string) []string {
 	}
 	var reasons []string
 	if len(owners) > 1 {
-		reasons = append(reasons, fmt.Sprintf("the served CSS declares %s in %d rules (%s), so which stack reaches the terminal cannot be read from source order",
+		reasons = append(reasons, fmt.Sprintf("the served CSS declares %s in %d rules (%s), so which value reaches the terminal cannot be read from source order",
 			name, len(owners), strings.Join(preludesOf(owners), " / ")))
 	}
 	for _, r := range owners {
 		if r.at != "" {
-			reasons = append(reasons, fmt.Sprintf("the served CSS declares %s inside %s, so which stack reaches the terminal is an environment question", name, r.at))
+			reasons = append(reasons, fmt.Sprintf("the served CSS declares %s inside %s, so which value reaches the terminal is an environment question", name, r.at))
 		}
 		if value, _ := declaration(r, name); importantPattern.MatchString(value) {
 			reasons = append(reasons, fmt.Sprintf("the served CSS declares %s as important, which outranks every normal declaration whatever its position, so this reader cannot rank the bundle", name))
@@ -692,9 +699,16 @@ func declaration(rule cssRule, property string) (string, bool) {
 	return value, ok
 }
 
-// pxDeclaration reads a property whose value must be a px length.
-func pxDeclaration(rule cssRule, property string) (float64, bool) {
+// tokenPattern matches a value that is one custom property and nothing else.
+var tokenPattern = regexp.MustCompile(`^var\((--[\w-]+)\)$`)
+
+// pxDeclaration reads a property whose value must be a px length, by itself or as the
+// value of a custom property, which holds the default where a page can choose another.
+func pxDeclaration(rules []cssRule, rule cssRule, property string) (float64, bool) {
 	raw, ok := declaration(rule, property)
+	if m := tokenPattern.FindStringSubmatch(raw); m != nil {
+		raw, ok = customProperty(rules, m[1])
+	}
 	if !ok || !strings.HasSuffix(raw, "px") {
 		return 0, false
 	}

@@ -5,6 +5,7 @@ import {
   createTerminal,
   localScrollbackStorage,
 } from "@cplieger/web-terminal-ui";
+import { settingsMenu } from "@cplieger/web-terminal-ui/features/settings-menu";
 import { presetTabbed } from "@cplieger/web-terminal-ui/presets";
 
 // static_persist.go stamps this marker from PERSIST_SCROLLBACK at startup.
@@ -25,7 +26,7 @@ installAnnouncer();
 createTerminal("#terminal", {
   // attentionIcons promises that static/ serves favicon-{input,done,alert} in all
   // three icon formats (main_test.go asserts it against the embedded tree).
-  features: () => presetTabbed({ attentionIcons: true }),
+  features: () => presetTabbed({ attentionIcons: true, settings: settingsMenu() }),
   split: true,
   loading: document.getElementById("loading"),
   announce,
