@@ -10,8 +10,8 @@ github.com/cplieger/go/httpwire v1.0.0-dev.119.0.20261230000413-4739d149b2c6 h1:
 github.com/cplieger/go/httpwire v1.0.0-dev.119.0.20261230000413-4739d149b2c6/go.mod h1:SM6ks5b+jW9f4VnsRub3uY56KL3aflAuGFSd0tbKXWE=
 github.com/cplieger/go/proxyrule v1.0.0-dev.4 h1:mhhQ31OTDZ/XhY/z+pepKWC8QNLAUsvLiO3VBbFcNPw=
 github.com/cplieger/go/proxyrule v1.0.0-dev.4/go.mod h1:6kvFtOfgxOIicJN5KVXHPhiNZkIGzOVCkYhJaFJkPAc=
-github.com/cplieger/go/sse/v3 v3.0.0-dev.52 h1:BfVcUo2Ih1uaQ3OMtLr2OIpjK/NT1MR1U6m416CzsY4=
-github.com/cplieger/go/sse/v3 v3.0.0-dev.52/go.mod h1:N633lTbttI4MfrmKc5k866abLOAvtGAGaYQK9iBt/pc=
+github.com/cplieger/go/sse/v3 v3.0.0-dev.53 h1:Ns5WmNBYmJVY9gWYPO09+bxkIq9iaQJk/viS6mAK2fY=
+github.com/cplieger/go/sse/v3 v3.0.0-dev.53/go.mod h1:N633lTbttI4MfrmKc5k866abLOAvtGAGaYQK9iBt/pc=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.27 h1:JMM3l102ckVKrdcvwaVDwbkWU7xaEV+6eN9wMbXMrlo=
 github.com/cplieger/go/ssrf/v2 v2.0.0-dev.27/go.mod h1:T2Sf1vrn1ttglJlZRi2WBLJ2gEYXGFAg55kZeEmo2Rw=
 github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.140 h1:dkt33scuQuMhbFuVI6VhfI0apBw3+HrfxvsdB19IkX0=
