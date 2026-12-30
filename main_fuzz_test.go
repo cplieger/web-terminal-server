@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/cplieger/go/masked"
+	"github.com/cplieger/go/core/masked"
 )
 
 // FuzzBasicAuthRejectsWrongCredentials asserts the auth gate's security

@@ -36,12 +36,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cplieger/go/envx/v3"
+	"github.com/cplieger/go/core/envx"
+	"github.com/cplieger/go/core/masked"
+	"github.com/cplieger/go/core/slogx"
+	"github.com/cplieger/go/core/textsafe"
 	"github.com/cplieger/go/health/v2"
 	"github.com/cplieger/go/httpserver/v3"
-	"github.com/cplieger/go/masked"
-	"github.com/cplieger/go/slogx"
-	"github.com/cplieger/go/textsafe"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 )
 

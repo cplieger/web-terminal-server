@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cplieger/go/core/masked"
 	"github.com/cplieger/go/health/v2"
-	"github.com/cplieger/go/masked"
 )
 
 // serveOnLoopback serves h on 127.0.0.1 and returns the ":port" listen address

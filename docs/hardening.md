@@ -82,7 +82,7 @@ The `/root` folder hides the image's `.bashrc` and `.profile`, so the shell star
 | [@cplieger/ui](https://github.com/cplieger/ui) | The page's toasts, screen-reader announcements and split view divider, with the stylesheet, fonts and icons they use, and the link gate that decides which terminal links open. That gate opens only `http:` and `https:` links with no user info, control characters or backslash. |
 | [httpserver](https://github.com/cplieger/go/tree/main/httpserver) | The HTTP plumbing: access logging, middleware, security headers, static files and rate limiting. |
 | [health](https://github.com/cplieger/go/tree/main/health) | The `/healthz` readiness answer and the `health` command the image's healthcheck runs. |
-| [envx](https://github.com/cplieger/go/tree/main/envx), [slogx](https://github.com/cplieger/go/tree/main/slogx) | Typed environment parsing and the structured-logging setup. |
+| [envx](https://github.com/cplieger/go/tree/main/core/envx), [slogx](https://github.com/cplieger/go/tree/main/core/slogx) | Typed environment parsing and the structured-logging setup. |
 | Monaspace Neon NF | The terminal's text font, fetched at build time and checked against a recorded digest per face. |
 | [Web Terminal Glyphs](https://github.com/cplieger/web-terminal-glyphs) | The overlay font for box drawing, blocks, shades, braille and mosaics, digest-checked. The build fails if its cell size differs from the served CSS. |
 | Go toolchain, TypeScript compiler | Used at build time only, both checked against a recorded digest per architecture. |
