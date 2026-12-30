@@ -4,7 +4,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/cplieger/go/envx/v3"
+	"github.com/cplieger/go/core/envx"
 	"github.com/cplieger/go/health/v2/probe"
 	"github.com/cplieger/go/httpserver/v3"
 )
