@@ -442,14 +442,14 @@ func run() error {
 	// hijacked /ws stream's lifetime). WithSlogErrorLog routes net/http's own
 	// connection-level lines into slog at Error, since an accept loop that
 	// can't accept is an outage for a process that exists only to serve this.
-	srv := httpserver.New(handler,
-		httpserver.WithSlogErrorLog(slog.LevelError),
-	)
-
-	// BaseContext lets run cancel every in-flight request on shutdown: the
-	// always-open SSE handler returns only on r.Context().Done(), and
-	// srv.Shutdown never interrupts an active stream.
-	srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
+	newServer := func() *http.Server {
+		srv := httpserver.New(handler, httpserver.WithSlogErrorLog(slog.LevelError))
+		// BaseContext lets run cancel every in-flight request on shutdown: the
+		// always-open SSE handler returns only on r.Context().Done(), and
+		// srv.Shutdown never interrupts an active stream.
+		srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
+		return srv
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -458,6 +458,7 @@ func run() error {
 	if err != nil {
 		return atStage(stageListen, err)
 	}
+	serveLoopback(ctx, ln, newServer())
 
 	// The effective retained-history depth, resolved for the log: when this
 	// app omits the option that number lives in the engine.
@@ -476,7 +477,7 @@ func run() error {
 	// teardown. The pre-drain hook drains the health verdict and cancels
 	// in-flight contexts before the drain starts, so /healthz reports 503
 	// during the window and open SSE streams unblock (see BaseContext above).
-	if err := httpserver.Run(ctx, srv, ln,
+	if err := httpserver.Run(ctx, newServer(), ln,
 		httpserver.WithTeardown(shutdownSessions),
 		httpserver.WithShutdownGrace(shutdownGrace),
 		httpserver.WithPreDrain(func(context.Context) {
