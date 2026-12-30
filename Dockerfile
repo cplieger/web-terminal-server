@@ -81,9 +81,9 @@ ARG CPLIEGER_UI_VERSION=1.3.0-dev.165
 ARG CPLIEGER_UI_SHA256=864c35967c7cb5865e6d924e42e03da6e5d22834dce60ce331f2db2b5ce5bdd4
 # The forms of ui's settings page run on it.
 # renovate: datasource=npm depName=@cplieger/reactive
-ARG CPLIEGER_REACTIVE_VERSION=3.0.0-dev.21
+ARG CPLIEGER_REACTIVE_VERSION=3.0.0-dev.22
 # repin: dep=@cplieger/reactive url=https://registry.npmjs.org/@cplieger/reactive/-/reactive-{version}.tgz dest=reactive.tgz
-ARG CPLIEGER_REACTIVE_SHA256=ef8cd90ab500da23e9edb549af79ee88e34f0da11b19e95dce6d1def1b65b7a9
+ARG CPLIEGER_REACTIVE_SHA256=78f18c9241389515a4cc712a6ea0e4345d0fc3328012ff538eb2a2bf4f55ae83
 RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui \
       /tmp/cplieger-ui /tmp/cplieger-reactive && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
