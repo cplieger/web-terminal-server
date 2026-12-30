@@ -14,7 +14,7 @@ require (
 require (
 	github.com/coder/websocket v1.8.17 // indirect
 	github.com/cplieger/go/proxyrule v1.0.0-dev.4 // indirect
-	github.com/cplieger/go/sse/v3 v3.0.0-dev.51.0.20261229100221-f07c2fd38eea // indirect
+	github.com/cplieger/go/sse/v3 v3.0.0-dev.52 // indirect
 	github.com/cplieger/go/ssrf/v2 v2.0.0-dev.27 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	golang.org/x/net v0.65.0 // indirect
