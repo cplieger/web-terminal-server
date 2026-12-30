@@ -190,6 +190,11 @@ done
 # Linked, not copied, as in the Dockerfile: the engine imports @cplieger/ui/link,
 # and tsc emits nothing it reaches under node_modules.
 ln -s "$(cd "$CPLIEGER_UI_DIR" && pwd)" "$NM/ui"
+# ui's forms run on it; the version the image pins.
+fetch_pinned @cplieger/reactive CPLIEGER_REACTIVE_VERSION web-terminal-reactive build
+mkdir -p build/reactive
+tar -xzf build/reactive.tgz -C build/reactive --strip-components=1
+ln -s "$PWD/build/reactive" "$NM/reactive"
 # Wire-floor gate reads the engine's manifest from the package root, same file
 # the npm tarball carries.
 if [ -f "$ENGINE_DIR/web/wire-compatibility.json" ]; then
@@ -213,7 +218,9 @@ bash scripts/vendor-tsc.sh "$TSC_BIN" ui \
   "$NM/web-terminal-ui/src" static/vendor/cplieger-web-terminal-ui
 bash scripts/vendor-tsc.sh "$TSC_BIN" cplieger-ui \
   "$CPLIEGER_UI_DIR/src" static/vendor/cplieger-ui \
-  feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts layout/splitter/splitter.ts
+  feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts \
+  layout/splitter/splitter.ts layout/settings/settings.ts
+bash scripts/vendor-tsc.sh "$TSC_BIN" reactive build/reactive/src static/vendor/cplieger-reactive dom/index.ts
 
 echo "[3/7] CSS bundle + verified fonts"
 bash scripts/css-bundle.sh "$UI_DIR/css" static/style.css
@@ -221,6 +228,7 @@ cp -R "$CPLIEGER_UI_DIR/css" "$CPLIEGER_UI_DIR/icons" "$CPLIEGER_UI_DIR/fonts" s
 cp "$ENGINE_DIR/web/LICENSE" "$ENGINE_DIR/web/NOTICE" static/vendor/cplieger-web-terminal-engine/
 cp "$UI_DIR/LICENSE" "$UI_DIR/NOTICE" static/vendor/cplieger-web-terminal-ui/
 cp "$CPLIEGER_UI_DIR/LICENSE" "$CPLIEGER_UI_DIR/NOTICE" static/vendor/cplieger-ui/
+cp build/reactive/LICENSE build/reactive/NOTICE static/vendor/cplieger-reactive/
 
 # A failed fetch is fatal: a missing font resolves document.fonts.load() on zero
 # matches and the terminal sizes itself against fallback metrics with no error.

@@ -60,40 +60,51 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/root/go/pkg/mod go mod download
 COPY . ./
 
-# All three publish their code as TypeScript source with no built JS. The engine
+# All publish their code as TypeScript source with no built JS. The engine
 # and web-terminal-ui go side by side under node_modules/@cplieger so tsc's
-# bundler resolution finds the engine when it compiles the UI; ui goes outside
-# node_modules, since tsc never emits a module it reaches by import from under
-# it, and is linked into it so the engine's @cplieger/ui/link import resolves.
+# bundler resolution finds the engine when it compiles the UI; ui and reactive go
+# outside node_modules, since tsc never emits a module it reaches by import from
+# under it, and are linked into it so that the imports of the others resolve.
 # These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.141
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.145
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=1e8c183e4f1a29dc991808e6a967618b295dd525fff55f6c0344f87df4663004
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=cede022fec6d73cc1874dc85e92b18c45651d7ad14d38a34783a5b534443aa66
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.37
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.40
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=38fae0b3e68d0233f6f27bce02dc93f32d6a3dfffe86591aa8eb92a99d996d73
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=084849ab069dcc4321e37024aa68982a256a61d7246494915e79f1f402e151a4
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.157
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.161
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=d761718b82665a0f03d6dcfb4a0db5d335aa2d8b81d282aa10ab973dfa185b98
-RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui /tmp/cplieger-ui && \
+ARG CPLIEGER_UI_SHA256=beac177a7b6a6d499954bf9eb601b0f799d688728a506988d0090c0ffd95b88a
+# The forms of ui's settings page run on it.
+# renovate: datasource=npm depName=@cplieger/reactive
+ARG CPLIEGER_REACTIVE_VERSION=3.0.0-dev.21
+# repin: dep=@cplieger/reactive url=https://registry.npmjs.org/@cplieger/reactive/-/reactive-{version}.tgz dest=reactive.tgz
+ARG CPLIEGER_REACTIVE_SHA256=ef8cd90ab500da23e9edb549af79ee88e34f0da11b19e95dce6d1def1b65b7a9
+RUN mkdir -p node_modules/@cplieger/web-terminal-engine node_modules/@cplieger/web-terminal-ui \
+      /tmp/cplieger-ui /tmp/cplieger-reactive && \
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
+      -o /tmp/reactive.tgz "https://registry.npmjs.org/@cplieger/reactive/-/reactive-${CPLIEGER_REACTIVE_VERSION}.tgz" && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/engine.tgz "https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-${CPLIEGER_WEB_TERMINAL_ENGINE_VERSION}.tgz" && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/ui.tgz "https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-${CPLIEGER_WEB_TERMINAL_UI_VERSION}.tgz" && \
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 300 --retry 7 --retry-max-time 150 --retry-all-errors --retry-all-errors \
       -o /tmp/cplieger-ui.tgz "https://registry.npmjs.org/@cplieger/ui/-/ui-${CPLIEGER_UI_VERSION}.tgz" && \
+    printf '%s  /tmp/reactive.tgz\n' "$CPLIEGER_REACTIVE_SHA256" | sha256sum -c - && \
     printf '%s  /tmp/engine.tgz\n' "$CPLIEGER_WEB_TERMINAL_ENGINE_SHA256" | sha256sum -c - && \
     printf '%s  /tmp/ui.tgz\n' "$CPLIEGER_WEB_TERMINAL_UI_SHA256" | sha256sum -c - && \
     printf '%s  /tmp/cplieger-ui.tgz\n' "$CPLIEGER_UI_SHA256" | sha256sum -c - && \
+    tar -xzf /tmp/reactive.tgz -C /tmp/cplieger-reactive --strip-components=1 && \
     tar -xzf /tmp/engine.tgz -C node_modules/@cplieger/web-terminal-engine --strip-components=1 && \
     tar -xzf /tmp/ui.tgz -C node_modules/@cplieger/web-terminal-ui --strip-components=1 && \
     tar -xzf /tmp/cplieger-ui.tgz -C /tmp/cplieger-ui --strip-components=1 && \
     ln -s /tmp/cplieger-ui node_modules/@cplieger/ui && \
-    rm -f /tmp/engine.tgz /tmp/ui.tgz /tmp/cplieger-ui.tgz
+    ln -s /tmp/cplieger-reactive node_modules/@cplieger/reactive && \
+    rm -f /tmp/engine.tgz /tmp/ui.tgz /tmp/cplieger-ui.tgz /tmp/reactive.tgz
 
 # SHELL is declared again because hadolint >= 2.15.0 resets its dialect to sh
 # after an ARG that follows a SHELL directive, and would then call the bash arrays
@@ -113,9 +124,12 @@ RUN bash scripts/vendor-tsc.sh /tmp/package/lib/tsc engine \
         node_modules/@cplieger/web-terminal-ui/src static/vendor/cplieger-web-terminal-ui && \
     bash scripts/vendor-tsc.sh /tmp/package/lib/tsc cplieger-ui \
         /tmp/cplieger-ui/src static/vendor/cplieger-ui \
-        feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts layout/splitter/splitter.ts && \
+        feedback/toast/toast.ts feedback/announce/announce.ts content/link/link.ts \
+        layout/splitter/splitter.ts layout/settings/settings.ts && \
+    bash scripts/vendor-tsc.sh /tmp/package/lib/tsc reactive \
+        /tmp/cplieger-reactive/src static/vendor/cplieger-reactive dom/index.ts && \
     bash scripts/css-bundle.sh node_modules/@cplieger/web-terminal-ui/css static/style.css && \
-    for pkg in web-terminal-engine web-terminal-ui; do \
+    for pkg in web-terminal-engine web-terminal-ui reactive; do \
       cp "node_modules/@cplieger/$pkg/LICENSE" "node_modules/@cplieger/$pkg/NOTICE" "static/vendor/cplieger-$pkg/" || exit 1; \
     done && \
     cp -R /tmp/cplieger-ui/LICENSE /tmp/cplieger-ui/NOTICE /tmp/cplieger-ui/css /tmp/cplieger-ui/icons \
