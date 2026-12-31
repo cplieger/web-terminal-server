@@ -601,6 +601,7 @@ export const decodeStatus: Decoder<Status> = (v) => {
     version: reqStr(o, "version", "$.status"),
     time_zone: reqStr(o, "time_zone", "$.status"),
     conditions: checkCount(own(o, "conditions") === null ? [] : decodeArray(own(o, "conditions"), decodeCondition, "$.status.conditions"), 0, 1000, "$.status.conditions"),
+    unknown: own(o, "unknown") === null ? [] : decodeArray(own(o, "unknown"), (v) => { if (typeof v !== "string") throw new globalThis.TypeError("expected string"); return v as string; }, "$.status.unknown"),
   };
   return out;
 };

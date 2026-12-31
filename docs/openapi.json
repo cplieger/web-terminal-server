@@ -3575,6 +3575,15 @@
           "time_zone": {
             "type": "string"
           },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "version": {
             "type": "string"
           }
@@ -3583,7 +3592,8 @@
           "started_at",
           "version",
           "time_zone",
-          "conditions"
+          "conditions",
+          "unknown"
         ],
         "type": "object"
       },
@@ -49271,7 +49281,7 @@
     },
     "/api/status": {
       "get": {
-        "description": "Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.",
+        "description": "Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. When both lists are empty, all is well.",
         "operationId": "status.get",
         "responses": {
           "200": {

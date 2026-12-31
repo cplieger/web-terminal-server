@@ -826,6 +826,11 @@ export interface Status {
   time_zone: string;
   /** Conditions are what is wrong now. status.codes.all says what each code means. */
   conditions: Condition[];
+  /**
+   * Unknown are the codes of which nobody can tell now, such as those of a disk that does not
+   * answer. None of them counts as over.
+   */
+  unknown: string[];
 }
 
 /**

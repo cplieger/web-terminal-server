@@ -3401,7 +3401,7 @@ export type StatusGetFieldCode = StatusGetError | "malformed" | "required" | "un
 /**
  * Read what is wrong now
  *
- * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+ * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. When both lists are empty, all is well.
  */
 export const statusGetEndpoint = {
   name: "status.get",
@@ -3433,7 +3433,7 @@ export const statusGetEndpoint = {
 /**
  * Read what is wrong now
  *
- * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+ * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. When both lists are empty, all is well.
  */
 export function statusGet(opts?: ClientOpts): globalThis.Promise<ClientResult<Status, StatusGetError, 200>> {
   return clientRequest<Status, StatusGetError, 200>(buildSpec(() => statusGetEndpoint.request()), statusGetEndpoint.decode, opts);

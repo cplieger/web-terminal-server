@@ -6294,7 +6294,7 @@ Errors of status.codes.all
 
 Read what is wrong now
 
-Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. When both lists are empty, all is well.
 
 Access\: an API key with scope `view`
 
@@ -8479,6 +8479,7 @@ Members of Status
 | `conditions` | array of [`Condition`](#shape-condition) or null | yes | `0` to `1000` items |
 | `started_at` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 | `time_zone` | string | yes | |
+| `unknown` | array of string or null | yes | |
 | `version` | string | yes | |
 
 ### Shape `Stay`
