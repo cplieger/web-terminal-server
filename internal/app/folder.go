@@ -1,9 +1,9 @@
-package main
+package app
 
 import "golang.org/x/sys/unix"
 
 // searchErrno returns the errno that denies this process search on dir, or
-// nil. Stat needs no permission on dir itself, so a mode-000 WORK_DIR passes
+// nil. Stat needs no permission on dir itself, so a mode-000 folder passes
 // it; resolving "." under an O_PATH descriptor needs search, as the terminal's
 // chdir does, and never lengthens dir past PATH_MAX as dir+"/." would.
 func searchErrno(dir string) error {

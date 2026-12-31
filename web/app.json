@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "name": "Web Terminal",
+  "logo": "logo.svg",
+  "home": {
+    "module": "@cplieger/web-terminal-ui/page",
+    "ahead": ["MonaspaceNeonNF-Regular.woff2"],
+    "theme": "dark",
+    "calls": ["terminals"],
+    "with": { "persistScrollback": true }
+  },
+  "menu": []
+}

@@ -11,6 +11,7 @@ require (
 	github.com/cplieger/access v1.0.0-dev.85
 	github.com/cplieger/go/sqlitestore v1.0.0-dev.30
 	github.com/cplieger/go/storewire v1.0.0-dev.19
+	github.com/cplieger/go/wiregen/v3 v3.0.0-dev.107
 	golang.org/x/sys v0.51.0
 )
 

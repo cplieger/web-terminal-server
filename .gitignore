@@ -27,3 +27,6 @@ go.work.sum
 
 # Agent workflow scratch
 .agents/
+
+# The page as Vite builds it.
+/dist/

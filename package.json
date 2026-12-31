@@ -1,0 +1,5 @@
+{
+  "name": "web-terminal-server",
+  "private": true,
+  "type": "module"
+}
