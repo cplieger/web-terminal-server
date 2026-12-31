@@ -52,7 +52,7 @@ func (a *App) Run(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if len(args) > 0 {
-		_, _ = io.WriteString(stderr, "usage: web-terminal-server [health | admin | store]\n")
+		_, _ = io.WriteString(stderr, "usage: web-terminal-server [health | admin | store | version]\n")
 		return 2
 	}
 	a.Config.Level = slogx.Setup(slogx.Options{Output: stderr})
