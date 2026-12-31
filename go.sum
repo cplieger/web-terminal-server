@@ -12,8 +12,8 @@ github.com/cplieger/go/proxyrule v1.0.0-dev.5 h1:0xIf7zNI+/ciHdxUqE1xg4lEBh/w+EP
 github.com/cplieger/go/proxyrule v1.0.0-dev.5/go.mod h1:t/M7K47nUqcOtaIQB9FD+j0o+5cH8xdsHmqR4egJlr4=
 github.com/cplieger/go/sse/v3 v3.0.0-dev.53 h1:Ns5WmNBYmJVY9gWYPO09+bxkIq9iaQJk/viS6mAK2fY=
 github.com/cplieger/go/sse/v3 v3.0.0-dev.53/go.mod h1:N633lTbttI4MfrmKc5k866abLOAvtGAGaYQK9iBt/pc=
-github.com/cplieger/go/ssrf/v2 v2.0.0-dev.29 h1:qI0JAh6eKlng4jWzTy+D7Ruxnb9n5HemgpcchdTEDjA=
-github.com/cplieger/go/ssrf/v2 v2.0.0-dev.29/go.mod h1:T2Sf1vrn1ttglJlZRi2WBLJ2gEYXGFAg55kZeEmo2Rw=
+github.com/cplieger/go/ssrf/v2 v2.0.0-dev.30 h1:rrpF3ApO52rElxtSCqpZLWq9U+WGT5lb50AKu6j+NGs=
+github.com/cplieger/go/ssrf/v2 v2.0.0-dev.30/go.mod h1:hPap7eZQqSo2QSoB48QScAsgRS02H8LI1KVMPW/7gQo=
 github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147 h1:VwiqV43URKSwyDnDDIGd4qD62JJ1hzWnOP7iao219DM=
 github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147/go.mod h1:WivoGoczlqGgkvclHZco9250ZZzcCaIiLov/my6wJgQ=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
