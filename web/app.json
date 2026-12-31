@@ -9,5 +9,16 @@
     "calls": ["terminals"],
     "with": { "persistScrollback": true }
   },
+  "settings": {
+    "shell": { "fields": ["command", "folder"] },
+    "terminals": { "fields": ["max_open", "kept_lines"] },
+    "tabs": {
+      "fields": [
+        { "name": "end_idle_after_ms", "unit": "min" },
+        "kept_in_browser"
+      ]
+    },
+    "log": {}
+  },
   "menu": []
 }

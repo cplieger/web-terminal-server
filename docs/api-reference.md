@@ -141,6 +141,9 @@ Version\: `1.0`
   - [`GET /api/signin/stay` signin.stay.get](#get-apisigninstay-signinstayget) - Read the settings How long somebody stays signed in
   - [`PUT /api/signin/stay` signin.stay.save](#put-apisigninstay-signinstaysave) - Save the settings How long somebody stays signed in
   - [`POST /api/signin/stay/check` signin.stay.save.check](#post-apisigninstaycheck-signinstaysavecheck) - Check signin.stay.save
+- [Area `status`](#area-status)
+  - [`GET /api/status/codes/all` status.codes.all](#get-apistatuscodesall-statuscodesall) - List what can be wrong
+  - [`GET /api/status` status.get](#get-apistatus-statusget) - Read what is wrong now
 - [Area `terminals`](#area-terminals)
   - [`GET /api/terminals/all` terminals.all](#get-apiterminalsall-terminalsall) - List all terminals
   - [`POST /api/terminals/{id}/close` terminals.close](#post-apiterminalsidclose-terminalsclose) - Close a terminal
@@ -174,7 +177,9 @@ Version\: `1.0`
   - [Shape `CheckedField`](#shape-checkedfield)
   - [Shape `CheckedWarning`](#shape-checkedwarning)
   - [Shape `ClosedValue`](#shape-closedvalue)
+  - [Shape `Code`](#shape-code)
   - [Shape `CodeRequest`](#shape-coderequest)
+  - [Shape `Condition`](#shape-condition)
   - [Shape `CreatedTerminal`](#shape-createdterminal)
   - [Shape `CredentialParameter`](#shape-credentialparameter)
   - [Shape `CredentialSetResponse`](#shape-credentialsetresponse)
@@ -184,9 +189,12 @@ Version\: `1.0`
   - [Shape `Envelope`](#shape-envelope)
   - [Shape `EnvelopeField`](#shape-envelopefield)
   - [Shape `EnvelopeRange`](#shape-enveloperange)
+  - [Shape `FactKind`](#shape-factkind)
+  - [Shape `FactSpec`](#shape-factspec)
   - [Shape `FactorRemovalRequest`](#shape-factorremovalrequest)
   - [Shape `Factors`](#shape-factors)
   - [Shape `FactorsInput`](#shape-factorsinput)
+  - [Shape `Facts`](#shape-facts)
   - [Shape `FailedTriesView`](#shape-failedtriesview)
   - [Shape `Fault`](#shape-fault)
   - [Shape `File`](#shape-file)
@@ -198,6 +206,7 @@ Version\: `1.0`
   - [Shape `KeyCreatedResponse`](#shape-keycreatedresponse)
   - [Shape `KeyRightsRequest`](#shape-keyrightsrequest)
   - [Shape `KeyView`](#shape-keyview)
+  - [Shape `Level`](#shape-level)
   - [Shape `List_Change`](#shape-list_change)
   - [Shape `ListsWord`](#shape-listsword)
   - [Shape `Log`](#shape-log)
@@ -278,6 +287,7 @@ Version\: `1.0`
   - [Shape `SoundNote`](#shape-soundnote)
   - [Shape `State`](#shape-state)
   - [Shape `StateResponse`](#shape-stateresponse)
+  - [Shape `Status`](#shape-status)
   - [Shape `Stay`](#shape-stay)
   - [Shape `StayInput`](#shape-stayinput)
   - [Shape `StepUpCodeRequest`](#shape-stepupcoderequest)
@@ -6189,6 +6199,70 @@ Errors of signin.stay.save.check
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
+## Area `status`
+
+What is wrong with the app now, and which version runs.
+
+### `GET /api/status/codes/all` status.codes.all
+
+List what can be wrong
+
+Answers every code that a condition in status.get can have\: how bad it is, what its id names, and what its facts mean.
+
+Access\: an API key with scope `view`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+
+Answers of status.codes.all
+
+| Status | Answer |
+| --- | --- |
+| 200 OK | JSON array of [`Code`](#shape-code) or null |
+
+Errors of status.codes.all
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`account_mismatch`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 503 Service Unavailable | [`accounts_unavailable`](#errors) |
+
+### `GET /api/status` status.get
+
+Read what is wrong now
+
+Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+
+Access\: an API key with scope `view`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+
+Answers of status.get
+
+| Status | Answer |
+| --- | --- |
+| 200 OK | JSON [`Status`](#shape-status) |
+
+Errors of status.get
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`account_mismatch`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 503 Service Unavailable | [`accounts_unavailable`](#errors) |
+
 ## Area `terminals`
 
 The terminals of this server\: programs that run on while no page is open.
@@ -6922,7 +6996,7 @@ Members of BackupChange
 
 ### Shape `BackupCondition`
 
-Type\: one of `"backup_late"`, `"backup_failed"`, `"backup_folder_gone"`, `"backup_old_stay"`
+Type\: one of `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`
 
 ### Shape `BrowserView`
 
@@ -6999,6 +7073,7 @@ Members of CheckedWarning
 | `code` | string | yes | |
 | `count` | integer | no | `-2147483648` to `2147483647` |
 | `field` | string | no | |
+| `oldest_at` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 
 ### Shape `ClosedValue`
 
@@ -7011,6 +7086,22 @@ Members of ClosedValue
 | `code` | string | yes | |
 | `value` | any JSON value | yes | |
 
+### Shape `Code`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of Code
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `facts` | array of [`FactSpec`](#shape-factspec) or null | yes | |
+| `level` | [`Level`](#shape-level) | yes | |
+| `meaning` | string | yes | |
+| `name` | string | yes | |
+| `seen` | boolean | yes | |
+| `subject` | string | no | |
+| `urgent` | boolean | yes | |
+
 ### Shape `CodeRequest`
 
 A member not listed here is refused.
@@ -7021,6 +7112,21 @@ Members of CodeRequest
 | --- | --- | --- | --- |
 | `code` | string | yes | |
 | `ticket` | string | yes | |
+
+### Shape `Condition`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of Condition
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `code` | string | yes | |
+| `facts` | [`Facts`](#shape-facts) | no | |
+| `id` | string | yes | |
+| `level` | [`Level`](#shape-level) | yes | |
+| `seen` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+| `since` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 
 ### Shape `CreatedTerminal`
 
@@ -7138,6 +7244,25 @@ Members of EnvelopeRange
 | `min` | integer | no | `-9007199254740991` to `9007199254740991` |
 | `of` | [`RangeUnit`](#shape-rangeunit) | yes | |
 
+### Shape `FactKind`
+
+Type\: one of `"number"`, `"text"`, `"instant"`
+
+### Shape `FactSpec`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of FactSpec
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `kind` | [`FactKind`](#shape-factkind) | yes | |
+| `meaning` | string | yes | |
+| `name` | string | yes | |
+| `optional` | boolean | no | |
+| `reading` | boolean | no | |
+| `values` | array of string | no | |
+
 ### Shape `FactorRemovalRequest`
 
 A member not listed here is refused.
@@ -7172,6 +7297,10 @@ Members of FactorsInput
 | --- | --- | --- | --- |
 | `owner_passwords_only` | boolean | yes | |
 | `second_factor` | boolean | yes | |
+
+### Shape `Facts`
+
+Type\: map of string to any JSON value
 
 ### Shape `FailedTriesView`
 
@@ -7311,6 +7440,10 @@ Members of KeyView
 | `suffix` | string | yes | |
 | `user_id` | integer | yes | `1` to `9007199254740991` |
 | `username` | string | no | |
+
+### Shape `Level`
+
+Type\: one of `"problem"`, `"warning"`
 
 ### Shape `List_Change`
 
@@ -8258,6 +8391,19 @@ Members of StateResponse
 | `setup_token_required` | boolean | yes | |
 | `sso` | string | yes | at most `32` bytes |
 | `totp` | boolean | yes | |
+
+### Shape `Status`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of Status
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `conditions` | array of [`Condition`](#shape-condition) or null | yes | `0` to `1000` items |
+| `started_at` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+| `time_zone` | string | yes | |
+| `version` | string | yes | |
 
 ### Shape `Stay`
 

@@ -3,9 +3,9 @@
 import { clientRequest } from "@cplieger/reactive/fetch";
 import type { ClientFailure, ClientResult, EndpointSpec } from "@cplieger/reactive/fetch";
 import { ifMatchHeader } from "@cplieger/httpwire";
-import { checkCount, checkInstant } from "./validators.gen.js";
-import { decodeAsked, decodeAttempt, decodeChecked, decodeCreatedTerminal, decodeFolders, decodeImported, decodeList_Change, decodeListsWord, decodeReplaced, decodeRuns, decodeSections, decodeState, decodeTerminalList, decodeTerminalMessages, decodeVersionAnswer, decodeView_Address, decodeView_Factors, decodeView_GeneralSettings, decodeView_Log, decodeView_Reach, decodeView_Settings, decodeView_Shell, decodeView_Stay, decodeView_Tabs, decodeView_Terminals } from "./decoders.gen.js";
-import type { Asked, Attempt, Back, Checked, CreatedTerminal, Folders, Imported, List_Change, ListsWord, Move, NewTerminal, Replaced, Restore, Runs, Save_Address_NoSecrets, Save_Factors_NoSecrets, Save_GeneralSettings_NoSecrets, Save_Log_NoSecrets, Save_Reach_NoSecrets, Save_Settings_NoSecrets, Save_Shell_NoSecrets, Save_Stay_NoSecrets, Save_Tabs_NoSecrets, Save_Terminals_NoSecrets, Sections, SettingsOf, State, TerminalHint, TerminalList, TerminalMessages, TerminalMove, TerminalName, TerminalSeen, VersionAnswer, View_Address, View_Factors, View_GeneralSettings, View_Log, View_Reach, View_Settings, View_Shell, View_Stay, View_Tabs, View_Terminals, Withdraw } from "./types.gen.js";
+import { decodeArray, checkCount, checkInstant } from "./validators.gen.js";
+import { decodeAsked, decodeAttempt, decodeChecked, decodeCode, decodeCreatedTerminal, decodeFolders, decodeImported, decodeList_Change, decodeListsWord, decodeReplaced, decodeRuns, decodeSections, decodeState, decodeStatus, decodeTerminalList, decodeTerminalMessages, decodeVersionAnswer, decodeView_Address, decodeView_Factors, decodeView_GeneralSettings, decodeView_Log, decodeView_Reach, decodeView_Settings, decodeView_Shell, decodeView_Stay, decodeView_Tabs, decodeView_Terminals } from "./decoders.gen.js";
+import type { Asked, Attempt, Back, Checked, Code, CreatedTerminal, Folders, Imported, List_Change, ListsWord, Move, NewTerminal, Replaced, Restore, Runs, Save_Address_NoSecrets, Save_Factors_NoSecrets, Save_GeneralSettings_NoSecrets, Save_Log_NoSecrets, Save_Reach_NoSecrets, Save_Settings_NoSecrets, Save_Shell_NoSecrets, Save_Stay_NoSecrets, Save_Tabs_NoSecrets, Save_Terminals_NoSecrets, Sections, SettingsOf, State, Status, TerminalHint, TerminalList, TerminalMessages, TerminalMove, TerminalName, TerminalSeen, VersionAnswer, View_Address, View_Factors, View_GeneralSettings, View_Log, View_Reach, View_Settings, View_Shell, View_Stay, View_Tabs, View_Terminals, Withdraw } from "./types.gen.js";
 
 /** Options of every generated client function, which it hands the transport unchanged: expect is the Account-Expect value. */
 export interface ClientOpts {
@@ -3282,6 +3282,100 @@ export function signinStaySaveCheck(args: SigninStaySaveCheckArgs, opts?: Client
   return clientRequest<Checked, SigninStaySaveCheckError, 200>(buildSpec(() => signinStaySaveCheckEndpoint.request(args)), signinStaySaveCheckEndpoint.decode, opts);
 }
 
+const statusCodesAllCodes = ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type StatusCodesAllError = (typeof statusCodesAllCodes)[number];
+
+export type StatusCodesAllFieldCode = StatusCodesAllError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * List what can be wrong
+ *
+ * Answers every code that a condition in status.get can have: how bad it is, what its id names, and what its facts mean.
+ */
+export const statusCodesAllEndpoint = {
+  name: "status.codes.all",
+  method: "GET",
+  path: "/api/status/codes/all",
+  codes: statusCodesAllCodes,
+  statuses: [200],
+  request(): EndpointSpec<200, "GET"> {
+    return {
+      method: "GET",
+      path: "/api/status/codes/all",
+      operation: "status.codes.all",
+      route: "GET /api/status/codes/all",
+      wire: WIRE_VERSION,
+      answers: { 200: { body: "json" } },
+      codes: statusCodesAllCodes,
+      noEffect: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (v: unknown, status: number): Code[] => {
+    if (status !== 200) {
+      throw new globalThis.TypeError("$: expected status 200");
+    }
+    return v === null ? [] : decodeArray(v, decodeCode, "$");
+  },
+} as const;
+
+/**
+ * List what can be wrong
+ *
+ * Answers every code that a condition in status.get can have: how bad it is, what its id names, and what its facts mean.
+ */
+export function statusCodesAll(opts?: ClientOpts): globalThis.Promise<ClientResult<Code[], StatusCodesAllError, 200>> {
+  return clientRequest<Code[], StatusCodesAllError, 200>(buildSpec(() => statusCodesAllEndpoint.request()), statusCodesAllEndpoint.decode, opts);
+}
+
+const statusGetCodes = ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type StatusGetError = (typeof statusGetCodes)[number];
+
+export type StatusGetFieldCode = StatusGetError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * Read what is wrong now
+ *
+ * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+ */
+export const statusGetEndpoint = {
+  name: "status.get",
+  method: "GET",
+  path: "/api/status",
+  codes: statusGetCodes,
+  statuses: [200],
+  request(): EndpointSpec<200, "GET"> {
+    return {
+      method: "GET",
+      path: "/api/status",
+      operation: "status.get",
+      route: "GET /api/status",
+      wire: WIRE_VERSION,
+      answers: { 200: { body: "json" } },
+      codes: statusGetCodes,
+      noEffect: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (v: unknown, status: number): Status => {
+    if (status !== 200) {
+      throw new globalThis.TypeError("$: expected status 200");
+    }
+    return decodeStatus(v);
+  },
+} as const;
+
+/**
+ * Read what is wrong now
+ *
+ * Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.
+ */
+export function statusGet(opts?: ClientOpts): globalThis.Promise<ClientResult<Status, StatusGetError, 200>> {
+  return clientRequest<Status, StatusGetError, 200>(buildSpec(() => statusGetEndpoint.request()), statusGetEndpoint.decode, opts);
+}
+
 const terminalsAllCodes = ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsAllError = (typeof terminalsAllCodes)[number];
@@ -3884,6 +3978,8 @@ export const ENDPOINTS = {
   "signin.stay.get": signinStayGetEndpoint,
   "signin.stay.save": signinStaySaveEndpoint,
   "signin.stay.save.check": signinStaySaveCheckEndpoint,
+  "status.codes.all": statusCodesAllEndpoint,
+  "status.get": statusGetEndpoint,
   "terminals.all": terminalsAllEndpoint,
   "terminals.close": terminalsCloseEndpoint,
   "terminals.create": terminalsCreateEndpoint,

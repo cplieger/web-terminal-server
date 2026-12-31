@@ -1,0 +1,67 @@
+{
+  "pages": {
+    "settings": {
+      "shell": "Shell",
+      "tabs": "Tabs",
+      "terminals": "Terminals"
+    }
+  },
+  "fields": {
+    "settings.shell.save": {
+      "command": "Command",
+      "folder": "Folder"
+    },
+    "settings.tabs.save": {
+      "end_idle_after_ms": "End idle terminals after",
+      "kept_in_browser": "Keep the last lines in the browser"
+    },
+    "settings.terminals.save": {
+      "max_open": "Open at once",
+      "kept_lines": "Lines of history"
+    }
+  },
+  "help": {
+    "settings.shell.save": {
+      "command": "What each new terminal runs, such as /bin/bash. A terminal that runs already keeps its own.",
+      "folder": "Where each new terminal starts. Empty is the server's own folder."
+    },
+    "settings.tabs.save": {
+      "end_idle_after_ms": "Ends every terminal once nobody has had this page open for so long. 0 never does.",
+      "kept_in_browser": "A page that is opened again fills in faster. Turn it off where other people use the same browser."
+    },
+    "settings.terminals.save": {
+      "max_open": "How many terminals there can be. 0 is no limit.",
+      "kept_lines": "For each terminal. One that runs already keeps the number it began with."
+    }
+  },
+  "conditions": {
+    "store_unavailable": "The app's data does not open. The log says what to do.",
+    "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
+    "store_damaged": "The app's data is damaged. Bring back a backup.",
+    "store_saves_failing": "Nothing can be saved. Look at the disk.",
+    "store_limit_reached": "The app's data has reached its limit: {in_use_bytes} of {max_bytes}.",
+    "store_limit_near": "The app's data is near its limit: {in_use_bytes} of {max_bytes}.",
+    "store_disk_low": "The disk is nearly full: {disk_free_bytes} are left.",
+    "store_log_long": "The disk is slow, or a read does not end: {log_bytes} wait to be put in order.",
+    "backup_folder_gone": "The folder for the backups is not there.",
+    "backup_failed": "The last backup failed.",
+    "backup_late": "The nightly backup is late.",
+    "backup_old_stay": "An old backup could not be deleted, so their folder grows.",
+    "tls_root_expiring": "The app's own certificate authority runs out: {not_after_at}. Trust its successor on your devices.",
+    "tls_reissue_failed": "A new certificate could not be made. The old one is still used.",
+    "tls_leaf_file_unwritten": "The certificate could not be written to its file.",
+    "tls_candidate_root_invalid": "The new certificate authority cannot be read.",
+    "tls_files_failing": "Your own certificate cannot be used ({reason}). The last good one stays until it runs out.",
+    "tls_files_expiring": "Your own certificate runs out: {not_after_at}.",
+    "trusted_proxies_refused": "One of the trusted proxies is not an address, so it does not count.",
+    "trusted_proxies_unverifiable": "The network of this host cannot be read, so no trusted network counts. Single addresses do.",
+    "host_list_refused": "One of the app's addresses is not valid, so it does not count.",
+    "host_list_empty": "The app has no valid name, so it opens only by its IP address.",
+    "host_setting_refused": "One of the app's names is not valid, so it does not count."
+  },
+  "errors": {
+    "command_not_found": "There is no such program on the server.",
+    "folder_not_there": "There is no such folder on the server.",
+    "folder_not_enterable": "The server may not open this folder."
+  }
+}

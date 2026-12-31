@@ -124,6 +124,166 @@
     },
     {
       "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Code"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "statusCodesAllEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Code"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeCode"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Code"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Code"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Condition"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeCondition"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Condition"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Condition"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactInstant"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FactKind"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactKind"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FactKind"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactNumber"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FactKind"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactSpec"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeFactSpec"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactSpec"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FactSpec"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "FactText"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FactKind"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Facts"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeFacts"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Facts"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Facts"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "Level"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Level"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "LevelProblem"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Level"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/health/v2",
+        "name": "LevelWarning"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Level"
+      }
+    },
+    {
+      "go": {
         "package": "github.com/cplieger/go/httpwire",
         "name": "Checked"
       },
@@ -1620,6 +1780,36 @@
       "ts": {
         "file": "types.gen.ts",
         "export": "LogLevel"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
+        "name": "Status"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "statusGetEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
+        "name": "Status"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeStatus"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
+        "name": "Status"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Status"
       }
     },
     {

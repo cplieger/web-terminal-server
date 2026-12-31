@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -33,8 +32,7 @@ func New(version string, page fs.FS) *App {
 		Program: "web-terminal-server", ID: "senechal", Title: "Web Terminal", Version: version,
 		Ports: terminalapp.Ports{Product: ":7681", Plain: ":7682", Ops: ":7683"},
 		Page:  page, PageStyle: "app",
-		Metrics: http.NotFoundHandler(),
-		Schema:  docs.OpenAPI, Reference: docs.Reference,
+		Schema: docs.OpenAPI, Reference: docs.Reference,
 		Sections: s.sections(), Rows: s.rows(), Landed: s.landed,
 		Gone: []string{
 			"SESSION_CMD", "WORK_DIR", "IDLE_TIMEOUT", "MAX_SESSIONS", "SCROLLBACK", "PERSIST_SCROLLBACK",

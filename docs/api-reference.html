@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="document-digest" content="767818956e73c2bc">
+<meta name="document-digest" content="98f256e952d3d40f">
 <meta name="generator" content="wiregen">
 <title>Web Terminal 1.0</title>
 <!-- [html-validate-disable-next no-style-tag] -->
@@ -226,6 +226,12 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#opSigninStaySaveCheck"><code>POST /api/signin/stay/check</code> signin.stay.save.check</a> - Check signin.stay.save</li>
 </ul>
 </li>
+<li><a href="#areaStatus">Area <code>status</code></a>
+<ul>
+<li><a href="#opStatusCodesAll"><code>GET /api/status/codes/all</code> status.codes.all</a> - List what can be wrong</li>
+<li><a href="#opStatusGet"><code>GET /api/status</code> status.get</a> - Read what is wrong now</li>
+</ul>
+</li>
 <li><a href="#areaTerminals">Area <code>terminals</code></a>
 <ul>
 <li><a href="#opTerminalsAll"><code>GET /api/terminals/all</code> terminals.all</a> - List all terminals</li>
@@ -263,7 +269,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#shapeCheckedField">Shape <code>CheckedField</code></a></li>
 <li><a href="#shapeCheckedWarning">Shape <code>CheckedWarning</code></a></li>
 <li><a href="#shapeClosedValue">Shape <code>ClosedValue</code></a></li>
+<li><a href="#shapeCode">Shape <code>Code</code></a></li>
 <li><a href="#shapeCodeRequest">Shape <code>CodeRequest</code></a></li>
+<li><a href="#shapeCondition">Shape <code>Condition</code></a></li>
 <li><a href="#shapeCreatedTerminal">Shape <code>CreatedTerminal</code></a></li>
 <li><a href="#shapeCredentialParameter">Shape <code>CredentialParameter</code></a></li>
 <li><a href="#shapeCredentialSetResponse">Shape <code>CredentialSetResponse</code></a></li>
@@ -273,9 +281,12 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#shapeEnvelope">Shape <code>Envelope</code></a></li>
 <li><a href="#shapeEnvelopeField">Shape <code>EnvelopeField</code></a></li>
 <li><a href="#shapeEnvelopeRange">Shape <code>EnvelopeRange</code></a></li>
+<li><a href="#shapeFactKind">Shape <code>FactKind</code></a></li>
+<li><a href="#shapeFactSpec">Shape <code>FactSpec</code></a></li>
 <li><a href="#shapeFactorRemovalRequest">Shape <code>FactorRemovalRequest</code></a></li>
 <li><a href="#shapeFactors">Shape <code>Factors</code></a></li>
 <li><a href="#shapeFactorsInput">Shape <code>FactorsInput</code></a></li>
+<li><a href="#shapeFacts">Shape <code>Facts</code></a></li>
 <li><a href="#shapeFailedTriesView">Shape <code>FailedTriesView</code></a></li>
 <li><a href="#shapeFault">Shape <code>Fault</code></a></li>
 <li><a href="#shapeFile">Shape <code>File</code></a></li>
@@ -287,6 +298,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#shapeKeyCreatedResponse">Shape <code>KeyCreatedResponse</code></a></li>
 <li><a href="#shapeKeyRightsRequest">Shape <code>KeyRightsRequest</code></a></li>
 <li><a href="#shapeKeyView">Shape <code>KeyView</code></a></li>
+<li><a href="#shapeLevel">Shape <code>Level</code></a></li>
 <li><a href="#shapeListChange">Shape <code>List_Change</code></a></li>
 <li><a href="#shapeListsWord">Shape <code>ListsWord</code></a></li>
 <li><a href="#shapeLog">Shape <code>Log</code></a></li>
@@ -367,6 +379,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#shapeSoundNote">Shape <code>SoundNote</code></a></li>
 <li><a href="#shapeState">Shape <code>State</code></a></li>
 <li><a href="#shapeStateResponse">Shape <code>StateResponse</code></a></li>
+<li><a href="#shapeStatus">Shape <code>Status</code></a></li>
 <li><a href="#shapeStay">Shape <code>Stay</code></a></li>
 <li><a href="#shapeStayInput">Shape <code>StayInput</code></a></li>
 <li><a href="#shapeStepUpCodeRequest">Shape <code>StepUpCodeRequest</code></a></li>
@@ -7249,6 +7262,80 @@ footer { margin-top: 3rem; color: var(--muted); }
 </tbody>
 </table>
 </section>
+<section aria-labelledby="areaStatus">
+<h2 id="areaStatus">Area <code>status</code></h2>
+<p>What is wrong with the app now, and which version runs.</p>
+<h3 id="opStatusCodesAll"><code>GET /api/status/codes/all</code> status.codes.all</h3>
+<p>List what can be wrong</p>
+<p>Answers every code that a condition in status.get can have: how bad it is, what its id names, and what its facts mean.</p>
+<dl>
+<dt>Access</dt>
+<dd>an API key with scope <code>view</code></dd>
+<dt>Credentials</dt>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+</dl>
+<table>
+<caption>Answers of status.codes.all</caption>
+<thead>
+<tr><th scope="col">Status</th><th scope="col">Answer</th></tr>
+</thead>
+<tbody>
+<tr><td>200 OK</td><td>JSON array of <a href="#shapeCode"><code>Code</code></a> or null</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Errors of status.codes.all</caption>
+<thead>
+<tr><th scope="col">Status</th><th scope="col">Codes</th></tr>
+</thead>
+<tbody>
+<tr><td>400 Bad Request</td><td><a href="#errors"><code>idempotency_key_unsupported</code></a>, <a href="#errors"><code>auth_mixed_credentials</code></a>, <a href="#errors"><code>non_canonical_path</code></a>, <a href="#errors"><code>forwarded_proto_required</code></a></td></tr>
+<tr><td>401 Unauthorized</td><td><a href="#errors"><code>auth_required</code></a>, <a href="#errors"><code>auth_session_expired</code></a>, <a href="#errors"><code>auth_invalid_credentials</code></a>, <a href="#errors"><code>auth_key_invalid</code></a></td></tr>
+<tr><td>403 Forbidden</td><td><a href="#errors"><code>auth_right_required</code></a>, <a href="#errors"><code>auth_https_required</code></a>, <a href="#errors"><code>auth_forbidden</code></a>, <a href="#errors"><code>host_not_allowed</code></a>, <a href="#errors"><code>loopback_only</code></a>, <a href="#errors"><code>cross_origin_refused</code></a></td></tr>
+<tr><td>404 Not Found</td><td><a href="#errors"><code>not_found</code></a></td></tr>
+<tr><td>405 Method Not Allowed</td><td><a href="#errors"><code>method_not_allowed</code></a></td></tr>
+<tr><td>409 Conflict</td><td><a href="#errors"><code>account_mismatch</code></a></td></tr>
+<tr><td>429 Too Many Requests</td><td><a href="#errors"><code>rate_limited</code></a></td></tr>
+<tr><td>500 Internal Server Error</td><td><a href="#errors"><code>internal_error</code></a>, <a href="#errors"><code>internal_not_run</code></a></td></tr>
+<tr><td>503 Service Unavailable</td><td><a href="#errors"><code>accounts_unavailable</code></a></td></tr>
+</tbody>
+</table>
+<h3 id="opStatusGet"><code>GET /api/status</code> status.get</h3>
+<p>Read what is wrong now</p>
+<p>Answers what is wrong with the app now, each as a code with its facts and since when, and the version that runs. An empty list says that all is well.</p>
+<dl>
+<dt>Access</dt>
+<dd>an API key with scope <code>view</code></dd>
+<dt>Credentials</dt>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+</dl>
+<table>
+<caption>Answers of status.get</caption>
+<thead>
+<tr><th scope="col">Status</th><th scope="col">Answer</th></tr>
+</thead>
+<tbody>
+<tr><td>200 OK</td><td>JSON <a href="#shapeStatus"><code>Status</code></a></td></tr>
+</tbody>
+</table>
+<table>
+<caption>Errors of status.get</caption>
+<thead>
+<tr><th scope="col">Status</th><th scope="col">Codes</th></tr>
+</thead>
+<tbody>
+<tr><td>400 Bad Request</td><td><a href="#errors"><code>idempotency_key_unsupported</code></a>, <a href="#errors"><code>auth_mixed_credentials</code></a>, <a href="#errors"><code>non_canonical_path</code></a>, <a href="#errors"><code>forwarded_proto_required</code></a></td></tr>
+<tr><td>401 Unauthorized</td><td><a href="#errors"><code>auth_required</code></a>, <a href="#errors"><code>auth_session_expired</code></a>, <a href="#errors"><code>auth_invalid_credentials</code></a>, <a href="#errors"><code>auth_key_invalid</code></a></td></tr>
+<tr><td>403 Forbidden</td><td><a href="#errors"><code>auth_right_required</code></a>, <a href="#errors"><code>auth_https_required</code></a>, <a href="#errors"><code>auth_forbidden</code></a>, <a href="#errors"><code>host_not_allowed</code></a>, <a href="#errors"><code>loopback_only</code></a>, <a href="#errors"><code>cross_origin_refused</code></a></td></tr>
+<tr><td>404 Not Found</td><td><a href="#errors"><code>not_found</code></a></td></tr>
+<tr><td>405 Method Not Allowed</td><td><a href="#errors"><code>method_not_allowed</code></a></td></tr>
+<tr><td>409 Conflict</td><td><a href="#errors"><code>account_mismatch</code></a></td></tr>
+<tr><td>429 Too Many Requests</td><td><a href="#errors"><code>rate_limited</code></a></td></tr>
+<tr><td>500 Internal Server Error</td><td><a href="#errors"><code>internal_error</code></a>, <a href="#errors"><code>internal_not_run</code></a></td></tr>
+<tr><td>503 Service Unavailable</td><td><a href="#errors"><code>accounts_unavailable</code></a></td></tr>
+</tbody>
+</table>
+</section>
 <section aria-labelledby="areaTerminals">
 <h2 id="areaTerminals">Area <code>terminals</code></h2>
 <p>The terminals of this server: programs that run on while no page is open.</p>
@@ -8074,7 +8161,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 </tbody>
 </table>
 <h3 id="shapeBackupCondition">Shape <code>BackupCondition</code></h3>
-<p>Type: one of <code>&#34;backup_late&#34;</code>, <code>&#34;backup_failed&#34;</code>, <code>&#34;backup_folder_gone&#34;</code>, <code>&#34;backup_old_stay&#34;</code></p>
+<p>Type: one of <code>&#34;backup_folder_gone&#34;</code>, <code>&#34;backup_failed&#34;</code>, <code>&#34;backup_late&#34;</code>, <code>&#34;backup_old_stay&#34;</code></p>
 <h3 id="shapeBrowserView">Shape <code>BrowserView</code></h3>
 <p>An answer may carry members not listed here; a client ignores them.</p>
 <table>
@@ -8155,6 +8242,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>code</code></td><td>string</td><td>yes</td><td></td></tr>
 <tr><td><code>count</code></td><td>integer</td><td>no</td><td><code>-2147483648</code> to <code>2147483647</code></td></tr>
 <tr><td><code>field</code></td><td>string</td><td>no</td><td></td></tr>
+<tr><td><code>oldest_at</code></td><td>string</td><td>no</td><td>at most <code>35</code> characters; pattern <code>&#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[&#43;-][0-9]{2}:[0-9]{2})$&#34;</code>; format <code>&#34;date-time&#34;</code></td></tr>
 </tbody>
 </table>
 <h3 id="shapeClosedValue">Shape <code>ClosedValue</code></h3>
@@ -8169,6 +8257,23 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>value</code></td><td>any JSON value</td><td>yes</td><td></td></tr>
 </tbody>
 </table>
+<h3 id="shapeCode">Shape <code>Code</code></h3>
+<p>An answer may carry members not listed here; a client ignores them.</p>
+<table>
+<caption>Members of Code</caption>
+<thead>
+<tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
+</thead>
+<tbody>
+<tr><td><code>facts</code></td><td>array of <a href="#shapeFactSpec"><code>FactSpec</code></a> or null</td><td>yes</td><td></td></tr>
+<tr><td><code>level</code></td><td><a href="#shapeLevel"><code>Level</code></a></td><td>yes</td><td></td></tr>
+<tr><td><code>meaning</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>name</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>seen</code></td><td>boolean</td><td>yes</td><td></td></tr>
+<tr><td><code>subject</code></td><td>string</td><td>no</td><td></td></tr>
+<tr><td><code>urgent</code></td><td>boolean</td><td>yes</td><td></td></tr>
+</tbody>
+</table>
 <h3 id="shapeCodeRequest">Shape <code>CodeRequest</code></h3>
 <p>A member not listed here is refused.</p>
 <table>
@@ -8179,6 +8284,22 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tbody>
 <tr><td><code>code</code></td><td>string</td><td>yes</td><td></td></tr>
 <tr><td><code>ticket</code></td><td>string</td><td>yes</td><td></td></tr>
+</tbody>
+</table>
+<h3 id="shapeCondition">Shape <code>Condition</code></h3>
+<p>An answer may carry members not listed here; a client ignores them.</p>
+<table>
+<caption>Members of Condition</caption>
+<thead>
+<tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
+</thead>
+<tbody>
+<tr><td><code>code</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>facts</code></td><td><a href="#shapeFacts"><code>Facts</code></a></td><td>no</td><td></td></tr>
+<tr><td><code>id</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>level</code></td><td><a href="#shapeLevel"><code>Level</code></a></td><td>yes</td><td></td></tr>
+<tr><td><code>seen</code></td><td>string</td><td>no</td><td>at most <code>35</code> characters; pattern <code>&#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[&#43;-][0-9]{2}:[0-9]{2})$&#34;</code>; format <code>&#34;date-time&#34;</code></td></tr>
+<tr><td><code>since</code></td><td>string</td><td>yes</td><td>at most <code>35</code> characters; pattern <code>&#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[&#43;-][0-9]{2}:[0-9]{2})$&#34;</code>; format <code>&#34;date-time&#34;</code></td></tr>
 </tbody>
 </table>
 <h3 id="shapeCreatedTerminal">Shape <code>CreatedTerminal</code></h3>
@@ -8306,6 +8427,24 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>of</code></td><td><a href="#shapeRangeUnit"><code>RangeUnit</code></a></td><td>yes</td><td></td></tr>
 </tbody>
 </table>
+<h3 id="shapeFactKind">Shape <code>FactKind</code></h3>
+<p>Type: one of <code>&#34;number&#34;</code>, <code>&#34;text&#34;</code>, <code>&#34;instant&#34;</code></p>
+<h3 id="shapeFactSpec">Shape <code>FactSpec</code></h3>
+<p>An answer may carry members not listed here; a client ignores them.</p>
+<table>
+<caption>Members of FactSpec</caption>
+<thead>
+<tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
+</thead>
+<tbody>
+<tr><td><code>kind</code></td><td><a href="#shapeFactKind"><code>FactKind</code></a></td><td>yes</td><td></td></tr>
+<tr><td><code>meaning</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>name</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>optional</code></td><td>boolean</td><td>no</td><td></td></tr>
+<tr><td><code>reading</code></td><td>boolean</td><td>no</td><td></td></tr>
+<tr><td><code>values</code></td><td>array of string</td><td>no</td><td></td></tr>
+</tbody>
+</table>
 <h3 id="shapeFactorRemovalRequest">Shape <code>FactorRemovalRequest</code></h3>
 <p>A member not listed here is refused.</p>
 <table>
@@ -8344,6 +8483,8 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>second_factor</code></td><td>boolean</td><td>yes</td><td></td></tr>
 </tbody>
 </table>
+<h3 id="shapeFacts">Shape <code>Facts</code></h3>
+<p>Type: map of string to any JSON value</p>
 <h3 id="shapeFailedTriesView">Shape <code>FailedTriesView</code></h3>
 <p>An answer may carry members not listed here; a client ignores them.</p>
 <table>
@@ -8494,6 +8635,8 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>username</code></td><td>string</td><td>no</td><td></td></tr>
 </tbody>
 </table>
+<h3 id="shapeLevel">Shape <code>Level</code></h3>
+<p>Type: one of <code>&#34;problem&#34;</code>, <code>&#34;warning&#34;</code></p>
 <h3 id="shapeListChange">Shape <code>List_Change</code></h3>
 <p>An answer may carry members not listed here; a client ignores them.</p>
 <table>
@@ -9492,6 +9635,20 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>setup_token_required</code></td><td>boolean</td><td>yes</td><td></td></tr>
 <tr><td><code>sso</code></td><td>string</td><td>yes</td><td>at most <code>32</code> bytes</td></tr>
 <tr><td><code>totp</code></td><td>boolean</td><td>yes</td><td></td></tr>
+</tbody>
+</table>
+<h3 id="shapeStatus">Shape <code>Status</code></h3>
+<p>An answer may carry members not listed here; a client ignores them.</p>
+<table>
+<caption>Members of Status</caption>
+<thead>
+<tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
+</thead>
+<tbody>
+<tr><td><code>conditions</code></td><td>array of <a href="#shapeCondition"><code>Condition</code></a> or null</td><td>yes</td><td><code>0</code> to <code>1000</code> items</td></tr>
+<tr><td><code>started_at</code></td><td>string</td><td>yes</td><td>at most <code>35</code> characters; pattern <code>&#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[&#43;-][0-9]{2}:[0-9]{2})$&#34;</code>; format <code>&#34;date-time&#34;</code></td></tr>
+<tr><td><code>time_zone</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>version</code></td><td>string</td><td>yes</td><td></td></tr>
 </tbody>
 </table>
 <h3 id="shapeStay">Shape <code>Stay</code></h3>

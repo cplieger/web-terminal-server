@@ -66,7 +66,7 @@ COPY --from=builder --chmod=1777 /out/data /data
 # HTTPS, the plain port that leads there, and health and metrics.
 EXPOSE 7681 7682 7683
 
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
+HEALTHCHECK --interval=30s --timeout=6s --retries=3 --start-period=15s \
     CMD ["/usr/local/bin/web-terminal-server", "health"]
 
 # tini collects what a terminal leaves behind: a process whose parent ended goes to the
