@@ -1114,6 +1114,196 @@
     },
     {
       "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Broken"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedLevel"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Decide"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedLevel"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Level"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedLevel"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "List"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeNeedList"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "List"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedList"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Marked"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Marked"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Muted"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeMuted"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Muted"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Muted"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Row"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeNeedRow"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Row"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedRow"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Stale"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NeedLevel"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Which"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeWhich"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "Which"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Which"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "muteRequest"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "muteRequest"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "query"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "query"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "seenRequest"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "needsSeenEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "seenRequest"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "seenRequest"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "unmuteRequest"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "needsUnmuteEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/needsapi",
+        "name": "unmuteRequest"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "unmuteRequest"
+      }
+    },
+    {
+      "go": {
         "package": "github.com/cplieger/go/storewire/reachapi",
         "name": "Reach"
       },

@@ -3,9 +3,9 @@
 import { clientRequest } from "@cplieger/reactive/fetch";
 import type { ClientFailure, ClientResult, EndpointSpec } from "@cplieger/reactive/fetch";
 import { ifMatchHeader } from "@cplieger/httpwire";
-import { decodeArray, checkCount, checkInstant } from "./validators.gen.js";
-import { decodeAsked, decodeAttempt, decodeChecked, decodeCode, decodeCreatedTerminal, decodeFolders, decodeImported, decodeList_Change, decodeListsWord, decodeReplaced, decodeRuns, decodeSections, decodeState, decodeStatus, decodeTerminalList, decodeTerminalMessages, decodeVersionAnswer, decodeView_Address, decodeView_Factors, decodeView_GeneralSettings, decodeView_Log, decodeView_Reach, decodeView_Settings, decodeView_Shell, decodeView_Stay, decodeView_Tabs, decodeView_Terminals } from "./decoders.gen.js";
-import type { Asked, Attempt, Back, Checked, Code, CreatedTerminal, Folders, Imported, List_Change, ListsWord, Move, NewTerminal, Replaced, Restore, Runs, Save_Address_NoSecrets, Save_Factors_NoSecrets, Save_GeneralSettings_NoSecrets, Save_Log_NoSecrets, Save_Reach_NoSecrets, Save_Settings_NoSecrets, Save_Shell_NoSecrets, Save_Stay_NoSecrets, Save_Tabs_NoSecrets, Save_Terminals_NoSecrets, Sections, SettingsOf, State, Status, TerminalHint, TerminalList, TerminalMessages, TerminalMove, TerminalName, TerminalSeen, VersionAnswer, View_Address, View_Factors, View_GeneralSettings, View_Log, View_Reach, View_Settings, View_Shell, View_Stay, View_Tabs, View_Terminals, Withdraw } from "./types.gen.js";
+import { decodeArray, checkCount, checkUnique, checkInstant } from "./validators.gen.js";
+import { decodeAsked, decodeAttempt, decodeChecked, decodeCode, decodeCreatedTerminal, decodeFolders, decodeImported, decodeList_Change, decodeListsWord, decodeMuted, decodeNeedList, decodeReplaced, decodeRuns, decodeSections, decodeState, decodeStatus, decodeTerminalList, decodeTerminalMessages, decodeVersionAnswer, decodeView_Address, decodeView_Factors, decodeView_GeneralSettings, decodeView_Log, decodeView_Reach, decodeView_Settings, decodeView_Shell, decodeView_Stay, decodeView_Tabs, decodeView_Terminals } from "./decoders.gen.js";
+import type { Asked, Attempt, Back, Checked, Code, CreatedTerminal, Folders, Imported, List_Change, ListsWord, Move, Muted, NeedLevel, NeedList, NewTerminal, Replaced, Restore, Runs, Save_Address_NoSecrets, Save_Factors_NoSecrets, Save_GeneralSettings_NoSecrets, Save_Log_NoSecrets, Save_Reach_NoSecrets, Save_Settings_NoSecrets, Save_Shell_NoSecrets, Save_Stay_NoSecrets, Save_Tabs_NoSecrets, Save_Terminals_NoSecrets, Sections, SettingsOf, State, Status, TerminalHint, TerminalList, TerminalMessages, TerminalMove, TerminalName, TerminalSeen, VersionAnswer, View_Address, View_Factors, View_GeneralSettings, View_Log, View_Reach, View_Settings, View_Shell, View_Stay, View_Tabs, View_Terminals, Withdraw, muteRequest, seenRequest, unmuteRequest } from "./types.gen.js";
 
 /** Options of every generated client function, which it hands the transport unchanged: expect is the Account-Expect value. */
 export interface ClientOpts {
@@ -70,6 +70,24 @@ function sentList<T>(v: readonly T[], required: boolean): T[] {
 function $checkWithdraw(v: Withdraw): void {
   {
     const x1 = v["asked"];
+    if (x1 !== undefined && x1 !== null) {
+      checkInstant(x1, "$");
+    }
+  }
+}
+
+function $checkmuteRequest(v: muteRequest): void {
+  {
+    const x1 = v["until"];
+    if (x1 !== undefined && x1 !== null) {
+      checkInstant(x1, "$");
+    }
+  }
+}
+
+function $checkseenRequest(v: seenRequest): void {
+  {
+    const x1 = v["at"];
     if (x1 !== undefined && x1 !== null) {
       checkInstant(x1, "$");
     }
@@ -1240,6 +1258,252 @@ export const listsNowEndpoint = {
  */
 export function listsNow(args: ListsNowArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<ListsWord, ListsNowError, 200>> {
   return clientRequest<ListsWord, ListsNowError, 200>(buildSpec(() => listsNowEndpoint.request(args)), listsNowEndpoint.decode, opts);
+}
+
+export interface NeedsListArgs {
+  readonly code?: readonly string[];
+  readonly level?: readonly NeedLevel[];
+  /** New chooses what came up since the caller has last seen the list. */
+  readonly new?: boolean;
+  /** Muted chooses what is muted in place of what is not. */
+  readonly muted?: boolean;
+  /** Counts also asks how many rows there are for each value of a filter. */
+  readonly counts?: boolean;
+  readonly cursor?: string;
+  readonly limit?: number;
+}
+
+const needsListCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type NeedsListError = (typeof needsListCodes)[number];
+
+export type NeedsListFieldCode = NeedsListError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * List what waits for you
+ *
+ * Answers what is wrong first, then what somebody has to decide, then what has stood still for long, and in each the oldest first.
+ */
+export const needsListEndpoint = {
+  name: "needs.list",
+  method: "GET",
+  path: "/api/needs",
+  codes: needsListCodes,
+  statuses: [200],
+  request(args: NeedsListArgs): EndpointSpec<200, "GET"> | undefined {
+    const qry0 = globalThis.Object.hasOwn(args, "code") ? args.code : undefined;
+    let qryList0: readonly string[] | undefined;
+    if (qry0 !== undefined && unsendable(() => {
+      const qryCopy0 = sentList(qry0, false);
+      if (qryCopy0.length > 0) {
+        checkUnique(checkCount(qryCopy0, 1, 32, "$"), "$");
+      }
+      qryList0 = qryCopy0;
+    })) {
+      return undefined;
+    }
+    const qry1 = globalThis.Object.hasOwn(args, "level") ? args.level : undefined;
+    let qryList1: readonly NeedLevel[] | undefined;
+    if (qry1 !== undefined && unsendable(() => {
+      const qryCopy1 = sentList(qry1, false);
+      if (qryCopy1.length > 0) {
+        checkUnique(checkCount(qryCopy1, 1, 3, "$"), "$");
+      }
+      qryList1 = qryCopy1;
+    })) {
+      return undefined;
+    }
+    return {
+      method: "GET",
+      path: "/api/needs" + qs([["code", qryList0], ["level", qryList1], ["new", globalThis.Object.hasOwn(args, "new") ? args.new : undefined], ["muted", globalThis.Object.hasOwn(args, "muted") ? args.muted : undefined], ["counts", globalThis.Object.hasOwn(args, "counts") ? args.counts : undefined], ["cursor", globalThis.Object.hasOwn(args, "cursor") ? args.cursor : undefined], ["limit", globalThis.Object.hasOwn(args, "limit") ? args.limit : undefined]]),
+      operation: "needs.list",
+      route: "GET /api/needs",
+      wire: WIRE_VERSION,
+      answers: { 200: { body: "json" } },
+      codes: needsListCodes,
+      noEffect: ["store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (v: unknown, status: number): NeedList => {
+    if (status !== 200) {
+      throw new globalThis.TypeError("$: expected status 200");
+    }
+    return decodeNeedList(v);
+  },
+} as const;
+
+/**
+ * List what waits for you
+ *
+ * Answers what is wrong first, then what somebody has to decide, then what has stood still for long, and in each the oldest first.
+ */
+export function needsList(args: NeedsListArgs = {}, opts?: ClientOpts): globalThis.Promise<ClientResult<NeedList, NeedsListError, 200>> {
+  return clientRequest<NeedList, NeedsListError, 200>(buildSpec(() => needsListEndpoint.request(args)), needsListEndpoint.decode, opts);
+}
+
+export interface NeedsMuteArgs {
+  readonly body: muteRequest;
+}
+
+const needsMuteCodes = ["invalid_body", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type NeedsMuteError = (typeof needsMuteCodes)[number];
+
+export type NeedsMuteFieldCode = NeedsMuteError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * Mute what waits
+ *
+ * Takes entries out of the list, for everybody, until something new happens there or until a time. Send each with the mark that the list had. Each entry is judged by itself: refused names those that were not muted, because they are gone or something new has happened there, and the others are muted. A mute changes no metric and no alert.
+ */
+export const needsMuteEndpoint = {
+  name: "needs.mute",
+  method: "POST",
+  path: "/api/needs/mute",
+  codes: needsMuteCodes,
+  statuses: [200],
+  request(args: NeedsMuteArgs): EndpointSpec<200, "POST"> | undefined {
+    const body = args.body;
+    if (unsendable(() => $checkmuteRequest(body))) {
+      return undefined;
+    }
+    return {
+      method: "POST",
+      path: "/api/needs/mute",
+      operation: "needs.mute",
+      route: "POST /api/needs/mute",
+      wire: WIRE_VERSION,
+      body: { kind: "json", value: body },
+      answers: { 200: { body: "json" } },
+      codes: needsMuteCodes,
+      noEffect: ["invalid_body", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (v: unknown, status: number): Muted => {
+    if (status !== 200) {
+      throw new globalThis.TypeError("$: expected status 200");
+    }
+    return decodeMuted(v);
+  },
+} as const;
+
+/**
+ * Mute what waits
+ *
+ * Takes entries out of the list, for everybody, until something new happens there or until a time. Send each with the mark that the list had. Each entry is judged by itself: refused names those that were not muted, because they are gone or something new has happened there, and the others are muted. A mute changes no metric and no alert.
+ */
+export function needsMute(args: NeedsMuteArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<Muted, NeedsMuteError, 200>> {
+  return clientRequest<Muted, NeedsMuteError, 200>(buildSpec(() => needsMuteEndpoint.request(args)), needsMuteEndpoint.decode, opts);
+}
+
+export interface NeedsSeenArgs {
+  readonly body: seenRequest;
+}
+
+const needsSeenCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type NeedsSeenError = (typeof needsSeenCodes)[number];
+
+export type NeedsSeenFieldCode = NeedsSeenError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * Say that you have seen the list
+ *
+ * Keeps when you have last seen what waits: only what comes up later is new for you then. The time never goes back, and one that has not come yet counts as now. A key cannot do this, so that an agent does not take the new away from a person.
+ */
+export const needsSeenEndpoint = {
+  name: "needs.seen",
+  method: "POST",
+  path: "/api/needs/seen",
+  codes: needsSeenCodes,
+  statuses: [204],
+  request(args: NeedsSeenArgs): EndpointSpec<204, "POST"> | undefined {
+    const body = args.body;
+    if (unsendable(() => $checkseenRequest(body))) {
+      return undefined;
+    }
+    return {
+      method: "POST",
+      path: "/api/needs/seen",
+      operation: "needs.seen",
+      route: "POST /api/needs/seen",
+      wire: WIRE_VERSION,
+      body: { kind: "json", value: body },
+      answers: { 204: { body: "none" } },
+      codes: needsSeenCodes,
+      noEffect: ["store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (_v: unknown, status: number): undefined => {
+    if (status !== 204) {
+      throw new globalThis.TypeError("$: expected status 204");
+    }
+    return undefined;
+  },
+} as const;
+
+/**
+ * Say that you have seen the list
+ *
+ * Keeps when you have last seen what waits: only what comes up later is new for you then. The time never goes back, and one that has not come yet counts as now. A key cannot do this, so that an agent does not take the new away from a person.
+ */
+export function needsSeen(args: NeedsSeenArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<undefined, NeedsSeenError, 204>> {
+  return clientRequest<undefined, NeedsSeenError, 204>(buildSpec(() => needsSeenEndpoint.request(args)), needsSeenEndpoint.decode, opts);
+}
+
+export interface NeedsUnmuteArgs {
+  readonly body: unmuteRequest;
+}
+
+const needsUnmuteCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type NeedsUnmuteError = (typeof needsUnmuteCodes)[number];
+
+export type NeedsUnmuteFieldCode = NeedsUnmuteError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+/**
+ * End a mute
+ *
+ * Puts entries back into the list, for everybody. One that nobody has muted stays as it is.
+ */
+export const needsUnmuteEndpoint = {
+  name: "needs.unmute",
+  method: "POST",
+  path: "/api/needs/unmute",
+  codes: needsUnmuteCodes,
+  statuses: [204],
+  request(args: NeedsUnmuteArgs): EndpointSpec<204, "POST"> {
+    return {
+      method: "POST",
+      path: "/api/needs/unmute",
+      operation: "needs.unmute",
+      route: "POST /api/needs/unmute",
+      wire: WIRE_VERSION,
+      body: { kind: "json", value: args.body },
+      answers: { 204: { body: "none" } },
+      codes: needsUnmuteCodes,
+      noEffect: ["store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (_v: unknown, status: number): undefined => {
+    if (status !== 204) {
+      throw new globalThis.TypeError("$: expected status 204");
+    }
+    return undefined;
+  },
+} as const;
+
+/**
+ * End a mute
+ *
+ * Puts entries back into the list, for everybody. One that nobody has muted stays as it is.
+ */
+export function needsUnmute(args: NeedsUnmuteArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<undefined, NeedsUnmuteError, 204>> {
+  return clientRequest<undefined, NeedsUnmuteError, 204>(buildSpec(() => needsUnmuteEndpoint.request(args)), needsUnmuteEndpoint.decode, opts);
 }
 
 const settingsBackupsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
@@ -4003,6 +4267,10 @@ export const ENDPOINTS = {
   "document.version": documentVersionEndpoint,
   "lists.live": listsLiveEndpoint,
   "lists.now": listsNowEndpoint,
+  "needs.list": needsListEndpoint,
+  "needs.mute": needsMuteEndpoint,
+  "needs.seen": needsSeenEndpoint,
+  "needs.unmute": needsUnmuteEndpoint,
   "settings.backups.get": settingsBackupsGetEndpoint,
   "settings.backups.save": settingsBackupsSaveEndpoint,
   "settings.backups.save.check": settingsBackupsSaveCheckEndpoint,
@@ -4106,13 +4374,13 @@ export const ERROR_CODES = {
   "http11_required": { status: 426, remediation: "Retry over HTTP/1.1 or HTTP/2.", noEffect: true, preLookup: true },
   "bad_query": { status: 400, remediation: "Fix the query parameters as the fields describe, then resend the request.", noEffect: true, preLookup: false },
   "held_limit": { status: 429, remediation: "Wait for an open request or stream to end, then retry.", noEffect: true, preLookup: true },
+  "cursor_invalid": { status: 400, remediation: "Read the list again from its first page, without a cursor.", noEffect: true, preLookup: true },
+  "sealing_key_unavailable": { status: 503, remediation: "Wait for the server's sealing key to load, then retry.", noEffect: true, preLookup: true },
   "stale_version": { status: 412, remediation: "Read the row again, reapply the change, and resend with the new tag.", noEffect: true, preLookup: false },
   "settings_file_foreign": { status: 422, remediation: "Choose a file of settings that this app has written.", noEffect: true, preLookup: false },
   "secret_in_the_open": { status: 422, remediation: "Leave this entry out: its name is that of a secret, and it would stand in every backup as plain text.", noEffect: true, preLookup: false },
   "if_match_required": { status: 428, remediation: "Read the row, then resend with If-Match set to the tag the read returned.", noEffect: true, preLookup: true },
   "if_match_invalid": { status: 400, remediation: "Send If-Match as the quoted tag a read of the row returned.", noEffect: true, preLookup: true },
-  "cursor_invalid": { status: 400, remediation: "Read the list again from its first page, without a cursor.", noEffect: true, preLookup: true },
-  "sealing_key_unavailable": { status: 503, remediation: "Wait for the server's sealing key to load, then retry.", noEffect: true, preLookup: true },
   "settings_file_newer": { status: 422, remediation: "Update this app to the version that has written the file, or to a newer one. Then bring the file in.", noEffect: true, preLookup: false },
   "settings_file_too_old": { status: 422, remediation: "Bring the file into a version of this app that can still read it, and take it away from there as a new file.", noEffect: true, preLookup: false },
   "settings_file_breaks_rule": { status: 422, remediation: "Change what breaks the rule in the app that has written the file, and take a new file from there.", noEffect: true, preLookup: false },

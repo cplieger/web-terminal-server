@@ -101,6 +101,11 @@ Version\: `1.0`
 - [Area `lists`](#area-lists)
   - [`GET /api/lists/live` lists.live](#get-apilistslive-listslive) - Hear when a list changes
   - [`GET /api/lists/now` lists.now](#get-apilistsnow-listsnow) - Ask at which version lists are
+- [Area `needs`](#area-needs)
+  - [`GET /api/needs` needs.list](#get-apineeds-needslist) - List what waits for you
+  - [`POST /api/needs/mute` needs.mute](#post-apineedsmute-needsmute) - Mute what waits
+  - [`POST /api/needs/seen` needs.seen](#post-apineedsseen-needsseen) - Say that you have seen the list
+  - [`POST /api/needs/unmute` needs.unmute](#post-apineedsunmute-needsunmute) - End a mute
 - [Area `settings`](#area-settings)
   - [`GET /api/settings/backups` settings.backups.get](#get-apisettingsbackups-settingsbackupsget) - Read the settings Backups
   - [`PUT /api/settings/backups` settings.backups.save](#put-apisettingsbackups-settingsbackupssave) - Save the settings Backups
@@ -220,10 +225,15 @@ Version\: `1.0`
   - [Shape `LogLevel`](#shape-loglevel)
   - [Shape `LogOrder`](#shape-logorder)
   - [Shape `LoginRequest`](#shape-loginrequest)
+  - [Shape `Marked`](#shape-marked)
   - [Shape `MeResponse`](#shape-meresponse)
   - [Shape `MethodsView`](#shape-methodsview)
   - [Shape `Move`](#shape-move)
+  - [Shape `Muted`](#shape-muted)
   - [Shape `NameRequest`](#shape-namerequest)
+  - [Shape `NeedLevel`](#shape-needlevel)
+  - [Shape `NeedList`](#shape-needlist)
+  - [Shape `NeedRow`](#shape-needrow)
   - [Shape `NewKeyRequest`](#shape-newkeyrequest)
   - [Shape `NewTerminal`](#shape-newterminal)
   - [Shape `NoSecrets`](#shape-nosecrets)
@@ -328,8 +338,13 @@ Version\: `1.0`
   - [Shape `View_Stay`](#shape-view_stay)
   - [Shape `View_Tabs`](#shape-view_tabs)
   - [Shape `View_Terminals`](#shape-view_terminals)
+  - [Shape `Which`](#shape-which)
+  - [Shape `WhichInput`](#shape-whichinput)
   - [Shape `Why`](#shape-why)
   - [Shape `Withdraw`](#shape-withdraw)
+  - [Shape `muteRequest`](#shape-muterequest)
+  - [Shape `seenRequest`](#shape-seenrequest)
+  - [Shape `unmuteRequest`](#shape-unmuterequest)
 
 ## Overview
 
@@ -4428,6 +4443,198 @@ Errors of lists.now
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 503 Service Unavailable | [`accounts_unavailable`](#errors) |
 
+## Area `needs`
+
+What waits for a person\: what is wrong, and what somebody has to decide.
+
+### `GET /api/needs` needs.list
+
+List what waits for you
+
+Answers what is wrong first, then what somebody has to decide, then what has stood still for long, and in each the oldest first.
+
+Access\: an API key with scope `view`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+
+Adapter\: `needsapi`
+
+Parameters of needs.list
+
+| Name | In | Required | Type | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `code` | query | no | array of string | `1` to `32` items; unique items; one name=value per element | |
+| `level` | query | no | array of [`NeedLevel`](#shape-needlevel) | `1` to `3` items; unique items; one name=value per element | |
+| `new` | query | no | boolean | | |
+| `muted` | query | no | boolean | | |
+| `counts` | query | no | boolean | | |
+| `cursor` | query | no | string | at most `1416` bytes | |
+| `limit` | query | no | integer | `1` to `200` | |
+
+Answers of needs.list
+
+| Status | Answer |
+| --- | --- |
+| 200 OK | JSON [`NeedList`](#shape-needlist) |
+
+Errors of needs.list
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`bad_query`](#errors), [`cursor_invalid`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`account_mismatch`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 502 Bad Gateway | [`outcome_unknown`](#errors) |
+| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`sealing_key_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 507 Insufficient Storage | [`store_full`](#errors) |
+
+### `POST /api/needs/mute` needs.mute
+
+Mute what waits
+
+Takes entries out of the list, for everybody, until something new happens there or until a time. Send each with the mark that the list had. Each entry is judged by itself\: refused names those that were not muted, because they are gone or something new has happened there, and the others are muted. A mute changes no metric and no alert.
+
+Access\: an API key with scope `settings`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
+
+Adapter\: `needsapi`
+
+After a lost answer\: [`x-resend`](#sending-a-write-again) no client sends it again by itself
+
+Request body\: JSON [`muteRequest`](#shape-muterequest)
+
+Parameters of needs.mute
+
+| Name | In | Required | Type | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
+| `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
+
+Answers of needs.mute
+
+| Status | Answer |
+| --- | --- |
+| 200 OK | JSON [`Muted`](#shape-muted) |
+
+Errors of needs.mute
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
+| 413 Request Entity Too Large | [`body_too_large`](#errors) |
+| 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 502 Bad Gateway | [`outcome_unknown`](#errors) |
+| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 507 Insufficient Storage | [`store_full`](#errors) |
+
+### `POST /api/needs/seen` needs.seen
+
+Say that you have seen the list
+
+Keeps when you have last seen what waits\: only what comes up later is new for you then. The time never goes back, and one that has not come yet counts as now. A key cannot do this, so that an agent does not take the new away from a person.
+
+Access\: a signed-in session with scope `view`, a person's own session and never an API key
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view`
+
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+
+Adapter\: `needsapi`
+
+After a lost answer\: [`x-resend`](#sending-a-write-again) no client sends it again by itself
+
+Request body\: JSON [`seenRequest`](#shape-seenrequest)
+
+Parameters of needs.seen
+
+| Name | In | Required | Type | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
+| `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
+
+Answers of needs.seen
+
+| Status | Answer |
+| --- | --- |
+| 204 No Content | no body |
+
+Errors of needs.seen
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`bad_body`](#errors), [`invalid_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
+| 413 Request Entity Too Large | [`body_too_large`](#errors) |
+| 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 502 Bad Gateway | [`outcome_unknown`](#errors) |
+| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 507 Insufficient Storage | [`store_full`](#errors) |
+
+### `POST /api/needs/unmute` needs.unmute
+
+End a mute
+
+Puts entries back into the list, for everybody. One that nobody has muted stays as it is.
+
+Access\: an API key with scope `settings`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
+
+Adapter\: `needsapi`
+
+After a lost answer\: [`x-resend`](#sending-a-write-again) no client sends it again by itself
+
+Request body\: JSON [`unmuteRequest`](#shape-unmuterequest)
+
+Parameters of needs.unmute
+
+| Name | In | Required | Type | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
+| `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
+
+Answers of needs.unmute
+
+| Status | Answer |
+| --- | --- |
+| 204 No Content | no body |
+
+Errors of needs.unmute
+
+| Status | Codes |
+| --- | --- |
+| 400 Bad Request | [`bad_body`](#errors), [`invalid_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
+| 413 Request Entity Too Large | [`body_too_large`](#errors) |
+| 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 502 Bad Gateway | [`outcome_unknown`](#errors) |
+| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 507 Insufficient Storage | [`store_full`](#errors) |
+
 ## Area `settings`
 
 The settings of the app\: each section by itself, their history, and all of them as one file.
@@ -7635,6 +7842,18 @@ Members of LoginRequest
 | `password` | string | yes | |
 | `username` | string | yes | |
 
+### Shape `Marked`
+
+A member not listed here is refused.
+
+Members of Marked
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `code` | string | yes | `1` to `64` bytes |
+| `id` | string | yes | at most `1024` bytes |
+| `mark` | string | yes | at most `255` bytes |
+
 ### Shape `MeResponse`
 
 An answer may carry members not listed here; a client ignores them.
@@ -7681,6 +7900,16 @@ Members of Move
 | --- | --- | --- | --- |
 | `folder` | string | yes | at most `255` bytes |
 
+### Shape `Muted`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of Muted
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `refused` | array of [`Which`](#shape-which) or null | yes | |
+
 ### Shape `NameRequest`
 
 A member not listed here is refused.
@@ -7690,6 +7919,46 @@ Members of NameRequest
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `name` | string | yes | |
+
+### Shape `NeedLevel`
+
+Type\: one of `"broken"`, `"decide"`, `"stale"`
+
+### Shape `NeedList`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of NeedList
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `at` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+| `counts` | map of string to map of string to integer or null | no | |
+| `counts_more` | array of string | no | |
+| `items` | array of [`NeedRow`](#shape-needrow) or null | yes | |
+| `next_cursor` | string | no | |
+| `offset` | integer | yes | `0` to `999999999999999` |
+| `prev_cursor` | string | no | |
+| `total` | integer | yes | `0` to `999999999999999` |
+
+### Shape `NeedRow`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of NeedRow
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `code` | [`ConditionCode`](#shape-conditioncode) | yes | |
+| `facts` | [`Facts`](#shape-facts) | no | |
+| `id` | string | yes | at most `1024` bytes |
+| `level` | [`NeedLevel`](#shape-needlevel) | yes | |
+| `mark` | string | yes | at most `255` bytes |
+| `muted_at` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+| `muted_by` | string | no | |
+| `muted_until` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+| `new` | boolean | yes | |
+| `since` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 
 ### Shape `NewKeyRequest`
 
@@ -8921,6 +9190,28 @@ Members of View\_Terminals
 | `tag` | string | yes | |
 | `value` | [`Terminals`](#shape-terminals) | yes | |
 
+### Shape `Which`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of Which
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `code` | string | yes | `1` to `64` bytes |
+| `id` | string | yes | at most `1024` bytes |
+
+### Shape `WhichInput`
+
+A member not listed here is refused.
+
+Members of WhichInput
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `code` | string | yes | `1` to `64` bytes |
+| `id` | string | yes | at most `1024` bytes |
+
 ### Shape `Why`
 
 Type\: one of `"nightly"`, `"by_hand"`, `"by_key"`, `"unknown"`
@@ -8934,5 +9225,36 @@ Members of Withdraw
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `asked` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+
+### Shape `muteRequest`
+
+A member not listed here is refused.
+
+Members of muteRequest
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `needs` | array of [`Marked`](#shape-marked) | yes | `1` to `500` items |
+| `until` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+
+### Shape `seenRequest`
+
+A member not listed here is refused.
+
+Members of seenRequest
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `at` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+
+### Shape `unmuteRequest`
+
+A member not listed here is refused.
+
+Members of unmuteRequest
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `needs` | array of [`WhichInput`](#shape-whichinput) | yes | `1` to `500` items |
 
 Generated by wiregen from the OpenAPI document of version `1.0`.

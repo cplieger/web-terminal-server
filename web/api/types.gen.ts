@@ -15,6 +15,8 @@ export type Level = "problem" | "warning";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
+export type NeedLevel = "broken" | "decide" | "stale";
+
 /** The values NotReadyReason lists. An answer may carry another one, which a later server added: show it as it is. */
 export type NotReadyReasonListed = "starting" | "installing" | "retrying" | "settings" | "failed";
 
@@ -47,6 +49,7 @@ export const ENUM_VALUES = {
   FactKind: ["number", "text", "instant"],
   Level: ["problem", "warning"],
   LogLevel: ["debug", "info", "warn", "error"],
+  NeedLevel: ["broken", "decide", "stale"],
   NotReadyReason: ["starting", "installing", "retrying", "settings", "failed"],
   Outcome: ["too_late", "cut_short", "unknown", "newer", "older", "damaged", "foreign", "today_unreadable", "no_room", "folder_gone", "withdrawn", "failed"],
   RangeUnit: ["value", "characters", "bytes", "items"],
@@ -434,9 +437,69 @@ export interface Log {
   level: LogLevel;
 }
 
+/** Marked is an entry as somebody has seen it. */
+export interface Marked {
+  code: string;
+  id: string;
+  mark: string;
+}
+
 /** Move names the folder for the backups from now on. */
 export interface Move {
   folder: string;
+}
+
+/** Muted says what of a request was not muted. */
+export interface Muted {
+  /**
+   * Refused are the entries that are gone, or where something new has happened since. Read
+   * the list again.
+   */
+  refused: Which[];
+}
+
+/**
+ * List is what waits for a person, the most pressing first and the oldest before the
+ * others.
+ */
+export interface NeedList {
+  /** At is the server's time of this answer, for needs.seen. */
+  at: string;
+  /**
+   * Counts are, for each filter and each of its values, how many rows there would
+   * be with that value in place of the filter's own. It is left out when nobody
+   * asked.
+   */
+  counts?: { [key: string]: { [key: string]: number } };
+  /** CountsMore names the filters that have more values than are counted here. */
+  counts_more?: string[];
+  items: NeedRow[];
+  next_cursor?: string;
+  prev_cursor?: string;
+  /** Offset is the count of items before this page's first, read with Total. */
+  offset: number;
+  /** Total is the count of items matching the query at this read. */
+  total: number;
+}
+
+/** Row is a condition of the app in the list. */
+export interface NeedRow {
+  facts?: Facts;
+  /** Since is when it began. It is left out where nobody can say. */
+  since?: string;
+  /**
+   * MutedAt is left out where nobody has muted it, and MutedUntil where the mute ends only
+   * with something new.
+   */
+  muted_at?: string;
+  muted_until?: string;
+  code: ConditionCode;
+  id: string;
+  mark: string;
+  level: NeedLevel;
+  muted_by?: string;
+  /** New says that it came up after the person has last seen the list. */
+  new: boolean;
 }
 
 /** NewTerminal asks for a terminal. */
@@ -1243,6 +1306,12 @@ export interface View_Terminals {
   invalid?: Fault[];
 }
 
+/** Which is an entry. */
+export interface Which {
+  code: string;
+  id: string;
+}
+
 /** Withdraw names what is taken back, by the time that the call answered. */
 export interface Withdraw {
   asked: string;
@@ -1257,7 +1326,35 @@ export interface listsQuery {
   kind: string[];
 }
 
+export interface muteRequest {
+  /** Until is when the mute ends by itself. Without it, it ends when something new happens. */
+  until?: string;
+  needs: Marked[];
+}
+
+export interface query {
+  code?: string[];
+  level?: NeedLevel[];
+  /** New chooses what came up since the caller has last seen the list. */
+  new?: boolean;
+  /** Muted chooses what is muted in place of what is not. */
+  muted?: boolean;
+  /** Counts also asks how many rows there are for each value of a filter. */
+  counts?: boolean;
+  cursor?: string;
+  limit?: number;
+}
+
 export interface runRef {
   run: string;
+}
+
+export interface seenRequest {
+  /** At is the time of the answer of the list that the person saw. */
+  at: string;
+}
+
+export interface unmuteRequest {
+  needs: Which[];
 }
 
