@@ -8,6 +8,9 @@ require (
 	github.com/cplieger/go/httpserver/v3 v3.0.0-dev.90
 	github.com/cplieger/go/httpwire v1.0.0-dev.121
 	github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.147
+	github.com/cplieger/access v1.0.0-dev.85
+	github.com/cplieger/go/sqlitestore v1.0.0-dev.30
+	github.com/cplieger/go/storewire v1.0.0-dev.19
 	golang.org/x/sys v0.51.0
 )
 
