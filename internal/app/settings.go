@@ -54,16 +54,16 @@ type Shell struct {
 	Folder Text `json:"folder"`
 }
 
-// Minutes is a time, 0 for none.
-type Minutes int
+// Millis is a length of time in milliseconds, 0 for none.
+type Millis int64
 
-// Range bounds Minutes by a year.
-func (Minutes) Range() (lo, hi int64) { return 0, 366 * 24 * 60 }
+// Range bounds Millis by a year.
+func (Millis) Range() (lo, hi int64) { return 0, 366 * 24 * 60 * 60 * 1000 }
 
 // Tabs is the section "tabs".
 type Tabs struct {
 	// EndIdleAfter is how long a terminal stays that no browser has open.
-	EndIdleAfter Minutes `json:"end_idle_after_minutes"`
+	EndIdleAfter Millis `json:"end_idle_after_ms"`
 	// KeptInBrowser says that a browser keeps the last lines of each tab, for a quick start.
 	KeptInBrowser bool `json:"kept_in_browser"`
 }
@@ -139,7 +139,7 @@ func (s *appSettings) landed(ctx context.Context) error {
 			return err
 		}
 		s.now.Store(&shell.Value)
-		s.m.SetIdleReaper(time.Duration(tabs.Value.EndIdleAfter) * time.Minute)
+		s.m.SetIdleReaper(time.Duration(tabs.Value.EndIdleAfter) * time.Millisecond)
 		s.m.SetKeptInBrowser(tabs.Value.KeptInBrowser)
 		return nil
 	})

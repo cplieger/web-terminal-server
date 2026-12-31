@@ -3362,10 +3362,14 @@ export type TerminalsCreateError = (typeof terminalsCreateCodes)[number];
 
 export type TerminalsCreateFieldCode = TerminalsCreateError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
 
+export interface TerminalsCreateReasons {
+  readonly terminal_not_ready: "starting" | "installing" | "retrying" | "failed";
+}
+
 /**
  * Open a terminal
  *
- * The caller makes the `id`. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
+ * The caller makes the `id`, and the answer has the terminal's short name beside it. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
  */
 export const terminalsCreateEndpoint = {
   name: "terminals.create",
@@ -3398,7 +3402,7 @@ export const terminalsCreateEndpoint = {
 /**
  * Open a terminal
  *
- * The caller makes the `id`. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
+ * The caller makes the `id`, and the answer has the terminal's short name beside it. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
  */
 export function terminalsCreate(args: TerminalsCreateArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<CreatedTerminal, TerminalsCreateError, 201>> {
   return clientRequest<CreatedTerminal, TerminalsCreateError, 201>(buildSpec(() => terminalsCreateEndpoint.request(args)), terminalsCreateEndpoint.decode, opts);
@@ -3947,7 +3951,7 @@ export const ERROR_CODES = {
   "terminal_close_unsaved": { status: 503, remediation: "The terminal is closed. Check the server's storage, or it may come back at the next start.", noEffect: false, preLookup: false },
   "terminal_limit": { status: 409, remediation: "Close a terminal, then open this one again.", noEffect: true, preLookup: false },
   "terminal_rate_limited": { status: 429, remediation: "Wait as long as Retry-After says, then open the terminal again.", noEffect: true, preLookup: false },
-  "terminal_not_ready": { status: 503, remediation: "Try again after Retry-After: the message says what the server waits for.", noEffect: true, preLookup: false },
+  "terminal_not_ready": { status: 503, remediation: "Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After.", noEffect: true, preLookup: false },
   "terminal_order_stale": { status: 409, remediation: "Read the list of terminals again: the one to move in front of is gone.", noEffect: true, preLookup: false },
   "websocket_required": { status: 426, remediation: "Open a WebSocket at this address, over HTTP/1.1.", noEffect: true, preLookup: true },
 } as const;

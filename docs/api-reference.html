@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="document-digest" content="a679a6fda8d2fbfb">
+<meta name="document-digest" content="660f3783b947d9d4">
 <meta name="generator" content="wiregen">
 <title>Web Terminal 1.0</title>
 <!-- [html-validate-disable-next no-style-tag] -->
@@ -304,6 +304,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <li><a href="#shapeNewKeyRequest">Shape <code>NewKeyRequest</code></a></li>
 <li><a href="#shapeNewTerminal">Shape <code>NewTerminal</code></a></li>
 <li><a href="#shapeNoSecrets">Shape <code>NoSecrets</code></a></li>
+<li><a href="#shapeNotReadyReason">Shape <code>NotReadyReason</code></a></li>
 <li><a href="#shapeOutcome">Shape <code>Outcome</code></a></li>
 <li><a href="#shapePasskeyCapabilities">Shape <code>PasskeyCapabilities</code></a></li>
 <li><a href="#shapePasskeyEndpointsResponse">Shape <code>PasskeyEndpointsResponse</code></a></li>
@@ -5191,9 +5192,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5352,9 +5353,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers who changed which fields and when, newest first. It never has a value. It holds the last 1,000 changes, and only those of sections that the caller may read.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5403,9 +5404,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers one JSON file with every section, and the tables of the app that belong to its settings. No secret is in it, only which ones there were. It asks for the right of each section, and leaves out one that belongs to this installation when the caller may not read it.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5445,9 +5446,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5661,9 +5662,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5820,9 +5821,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -5861,9 +5862,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -6020,9 +6021,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -6179,9 +6180,9 @@ footer { margin-top: 3rem; color: var(--muted); }
 <p>Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.</p>
 <dl>
 <dt>Access</dt>
-<dd>an API key with scope <code>view</code></dd>
+<dd>an API key with scope <code>settings</code></dd>
 <dt>Credentials</dt>
-<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>view</code> or <code>key</code> (HTTP bearer) with scope <code>view</code></dd>
+<dd><code>session</code> (cookie <code>__Host-senechal_session</code>) with scope <code>settings</code> or <code>key</code> (HTTP bearer) with scope <code>settings</code></dd>
 <dt>Adapter</dt>
 <dd><code>settingsapi</code></dd>
 </dl>
@@ -7266,7 +7267,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 </table>
 <h3 id="opTerminalsCreate"><code>POST /api/terminals</code> terminals.create</h3>
 <p>Open a terminal</p>
-<p>The caller makes the <code>id</code>. The same call again answers the same terminal, so it can be sent again after a lost answer. An <code>id</code> that was closed in the last 10 minutes answers <code>terminal_unknown</code>. With <code>if_none</code> it opens one only when none lives, and answers the first living one otherwise.</p>
+<p>The caller makes the <code>id</code>, and the answer has the terminal&#39;s short name beside it. The same call again answers the same terminal, so it can be sent again after a lost answer. An <code>id</code> that was closed in the last 10 minutes answers <code>terminal_unknown</code>. With <code>if_none</code> it opens one only when none lives, and answers the first living one otherwise.</p>
 <dl>
 <dt>Access</dt>
 <dd>an API key with scope <code>tabs</code></dd>
@@ -7296,6 +7297,15 @@ footer { margin-top: 3rem; color: var(--muted); }
 </thead>
 <tbody>
 <tr><td>201 Created</td><td>JSON <a href="#shapeCreatedTerminal"><code>CreatedTerminal</code></a></td></tr>
+</tbody>
+</table>
+<table>
+<caption>Reasons of terminals.create</caption>
+<thead>
+<tr><th scope="col">Code</th><th scope="col">Reasons</th></tr>
+</thead>
+<tbody>
+<tr><td><code>terminal_not_ready</code></td><td><code>starting</code>, <code>installing</code>, <code>retrying</code>, <code>failed</code></td></tr>
 </tbody>
 </table>
 <table>
@@ -7782,7 +7792,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><td><code>store_unavailable</code></td><td>503</td><td>yes</td><td>no</td><td></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Wait for the server&#39;s data store to open, then retry.</td></tr>
 <tr><td><code>terminal_close_unsaved</code></td><td>503</td><td>no</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>The terminal is closed. Check the server&#39;s storage, or it may come back at the next start.</td></tr>
 <tr><td><code>terminal_limit</code></td><td>409</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Close a terminal, then open this one again.</td></tr>
-<tr><td><code>terminal_not_ready</code></td><td>503</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Try again after Retry-After: the message says what the server waits for.</td></tr>
+<tr><td><code>terminal_not_ready</code></td><td>503</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After.</td></tr>
 <tr><td><code>terminal_order_stale</code></td><td>409</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Read the list of terminals again: the one to move in front of is gone.</td></tr>
 <tr><td><code>terminal_rate_limited</code></td><td>429</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Wait as long as Retry-After says, then open the terminal again.</td></tr>
 <tr><td><code>terminal_unknown</code></td><td>404</td><td>yes</td><td>no</td><td><code>terminals</code></td><td><a href="#conceptEnvelope">the error envelope</a></td><td>Read the list of terminals again: this one was closed or never existed.</td></tr>
@@ -8102,6 +8112,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
 </thead>
 <tbody>
+<tr><td><code>alias</code></td><td>string</td><td>yes</td><td></td></tr>
 <tr><td><code>id</code></td><td>string</td><td>yes</td><td>exactly <code>16</code> bytes</td></tr>
 </tbody>
 </table>
@@ -8618,6 +8629,8 @@ footer { margin-top: 3rem; color: var(--muted); }
 </table>
 <h3 id="shapeNoSecrets">Shape <code>NoSecrets</code></h3>
 <p>A member not listed here is refused.</p>
+<h3 id="shapeNotReadyReason">Shape <code>NotReadyReason</code></h3>
+<p>Type: one of <code>&#34;starting&#34;</code>, <code>&#34;installing&#34;</code>, <code>&#34;retrying&#34;</code>, <code>&#34;failed&#34;</code>, or a value a later version adds</p>
 <h3 id="shapeOutcome">Shape <code>Outcome</code></h3>
 <p>Type: one of <code>&#34;too_late&#34;</code>, <code>&#34;cut_short&#34;</code>, <code>&#34;unknown&#34;</code>, <code>&#34;newer&#34;</code>, <code>&#34;older&#34;</code>, <code>&#34;damaged&#34;</code>, <code>&#34;foreign&#34;</code>, <code>&#34;today_unreadable&#34;</code>, <code>&#34;no_room&#34;</code>, <code>&#34;folder_gone&#34;</code>, <code>&#34;withdrawn&#34;</code>, <code>&#34;failed&#34;</code></p>
 <h3 id="shapePasskeyCapabilities">Shape <code>PasskeyCapabilities</code></h3>
@@ -9487,7 +9500,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
 </thead>
 <tbody>
-<tr><td><code>end_idle_after_minutes</code></td><td>integer</td><td>yes</td><td><code>0</code> to <code>527040</code></td></tr>
+<tr><td><code>end_idle_after_ms</code></td><td>integer</td><td>yes</td><td><code>0</code> to <code>31622400000</code></td></tr>
 <tr><td><code>kept_in_browser</code></td><td>boolean</td><td>yes</td><td></td></tr>
 </tbody>
 </table>
@@ -9499,7 +9512,7 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
 </thead>
 <tbody>
-<tr><td><code>end_idle_after_minutes</code></td><td>integer</td><td>yes</td><td><code>0</code> to <code>527040</code></td></tr>
+<tr><td><code>end_idle_after_ms</code></td><td>integer</td><td>yes</td><td><code>0</code> to <code>31622400000</code></td></tr>
 <tr><td><code>kept_in_browser</code></td><td>boolean</td><td>yes</td><td></td></tr>
 </tbody>
 </table>
@@ -9550,8 +9563,10 @@ footer { margin-top: 3rem; color: var(--muted); }
 <tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Constraints</th></tr>
 </thead>
 <tbody>
+<tr><td><code>kept_in_browser</code></td><td>boolean</td><td>yes</td><td></td></tr>
 <tr><td><code>limit</code></td><td>integer</td><td>yes</td><td><code>0</code> to <code>9007199254740991</code></td></tr>
 <tr><td><code>not_ready</code></td><td>string</td><td>yes</td><td></td></tr>
+<tr><td><code>not_ready_reason</code></td><td><a href="#shapeNotReadyReason"><code>NotReadyReason</code></a></td><td>no</td><td></td></tr>
 <tr><td><code>restoring</code></td><td>boolean</td><td>yes</td><td></td></tr>
 <tr><td><code>terminals</code></td><td>array of <a href="#shapeTerminal"><code>Terminal</code></a> or null</td><td>yes</td><td></td></tr>
 </tbody>

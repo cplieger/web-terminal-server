@@ -164,6 +164,7 @@ export const decodeCreatedTerminal: Decoder<CreatedTerminal> = (v) => {
   const o = asObject(v, "$.created_terminal");
   const out: CreatedTerminal = {
     id: checkBytes(reqStr(o, "id", "$.created_terminal"), 16, 16, "$.created_terminal.id"),
+    alias: reqStr(o, "alias", "$.created_terminal"),
   };
   return out;
 };
@@ -516,7 +517,7 @@ export const decodeStay: Decoder<Stay> = (v) => {
 export const decodeTabs: Decoder<Tabs> = (v) => {
   const o = asObject(v, "$.tabs");
   const out: Tabs = {
-    end_idle_after_minutes: checkRange(reqNum(o, "end_idle_after_minutes", "$.tabs"), 0, 527040, "$.tabs.end_idle_after_minutes"),
+    end_idle_after_ms: checkRange(reqNum(o, "end_idle_after_ms", "$.tabs"), 0, 31622400000, "$.tabs.end_idle_after_ms"),
     kept_in_browser: reqBool(o, "kept_in_browser", "$.tabs"),
   };
   return out;
@@ -558,8 +559,13 @@ export const decodeTerminalList: Decoder<TerminalList> = (v) => {
     not_ready: reqStr(o, "not_ready", "$.terminal_list"),
     terminals: own(o, "terminals") === null ? [] : decodeArray(own(o, "terminals"), decodeTerminal, "$.terminal_list.terminals"),
     limit: checkRange(reqNum(o, "limit", "$.terminal_list"), 0, 9007199254740991, "$.terminal_list.limit"),
+    kept_in_browser: reqBool(o, "kept_in_browser", "$.terminal_list"),
     restoring: reqBool(o, "restoring", "$.terminal_list"),
   };
+  {
+    const $v = own(o, "not_ready_reason");
+    if ($v !== undefined && $v !== null) out.not_ready_reason = checkBytes(reqStr(o, "not_ready_reason", "$.terminal_list"), 1, 64, "$.terminal_list.not_ready_reason");
+  }
   return out;
 };
 

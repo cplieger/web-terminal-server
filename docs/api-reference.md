@@ -215,6 +215,7 @@ Version\: `1.0`
   - [Shape `NewKeyRequest`](#shape-newkeyrequest)
   - [Shape `NewTerminal`](#shape-newterminal)
   - [Shape `NoSecrets`](#shape-nosecrets)
+  - [Shape `NotReadyReason`](#shape-notreadyreason)
   - [Shape `Outcome`](#shape-outcome)
   - [Shape `PasskeyCapabilities`](#shape-passkeycapabilities)
   - [Shape `PasskeyEndpointsResponse`](#shape-passkeyendpointsresponse)
@@ -4419,9 +4420,9 @@ Read the settings Backups
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -4559,9 +4560,9 @@ Page through the history of the settings
 
 Answers who changed which fields and when, newest first. It never has a value. It holds the last 1,000 changes, and only those of sections that the caller may read.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -4602,9 +4603,9 @@ Take the settings away as a file
 
 Answers one JSON file with every section, and the tables of the app that belong to its settings. No secret is in it, only which ones there were. It asks for the right of each section, and leaves out one that belongs to this installation when the caller may not read it.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -4639,9 +4640,9 @@ Read the settings General
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -4826,9 +4827,9 @@ Read the settings Log
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -4964,9 +4965,9 @@ List the sections of the settings
 
 Answers each section that the caller may read, without its values\: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -5000,9 +5001,9 @@ Read the settings Shell
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -5138,9 +5139,9 @@ Read the settings Tabs
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -5276,9 +5277,9 @@ Read the settings Terminals
 
 Answers the section as it is, with the tag for its next save. Of each secret it says how it is, never what it is.
 
-Access\: an API key with scope `view`
+Access\: an API key with scope `settings`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view` or `key` (HTTP bearer) with scope `view`
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
 Adapter\: `settingsapi`
 
@@ -6220,7 +6221,7 @@ Errors of terminals.close
 
 Open a terminal
 
-The caller makes the `id`. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
+The caller makes the `id`, and the answer has the terminal's short name beside it. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.
 
 Access\: an API key with scope `tabs`
 
@@ -6244,6 +6245,12 @@ Answers of terminals.create
 | Status | Answer |
 | --- | --- |
 | 201 Created | JSON [`CreatedTerminal`](#shape-createdterminal) |
+
+Reasons of terminals.create
+
+| Code | Reasons |
+| --- | --- |
+| `terminal_not_ready` | `starting`, `installing`, `retrying`, `failed` |
 
 Errors of terminals.create
 
@@ -6670,7 +6677,7 @@ Every error code
 | `store_unavailable` | 503 | yes | no | | [the error envelope](#the-error-envelope) | Wait for the server's data store to open, then retry. |
 | `terminal_close_unsaved` | 503 | no | no | `terminals` | [the error envelope](#the-error-envelope) | The terminal is closed. Check the server's storage, or it may come back at the next start. |
 | `terminal_limit` | 409 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Close a terminal, then open this one again. |
-| `terminal_not_ready` | 503 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Try again after Retry-After\: the message says what the server waits for. |
+| `terminal_not_ready` | 503 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After. |
 | `terminal_order_stale` | 409 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the list of terminals again\: the one to move in front of is gone. |
 | `terminal_rate_limited` | 429 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Wait as long as Retry-After says, then open the terminal again. |
 | `terminal_unknown` | 404 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the list of terminals again\: this one was closed or never existed. |
@@ -6970,6 +6977,7 @@ Members of CreatedTerminal
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
+| `alias` | string | yes | |
 | `id` | string | yes | exactly `16` bytes |
 
 ### Shape `CredentialParameter`
@@ -7454,6 +7462,10 @@ Members of NewTerminal
 ### Shape `NoSecrets`
 
 A member not listed here is refused.
+
+### Shape `NotReadyReason`
+
+Type\: one of `"starting"`, `"installing"`, `"retrying"`, `"failed"`, or a value a later version adds
 
 ### Shape `Outcome`
 
@@ -8271,7 +8283,7 @@ Members of Tabs
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
-| `end_idle_after_minutes` | integer | yes | `0` to `527040` |
+| `end_idle_after_ms` | integer | yes | `0` to `31622400000` |
 | `kept_in_browser` | boolean | yes | |
 
 ### Shape `TabsInput`
@@ -8282,7 +8294,7 @@ Members of TabsInput
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
-| `end_idle_after_minutes` | integer | yes | `0` to `527040` |
+| `end_idle_after_ms` | integer | yes | `0` to `31622400000` |
 | `kept_in_browser` | boolean | yes | |
 
 ### Shape `Terminal`
@@ -8334,8 +8346,10 @@ Members of TerminalList
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
+| `kept_in_browser` | boolean | yes | |
 | `limit` | integer | yes | `0` to `9007199254740991` |
 | `not_ready` | string | yes | |
+| `not_ready_reason` | [`NotReadyReason`](#shape-notreadyreason) | no | |
 | `restoring` | boolean | yes | |
 | `terminals` | array of [`Terminal`](#shape-terminal) or null | yes | |
 

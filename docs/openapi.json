@@ -658,6 +658,9 @@
       "CreatedTerminal": {
         "additionalProperties": true,
         "properties": {
+          "alias": {
+            "type": "string"
+          },
           "id": {
             "maxLength": 16,
             "type": "string",
@@ -666,7 +669,8 @@
           }
         },
         "required": [
-          "id"
+          "id",
+          "alias"
         ],
         "type": "object"
       },
@@ -1703,6 +1707,18 @@
         "additionalProperties": false,
         "properties": {},
         "type": "object"
+      },
+      "NotReadyReason": {
+        "maxLength": 64,
+        "type": "string",
+        "x-extensible-enum": [
+          "starting",
+          "installing",
+          "retrying",
+          "failed"
+        ],
+        "x-max-bytes": 64,
+        "x-min-bytes": 1
       },
       "Outcome": {
         "enum": [
@@ -3468,8 +3484,8 @@
       "Tabs": {
         "additionalProperties": true,
         "properties": {
-          "end_idle_after_minutes": {
-            "maximum": 527040,
+          "end_idle_after_ms": {
+            "maximum": 31622400000,
             "minimum": 0,
             "type": "integer"
           },
@@ -3478,7 +3494,7 @@
           }
         },
         "required": [
-          "end_idle_after_minutes",
+          "end_idle_after_ms",
           "kept_in_browser"
         ],
         "type": "object"
@@ -3486,8 +3502,8 @@
       "TabsInput": {
         "additionalProperties": false,
         "properties": {
-          "end_idle_after_minutes": {
-            "maximum": 527040,
+          "end_idle_after_ms": {
+            "maximum": 31622400000,
             "minimum": 0,
             "type": "integer"
           },
@@ -3496,7 +3512,7 @@
           }
         },
         "required": [
-          "end_idle_after_minutes",
+          "end_idle_after_ms",
           "kept_in_browser"
         ],
         "type": "object"
@@ -3614,6 +3630,9 @@
       "TerminalList": {
         "additionalProperties": true,
         "properties": {
+          "kept_in_browser": {
+            "type": "boolean"
+          },
           "limit": {
             "maximum": 9007199254740991,
             "minimum": 0,
@@ -3621,6 +3640,9 @@
           },
           "not_ready": {
             "type": "string"
+          },
+          "not_ready_reason": {
+            "$ref": "#/components/schemas/NotReadyReason"
           },
           "restoring": {
             "type": "boolean"
@@ -3639,6 +3661,7 @@
           "not_ready",
           "terminals",
           "limit",
+          "kept_in_browser",
           "restoring"
         ],
         "type": "object"
@@ -32161,12 +32184,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -32176,7 +32199,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -33558,12 +33581,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -33573,7 +33596,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       }
@@ -33945,12 +33968,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -33960,7 +33983,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       }
@@ -34324,12 +34347,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -34339,7 +34362,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -36158,12 +36181,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -36173,7 +36196,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -37513,12 +37536,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -37528,7 +37551,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       }
@@ -37892,12 +37915,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -37907,7 +37930,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -39263,12 +39286,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -39278,7 +39301,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -40618,12 +40641,12 @@
         "security": [
           {
             "session": [
-              "view"
+              "settings"
             ]
           },
           {
             "key": [
-              "view"
+              "settings"
             ]
           }
         ],
@@ -40633,7 +40656,7 @@
         ],
         "x-access": {
           "class": "scoped",
-          "scope": "view"
+          "scope": "settings"
         },
         "x-adapter": "settingsapi"
       },
@@ -48629,7 +48652,7 @@
     },
     "/api/terminals": {
       "post": {
-        "description": "The caller makes the `id`. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.",
+        "description": "The caller makes the `id`, and the answer has the terminal's short name beside it. The same call again answers the same terminal, so it can be sent again after a lost answer. An `id` that was closed in the last 10 minutes answers `terminal_unknown`. With `if_none` it opens one only when none lives, and answers the first living one otherwise.",
         "operationId": "terminals.create",
         "parameters": [
           {
@@ -49007,6 +49030,16 @@
         },
         "x-adapter": "terminals",
         "x-max-body-bytes": 65536,
+        "x-reasons": {
+          "terminal_not_ready": {
+            "listed": [
+              "starting",
+              "installing",
+              "retrying",
+              "failed"
+            ]
+          }
+        },
         "x-resend": {
           "by": "never"
         }
@@ -52937,7 +52970,7 @@
     "terminal_not_ready": {
       "adapter": "terminals",
       "no_effect": true,
-      "remediation": "Try again after Retry-After: the message says what the server waits for.",
+      "remediation": "Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After.",
       "status": 503
     },
     "terminal_order_stale": {

@@ -1675,6 +1675,26 @@
     {
       "go": {
         "package": "github.com/cplieger/web-terminal-engine/v6/terminalwire",
+        "name": "NotReadyReason"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NotReadyReason"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/v6/terminalwire",
+        "name": "NotReadyReason"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NotReadyReasonListed"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/v6/terminalwire",
         "name": "SoundNote"
       },
       "ts": {

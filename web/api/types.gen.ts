@@ -4,6 +4,11 @@ export type BackupCondition = "backup_late" | "backup_failed" | "backup_folder_g
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
+/** The values NotReadyReason lists. An answer may carry another one, which a later server added: show it as it is. */
+export type NotReadyReasonListed = "starting" | "installing" | "retrying" | "failed";
+
+export type NotReadyReason = NotReadyReasonListed | (string & {});
+
 export type Outcome = "too_late" | "cut_short" | "unknown" | "newer" | "older" | "damaged" | "foreign" | "today_unreadable" | "no_room" | "folder_gone" | "withdrawn" | "failed";
 
 export type RangeUnit = "value" | "characters" | "bytes" | "items";
@@ -27,6 +32,7 @@ export type Why = "nightly" | "by_hand" | "by_key" | "unknown";
 export const ENUM_VALUES = {
   BackupCondition: ["backup_late", "backup_failed", "backup_folder_gone", "backup_old_stay"],
   LogLevel: ["debug", "info", "warn", "error"],
+  NotReadyReason: ["starting", "installing", "retrying", "failed"],
   Outcome: ["too_late", "cut_short", "unknown", "newer", "older", "damaged", "foreign", "today_unreadable", "no_room", "folder_gone", "withdrawn", "failed"],
   RangeUnit: ["value", "characters", "bytes", "items"],
   Refused: ["backup_newer", "backup_older", "backup_damaged", "backup_other_app"],
@@ -183,9 +189,13 @@ export interface ClosedValue {
   code: string;
 }
 
-/** CreatedTerminal is the terminal that a NewTerminal got. */
+/**
+ * CreatedTerminal is the terminal that a NewTerminal got: what a page needs to open it and
+ * to name it in its address. The rest is in the list, which may take another right.
+ */
 export interface CreatedTerminal {
   id: string;
+  alias: string;
 }
 
 /** Envelope is the decoded error body every listener of an app answers. */
@@ -703,7 +713,7 @@ export interface Stay {
 /** Tabs is the section "tabs". */
 export interface Tabs {
   /** EndIdleAfter is how long a terminal stays that no browser has open. */
-  end_idle_after_minutes: number;
+  end_idle_after_ms: number;
   /** KeptInBrowser says that a browser keeps the last lines of each tab, for a quick start. */
   kept_in_browser: boolean;
 }
@@ -747,12 +757,22 @@ export interface TerminalHint {
 export interface TerminalList {
   /** NotReady says why no terminal can be opened yet, "" when one can. */
   not_ready: string;
+  /**
+   * NotReadyReason is what the server waits for. Without one, and while Restoring, the
+   * saved terminals are all it waits for.
+   */
+  not_ready_reason?: NotReadyReason;
   terminals: Terminal[];
   /**
    * Limit is how many terminals the server keeps at once, 0 for no limit. While as many
    * are in the list, terminals.create opens no new one. It says nothing while Restoring.
    */
   limit: number;
+  /**
+   * KeptInBrowser says whether a page may keep the last lines of a terminal in the
+   * browser. It says nothing while Restoring.
+   */
+  kept_in_browser: boolean;
   /** Restoring says that saved terminals come back, so the list is not there yet. */
   restoring: boolean;
 }
