@@ -67,6 +67,7 @@
     "host_setting_refused": "One of the app's names is not valid, so it does not count."
   },
   "errors": {
+    "secret_without_key": "The app cannot keep a secret while its key file is gone. Put the key file back, and start the app again.",
     "command_not_found": "There is no such program on the server.",
     "folder_not_there": "There is no such folder on the server.",
     "folder_not_enterable": "The server may not open this folder."
