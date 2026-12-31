@@ -71,6 +71,11 @@ func TestAShellThatCannotRunIsRefusedAtItsField(t *testing.T) {
 	}
 }
 
+func TestTheCommandLineTakesABackupBack(t *testing.T) {
+	h, key := opened(t)
+	h.TakesABackupBack(key)
+}
+
 // Whoever changes the shell runs commands: neither right is enough by itself.
 func TestTheShellAsksForBothRights(t *testing.T) {
 	h, key := opened(t)

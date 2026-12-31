@@ -1355,11 +1355,61 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "ChangedTable"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeChangedTable"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "ChangedTable"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ChangedTable"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
         "name": "ChangesQuery"
       },
       "ts": {
         "file": "types.gen.ts",
         "export": "ChangesQuery"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "CheckedFile"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "settingsImportCheckEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "CheckedFile"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeCheckedFile"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "CheckedFile"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "CheckedFile"
       }
     },
     {
@@ -1425,21 +1475,11 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
-        "name": "Imported"
+        "name": "ImportQuery"
       },
       "ts": {
-        "file": "client.gen.ts",
-        "export": "settingsImportEndpoint"
-      }
-    },
-    {
-      "go": {
-        "package": "github.com/cplieger/go/storewire/settingsapi",
-        "name": "Imported"
-      },
-      "ts": {
-        "file": "client.gen.ts",
-        "export": "signinImportEndpoint"
+        "file": "types.gen.ts",
+        "export": "ImportQuery"
       }
     },
     {

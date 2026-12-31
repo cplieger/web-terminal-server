@@ -122,6 +122,7 @@ Version\: `1.0`
   - [`PUT /api/settings/general` settings.general.save](#put-apisettingsgeneral-settingsgeneralsave) - Save the settings General
   - [`POST /api/settings/general/check` settings.general.save.check](#post-apisettingsgeneralcheck-settingsgeneralsavecheck) - Check settings.general.save
   - [`POST /api/settings/import` settings.import](#post-apisettingsimport-settingsimport) - Bring a file of settings in
+  - [`POST /api/settings/import/check` settings.import.check](#post-apisettingsimportcheck-settingsimportcheck) - Say what a file of settings would change
   - [`GET /api/settings/log` settings.log.get](#get-apisettingslog-settingslogget) - Read the settings Log
   - [`PUT /api/settings/log` settings.log.save](#put-apisettingslog-settingslogsave) - Save the settings Log
   - [`POST /api/settings/log/check` settings.log.save.check](#post-apisettingslogcheck-settingslogsavecheck) - Check settings.log.save
@@ -187,8 +188,10 @@ Version\: `1.0`
   - [Shape `BrowserView`](#shape-browserview)
   - [Shape `CeremonyResponse`](#shape-ceremonyresponse)
   - [Shape `Change`](#shape-change)
+  - [Shape `ChangedTable`](#shape-changedtable)
   - [Shape `Checked`](#shape-checked)
   - [Shape `CheckedField`](#shape-checkedfield)
+  - [Shape `CheckedFile`](#shape-checkedfile)
   - [Shape `CheckedWarning`](#shape-checkedwarning)
   - [Shape `ClosedValue`](#shape-closedvalue)
   - [Shape `Code`](#shape-code)
@@ -4937,7 +4940,7 @@ Errors of settings.backups.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/backups` settings.backups.save
@@ -4997,7 +5000,7 @@ Errors of settings.backups.save
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/backups/check` settings.backups.save.check
@@ -5053,7 +5056,7 @@ Errors of settings.backups.save.check
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/changes` settings.changes
@@ -5096,14 +5099,14 @@ Errors of settings.changes
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`sealing_key_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`sealing_key_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/confirm` settings.confirm
 
 Say that the settings are right
 
-The app may go by its settings from now on. Where its data is older than its settings, and after a restore, a file or a new version has changed what it goes by, it deletes, trusts, shares and starts nothing by them until somebody has looked at them. Whoever says it needs what a save of every section needs, since a start value can delete as well. If-Match has the tag of the list of the sections. Read that list first and the values after it, and show them, also after stale\_version\: then nobody says yes to a value they have not seen. Once more changes nothing.
+The app may go by its settings from now on. Where its data is older than its settings, and after a restore, the way back to an earlier state, a file or a new version has changed what it goes by, it deletes, trusts, shares and starts nothing by them until somebody has looked at them. Whoever says it needs what a save of every section needs, since a start value can delete as well. If-Match has the tag of the list of the sections. Read that list first and the values after it, and show them, also after stale\_version\: then nobody says yes to a value they have not seen. Once more changes nothing.
 
 Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
 
@@ -5150,7 +5153,7 @@ Errors of settings.confirm
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/export` settings.export
@@ -5193,7 +5196,7 @@ Errors of settings.export
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/general` settings.general.get
@@ -5229,7 +5232,7 @@ Errors of settings.general.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/general` settings.general.save
@@ -5282,7 +5285,7 @@ Errors of settings.general.save
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/general/check` settings.general.save.check
@@ -5331,14 +5334,14 @@ Errors of settings.general.save.check
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/import` settings.import
 
 Bring a file of settings in
 
-Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
+Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings. With the tag of settings.import.check it is refused for another file, and when anything has been saved since that check.
 
 Access\: an API key with scope `settings`
 
@@ -5354,6 +5357,7 @@ Parameters of settings.import
 
 | Name | In | Required | Type | Constraints | Description |
 | --- | --- | --- | --- | --- | --- |
+| `tag` | query | no | string | `1` to `64` bytes | |
 | `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
 | `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
 
@@ -5373,6 +5377,61 @@ Errors of settings.import
 
 | Status | Codes |
 | --- | --- |
+| 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`bad_query`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
+| 403 Forbidden | [`right_missing`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 404 Not Found | [`not_found`](#errors) |
+| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
+| 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
+| 412 Precondition Failed | [`stale_version`](#errors) |
+| 413 Request Entity Too Large | [`body_too_large`](#errors), [`upload_over_cap`](#errors) |
+| 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 422 Unprocessable Entity | [`settings_file_newer`](#errors), [`settings_file_too_old`](#errors), [`settings_file_breaks_rule`](#errors), [`secret_in_the_open`](#errors), [`command_not_found`](#errors), [`folder_not_there`](#errors), [`folder_not_enterable`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
+| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
+| 502 Bad Gateway | [`outcome_unknown`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 507 Insufficient Storage | [`store_full`](#errors) |
+
+### `POST /api/settings/import/check` settings.import.check
+
+Say what a file of settings would change
+
+Takes the file that settings.import takes, and saves nothing. It answers what would change, with the values that each section would have, what would be refused, what the new values delete, and which secrets somebody has to type. Where a value deletes something, the import asks for the right, the person or the recent sign-in that the deletion takes, and this call does not say whether the caller has them. It asks for the right to read each section beside the right to save it.
+
+Access\: an API key with scope `settings`
+
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
+
+Adapter\: `settingsapi`
+
+After a lost answer\: [`x-resend`](#sending-a-write-again) no client sends it again by itself
+
+Request body\: JSON any JSON value
+
+Parameters of settings.import.check
+
+| Name | In | Required | Type | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
+| `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
+
+Answers of settings.import.check
+
+| Status | Answer |
+| --- | --- |
+| 200 OK | JSON [`CheckedFile`](#shape-checkedfile) |
+
+Reasons of settings.import.check
+
+| Code | Reasons |
+| --- | --- |
+| `right_missing` | , and reasons not listed here |
+
+Errors of settings.import.check
+
+| Status | Codes |
+| --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
 | 403 Forbidden | [`right_missing`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
@@ -5386,7 +5445,7 @@ Errors of settings.import
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/log` settings.log.get
@@ -5422,7 +5481,7 @@ Errors of settings.log.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/log` settings.log.save
@@ -5475,7 +5534,7 @@ Errors of settings.log.save
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/log/check` settings.log.save.check
@@ -5524,7 +5583,7 @@ Errors of settings.log.save.check
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/sections` settings.sections
@@ -5560,7 +5619,7 @@ Errors of settings.sections
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/shell` settings.shell.get
@@ -5596,7 +5655,7 @@ Errors of settings.shell.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/shell` settings.shell.save
@@ -5655,7 +5714,7 @@ Errors of settings.shell.save
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/shell/check` settings.shell.save.check
@@ -5710,7 +5769,7 @@ Errors of settings.shell.save.check
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/tabs` settings.tabs.get
@@ -5746,7 +5805,7 @@ Errors of settings.tabs.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/tabs` settings.tabs.save
@@ -5799,7 +5858,7 @@ Errors of settings.tabs.save
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/tabs/check` settings.tabs.save.check
@@ -5848,7 +5907,7 @@ Errors of settings.tabs.save.check
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/settings/terminals` settings.terminals.get
@@ -5884,7 +5943,7 @@ Errors of settings.terminals.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/settings/terminals` settings.terminals.save
@@ -5937,7 +5996,7 @@ Errors of settings.terminals.save
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/settings/terminals/check` settings.terminals.save.check
@@ -5986,7 +6045,7 @@ Errors of settings.terminals.save.check
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ## Area `signin`
@@ -6026,7 +6085,7 @@ Errors of signin.address.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/signin/address` signin.address.save
@@ -6080,7 +6139,7 @@ Errors of signin.address.save
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/signin/address/check` signin.address.save.check
@@ -6130,7 +6189,7 @@ Errors of signin.address.save.check
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`provider_needs_address`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/changes` signin.changes
@@ -6173,7 +6232,7 @@ Errors of signin.changes
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`sealing_key_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`sealing_key_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/export` signin.export
@@ -6216,7 +6275,7 @@ Errors of signin.export
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/factors` signin.factors.get
@@ -6252,7 +6311,7 @@ Errors of signin.factors.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/signin/factors` signin.factors.save
@@ -6306,7 +6365,7 @@ Errors of signin.factors.save
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/signin/factors/check` signin.factors.save.check
@@ -6356,14 +6415,14 @@ Errors of signin.factors.save.check
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/signin/import` signin.import
 
 Bring a file of settings in
 
-Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
+Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings. With the tag of signin.import.check it is refused for another file, and when anything has been saved since that check.
 
 Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
 
@@ -6381,6 +6440,7 @@ Parameters of signin.import
 
 | Name | In | Required | Type | Constraints | Description |
 | --- | --- | --- | --- | --- | --- |
+| `tag` | query | no | string | `1` to `64` bytes | |
 | `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
 | `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. Required on a write by a signed-in session; a write with no principal may omit it. A request authenticated by anything but a session must omit it. A malformed value, or one naming another account, is refused account\_mismatch. |
 
@@ -6400,7 +6460,7 @@ Errors of signin.import
 
 | Status | Codes |
 | --- | --- |
-| 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
+| 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`bad_query`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
 | 403 Forbidden | [`right_missing`](#errors), [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
@@ -6412,7 +6472,7 @@ Errors of signin.import
 | 422 Unprocessable Entity | [`settings_file_newer`](#errors), [`settings_file_too_old`](#errors), [`settings_file_breaks_rule`](#errors), [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`provider_needs_address`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/reach` signin.reach.get
@@ -6448,7 +6508,7 @@ Errors of signin.reach.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/signin/reach` signin.reach.save
@@ -6502,7 +6562,7 @@ Errors of signin.reach.save
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/signin/reach/check` signin.reach.save.check
@@ -6552,7 +6612,7 @@ Errors of signin.reach.save.check
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/sections` signin.sections
@@ -6588,7 +6648,7 @@ Errors of signin.sections
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `GET /api/signin/stay` signin.stay.get
@@ -6624,7 +6684,7 @@ Errors of signin.stay.get
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `PUT /api/signin/stay` signin.stay.save
@@ -6678,7 +6738,7 @@ Errors of signin.stay.save
 | 428 Precondition Required | [`if_match_required`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ### `POST /api/signin/stay/check` signin.stay.save.check
@@ -6728,7 +6788,7 @@ Errors of signin.stay.save.check
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`settings_file_foreign`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
-| 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 | 507 Insufficient Storage | [`store_full`](#errors) |
 
 ## Area `status`
@@ -7329,6 +7389,7 @@ Every error code
 | `right_missing` | 403 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Ask an administrator for the right that the message names. |
 | `sealing_key_unavailable` | 503 | yes | yes | | [the error envelope](#the-error-envelope) | Wait for the server's sealing key to load, then retry. |
 | `secret_in_the_open` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Leave this entry out\: its name is that of a secret, and it would stand in every backup as plain text. |
+| `secret_without_key` | 503 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | The app runs without a key it can use, so it keeps no password. Put its key file right and start it again, or begin with a new key when the file is lost for good. A change that brings no new password can be saved now. |
 | `settings_file_breaks_rule` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Change what breaks the rule in the app that has written the file, and take a new file from there. |
 | `settings_file_foreign` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Choose a file of settings that this app has written. |
 | `settings_file_newer` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Update this app to the version that has written the file, or to a newer one. Then bring the file in. |
@@ -7608,6 +7669,18 @@ Members of Change
 | `id` | string | yes | |
 | `section` | string | yes | |
 
+### Shape `ChangedTable`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of ChangedTable
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `added` | integer | yes | `0` to `9007199254740991` |
+| `name` | string | yes | |
+| `removed` | integer | yes | `0` to `9007199254740991` |
+
 ### Shape `Checked`
 
 An answer may carry members not listed here; a client ignores them.
@@ -7630,6 +7703,26 @@ Members of CheckedField
 | `closed` | array of [`ClosedValue`](#shape-closedvalue) | no | |
 | `code` | string | no | |
 | `range` | [`EnvelopeRange`](#shape-enveloperange) | no | |
+
+### Shape `CheckedFile`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of CheckedFile
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `absent` | array of string or null | yes | |
+| `after` | map of string to any JSON value or null | yes | |
+| `changed` | map of string to array of string or null or null | yes | |
+| `fields` | map of string to [`CheckedField`](#shape-checkedfield) or null | yes | |
+| `kept` | array of string or null | yes | |
+| `secrets_missing` | array of string or null | yes | |
+| `sections` | array of string or null | yes | |
+| `tables` | array of [`ChangedTable`](#shape-changedtable) or null | yes | |
+| `tag` | string | yes | |
+| `unknown` | map of string to integer or null | yes | |
+| `warnings` | array of [`CheckedWarning`](#shape-checkedwarning) or null | yes | |
 
 ### Shape `CheckedWarning`
 
