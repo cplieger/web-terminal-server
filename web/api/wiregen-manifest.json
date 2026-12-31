@@ -1435,6 +1435,26 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "SectionLoss"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeSectionLoss"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "SectionLoss"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "SectionLoss"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
         "name": "SectionState"
       },
       "ts": {

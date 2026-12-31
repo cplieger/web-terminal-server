@@ -39,6 +39,7 @@
     "store_unavailable": "The app's data does not open. The log says what to do.",
     "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
     "store_damaged": "The app's data is damaged. Bring back a backup.",
+    "store_gone": "The data folder is not in its place, so nothing can be saved. Bring the disk or the folder back.",
     "store_saves_failing": "Nothing can be saved. Look at the disk.",
     "store_limit_reached": "The app's data has reached its limit: {in_use_bytes} of {max_bytes}.",
     "store_limit_near": "The app's data is near its limit: {in_use_bytes} of {max_bytes}.",

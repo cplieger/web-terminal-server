@@ -68,7 +68,7 @@ Version\: `1.0`
   - [`POST /api/auth/stepup/code` auth.stepup.code](#post-apiauthstepupcode-authstepupcode) - Steps up the current session with an authenticator app code
   - [`POST /api/auth/stepup/passkey/begin` auth.stepup.passkey.begin](#post-apiauthstepuppasskeybegin-authstepuppasskeybegin) - Starts the passkey assertion that steps up the current session, unless the request's Origin header names another page
   - [`POST /api/auth/stepup/passkey/finish` auth.stepup.passkey.finish](#post-apiauthstepuppasskeyfinish-authstepuppasskeyfinish) - Finishes the passkey assertion that steps up the current session
-  - [`POST /api/auth/stepup/password` auth.stepup.password](#post-apiauthstepuppassword-authstepuppassword) - Steps up the current session with the account's password
+  - [`POST /api/auth/stepup/password` auth.stepup.password](#post-apiauthstepuppassword-authstepuppassword) - Steps up the current session with the account's password, and a code of the authenticator app beside it for whoever has one
   - [`POST /api/auth/totp/begin` auth.totp.begin](#post-apiauthtotpbegin-authtotpbegin) - Draws a new authenticator app secret for the account to enrol
   - [`POST /api/auth/totp/finish` auth.totp.finish](#post-apiauthtotpfinish-authtotpfinish) - Enrols or replaces the account's authenticator app and answers any new recovery code
   - [`POST /api/auth/totp/remove` auth.totp.remove](#post-apiauthtotpremove-authtotpremove) - Removes the account's authenticator app
@@ -273,6 +273,7 @@ Version\: `1.0`
   - [Shape `SecondFactorProof`](#shape-secondfactorproof)
   - [Shape `SecretState`](#shape-secretstate)
   - [Shape `SectionEffect`](#shape-sectioneffect)
+  - [Shape `SectionLoss`](#shape-sectionloss)
   - [Shape `SectionState`](#shape-sectionstate)
   - [Shape `Sections`](#shape-sections)
   - [Shape `SecurityLogView`](#shape-securitylogview)
@@ -3201,9 +3202,9 @@ Errors of auth.stepup.passkey.finish
 
 ### `POST /api/auth/stepup/password` auth.stepup.password
 
-Steps up the current session with the account's password
+Steps up the current session with the account's password, and a code of the authenticator app beside it for whoever has one
 
-Steps up the current session with the account's password.
+Steps up the current session with the account's password, and a code of the authenticator app beside it for whoever has one.
 
 Access\: a signed-in session, a person's own session and never an API key
 
@@ -3236,6 +3237,7 @@ Reasons of auth.stepup.password
 
 | Code | Reasons |
 | --- | --- |
+| `auth_code_invalid` | `code_invalid`, `code_reused`, `method_locked` |
 | `auth_second_factor_required` | `second_factor_held` |
 | `auth_session_expired` | `old_cookie`, `session_gone` |
 | `bad_body` | `body`, `malformed_json`, `trailing_data` |
@@ -3247,8 +3249,8 @@ Errors of auth.stepup.password
 | Status | Codes |
 | --- | --- |
 | 400 Bad Request | [`auth_mixed_credentials`](#errors), [`bad_body`](#errors), [`invalid_body`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
-| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`person_required`](#errors), [`auth_https_required`](#errors), [`auth_password_owner_only`](#errors), [`auth_second_factor_required`](#errors), [`auth_cross_origin`](#errors), [`auth_sso_only`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_invalid_credentials`](#errors), [`auth_key_invalid`](#errors), [`auth_code_invalid`](#errors) |
+| 403 Forbidden | [`person_required`](#errors), [`auth_https_required`](#errors), [`auth_password_owner_only`](#errors), [`auth_second_factor_required`](#errors), [`auth_totp_disabled`](#errors), [`auth_cross_origin`](#errors), [`auth_sso_only`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`account_mismatch`](#errors), [`wire_mismatch`](#errors) |
@@ -3256,7 +3258,7 @@ Errors of auth.stepup.password
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
-| 503 Service Unavailable | [`auth_busy`](#errors), [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`auth_busy`](#errors), [`accounts_unavailable`](#errors), [`auth_second_factor_unavailable`](#errors) |
 
 ### `POST /api/auth/totp/begin` auth.totp.begin
 
@@ -7661,6 +7663,7 @@ Members of MethodsView
 | `recovery_code` | boolean | yes | |
 | `second_factor_held` | boolean | yes | |
 | `step_up` | array of string or null | yes | |
+| `step_up_with_code` | boolean | yes | |
 | `totp` | [`TOTPView`](#shape-totpview) | yes | |
 
 ### Shape `Move`
@@ -7871,6 +7874,7 @@ Members of PasswordRequest
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
+| `code` | string | no | |
 | `password` | string | yes | |
 
 ### Shape `Past`
@@ -8235,6 +8239,18 @@ Members of SectionEffect
 | `effect` | [`Effect`](#shape-effect) | yes | |
 | `fields` | array of string or null | yes | |
 
+### Shape `SectionLoss`
+
+An answer may carry members not listed here; a client ignores them.
+
+Members of SectionLoss
+
+| Member | Type | Required | Constraints |
+| --- | --- | --- | --- |
+| `count` | integer | yes | `-2147483648` to `2147483647` |
+| `field` | string | yes | |
+| `oldest_at` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+
 ### Shape `SectionState`
 
 An answer may carry members not listed here; a client ignores them.
@@ -8243,6 +8259,7 @@ Members of SectionState
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
+| `deletes` | array of [`SectionLoss`](#shape-sectionloss) | no | |
 | `effects` | array of [`SectionEffect`](#shape-sectioneffect) or null | yes | |
 | `invalid` | boolean | yes | |
 | `name` | string | yes | |

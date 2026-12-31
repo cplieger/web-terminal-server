@@ -708,6 +708,16 @@ export interface SectionEffect {
   fields: string[];
 }
 
+/**
+ * SectionLoss is a [Loss] by one field, such as "days", or "[nas].hours" in a map. The key of
+ * a map stands in it as it is, such as "/config".
+ */
+export interface SectionLoss {
+  oldest_at?: string;
+  field: string;
+  count: number;
+}
+
 /** SectionState is a section without its values. */
 export interface SectionState {
   /** Saved is left out while nobody has saved the section. */
@@ -729,6 +739,12 @@ export interface SectionState {
    * the settings.
    */
   effects: SectionEffect[];
+  /**
+   * Deletes is how much goes by the values of now as soon as somebody confirms them. It is
+   * there while that waits, and empty where nothing goes. It is left out where the app
+   * does not count, or where the effect names no field.
+   */
+  deletes?: SectionLoss[];
 }
 
 /** Sections is what the list of the sections answers. */
