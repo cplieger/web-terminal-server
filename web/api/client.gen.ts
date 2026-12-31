@@ -109,7 +109,7 @@ export interface BackupsAttemptsGetArgs {
   readonly attempt: string;
 }
 
-const backupsAttemptsGetCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsAttemptsGetCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsAttemptsGetError = (typeof backupsAttemptsGetCodes)[number];
 
@@ -140,7 +140,7 @@ export const backupsAttemptsGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: backupsAttemptsGetCodes,
       noEffect: ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Attempt => {
@@ -164,7 +164,7 @@ export interface BackupsBackArgs {
   readonly body: Back;
 }
 
-const backupsBackCodes = ["backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "backup_folder_gone", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsBackCodes = ["backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "backup_folder_gone", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsBackError = (typeof backupsBackCodes)[number];
 
@@ -192,7 +192,7 @@ export const backupsBackEndpoint = {
       answers: { 202: { body: "json" } },
       codes: backupsBackCodes,
       noEffect: ["backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "backup_folder_gone", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Asked => {
@@ -212,7 +212,7 @@ export function backupsBack(args: BackupsBackArgs, opts?: ClientOpts): globalThi
   return clientRequest<Asked, BackupsBackError, 202>(buildSpec(() => backupsBackEndpoint.request(args)), backupsBackEndpoint.decode, opts);
 }
 
-const backupsFoldersCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsFoldersCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsFoldersError = (typeof backupsFoldersCodes)[number];
 
@@ -239,7 +239,7 @@ export const backupsFoldersEndpoint = {
       answers: { 200: { body: "json" } },
       codes: backupsFoldersCodes,
       noEffect: ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Folders => {
@@ -259,7 +259,7 @@ export function backupsFolders(opts?: ClientOpts): globalThis.Promise<ClientResu
   return clientRequest<Folders, BackupsFoldersError, 200>(buildSpec(() => backupsFoldersEndpoint.request()), backupsFoldersEndpoint.decode, opts);
 }
 
-const backupsMakeCodes = ["backup_running", "backup_recent", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsMakeCodes = ["backup_running", "backup_recent", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsMakeError = (typeof backupsMakeCodes)[number];
 
@@ -286,7 +286,7 @@ export const backupsMakeEndpoint = {
       answers: { 202: { body: "json" } },
       codes: backupsMakeCodes,
       noEffect: ["backup_running", "backup_recent", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Attempt => {
@@ -310,7 +310,7 @@ export interface BackupsMoveArgs {
   readonly body: Move;
 }
 
-const backupsMoveCodes = ["backup_running", "backup_folder_gone", "backup_folder_closed", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsMoveCodes = ["backup_running", "backup_folder_gone", "backup_folder_closed", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsMoveError = (typeof backupsMoveCodes)[number];
 
@@ -338,7 +338,7 @@ export const backupsMoveEndpoint = {
       answers: { 204: { body: "none" } },
       codes: backupsMoveCodes,
       noEffect: ["backup_running", "backup_folder_gone", "backup_folder_closed", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -358,7 +358,7 @@ export function backupsMove(args: BackupsMoveArgs, opts?: ClientOpts): globalThi
   return clientRequest<undefined, BackupsMoveError, 204>(buildSpec(() => backupsMoveEndpoint.request(args)), backupsMoveEndpoint.decode, opts);
 }
 
-const backupsReplacedCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsReplacedCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsReplacedError = (typeof backupsReplacedCodes)[number];
 
@@ -385,7 +385,7 @@ export const backupsReplacedEndpoint = {
       answers: { 200: { body: "json" } },
       codes: backupsReplacedCodes,
       noEffect: ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Replaced => {
@@ -409,7 +409,7 @@ export interface BackupsRestoreArgs {
   readonly body: Restore;
 }
 
-const backupsRestoreCodes = ["invalid_body", "backup_folder_gone", "backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsRestoreCodes = ["invalid_body", "backup_folder_gone", "backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsRestoreError = (typeof backupsRestoreCodes)[number];
 
@@ -437,7 +437,7 @@ export const backupsRestoreEndpoint = {
       answers: { 202: { body: "json" } },
       codes: backupsRestoreCodes,
       noEffect: ["invalid_body", "backup_folder_gone", "backup_unknown", "backup_running", "backup_not_agreed", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Asked => {
@@ -457,7 +457,7 @@ export function backupsRestore(args: BackupsRestoreArgs, opts?: ClientOpts): glo
   return clientRequest<Asked, BackupsRestoreError, 202>(buildSpec(() => backupsRestoreEndpoint.request(args)), backupsRestoreEndpoint.decode, opts);
 }
 
-const backupsRunsCodes = ["backup_folder_gone", "backup_running", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsRunsCodes = ["backup_folder_gone", "backup_running", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsRunsError = (typeof backupsRunsCodes)[number];
 
@@ -484,7 +484,7 @@ export const backupsRunsEndpoint = {
       answers: { 200: { body: "json" } },
       codes: backupsRunsCodes,
       noEffect: ["backup_folder_gone", "backup_running", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Runs => {
@@ -508,7 +508,7 @@ export interface BackupsRunsDeleteArgs {
   readonly run: string;
 }
 
-const backupsRunsDeleteCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsRunsDeleteCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsRunsDeleteError = (typeof backupsRunsDeleteCodes)[number];
 
@@ -539,7 +539,7 @@ export const backupsRunsDeleteEndpoint = {
       answers: { 204: { body: "none" } },
       codes: backupsRunsDeleteCodes,
       noEffect: ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -563,7 +563,7 @@ export interface BackupsSettingsArgs {
   readonly body: SettingsOf;
 }
 
-const backupsSettingsCodes = ["invalid_body", "right_missing", "backup_unknown", "backup_running", "backup_folder_gone", "backup_not_agreed", "backup_newer", "backup_damaged", "backup_other_app", "backup_older", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsSettingsCodes = ["invalid_body", "right_missing", "backup_unknown", "backup_running", "backup_folder_gone", "backup_not_agreed", "backup_newer", "backup_damaged", "backup_other_app", "backup_older", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsSettingsError = (typeof backupsSettingsCodes)[number];
 
@@ -591,7 +591,7 @@ export const backupsSettingsEndpoint = {
       answers: { 202: { body: "json" } },
       codes: backupsSettingsCodes,
       noEffect: ["invalid_body", "right_missing", "backup_unknown", "backup_running", "backup_folder_gone", "backup_not_agreed", "backup_newer", "backup_damaged", "backup_other_app", "backup_older", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Attempt => {
@@ -856,7 +856,7 @@ export function backupsSetupState(opts?: ClientOpts): globalThis.Promise<ClientR
   return clientRequest<State, BackupsSetupStateError, 200>(buildSpec(() => backupsSetupStateEndpoint.request()), backupsSetupStateEndpoint.decode, opts);
 }
 
-const backupsStateCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsStateCodes = ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsStateError = (typeof backupsStateCodes)[number];
 
@@ -883,7 +883,7 @@ export const backupsStateEndpoint = {
       answers: { 200: { body: "json" } },
       codes: backupsStateCodes,
       noEffect: ["backup_running", "backup_folder_gone", "backup_unknown", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): State => {
@@ -907,7 +907,7 @@ export interface BackupsWithdrawArgs {
   readonly body: Withdraw;
 }
 
-const backupsWithdrawCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const backupsWithdrawCodes = ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type BackupsWithdrawError = (typeof backupsWithdrawCodes)[number];
 
@@ -939,7 +939,7 @@ export const backupsWithdrawEndpoint = {
       answers: { 204: { body: "none" } },
       codes: backupsWithdrawCodes,
       noEffect: ["backup_unknown", "backup_running", "backup_folder_gone", "backup_newer", "backup_older", "backup_damaged", "backup_other_app", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -1152,7 +1152,7 @@ export interface ListsLiveArgs {
   readonly kind: readonly string[];
 }
 
-const listsLiveCodes = ["bad_query", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const listsLiveCodes = ["bad_query", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type ListsLiveError = (typeof listsLiveCodes)[number];
 
@@ -1188,7 +1188,7 @@ export const listsLiveEndpoint = {
       answers: { 200: { body: "bytes", types: ["text/event-stream"] } },
       codes: listsLiveCodes,
       noEffect: ["bad_query", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -1204,7 +1204,7 @@ export interface ListsNowArgs {
   readonly kind: readonly string[];
 }
 
-const listsNowCodes = ["bad_query", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const listsNowCodes = ["bad_query", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type ListsNowError = (typeof listsNowCodes)[number];
 
@@ -1240,7 +1240,7 @@ export const listsNowEndpoint = {
       answers: { 200: { body: "json" } },
       codes: listsNowCodes,
       noEffect: ["bad_query", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): ListsWord => {
@@ -1273,7 +1273,7 @@ export interface NeedsListArgs {
   readonly limit?: number;
 }
 
-const needsListCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const needsListCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type NeedsListError = (typeof needsListCodes)[number];
 
@@ -1322,7 +1322,7 @@ export const needsListEndpoint = {
       answers: { 200: { body: "json" } },
       codes: needsListCodes,
       noEffect: ["store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): NeedList => {
@@ -1346,7 +1346,7 @@ export interface NeedsMuteArgs {
   readonly body: muteRequest;
 }
 
-const needsMuteCodes = ["invalid_body", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const needsMuteCodes = ["invalid_body", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type NeedsMuteError = (typeof needsMuteCodes)[number];
 
@@ -1378,7 +1378,7 @@ export const needsMuteEndpoint = {
       answers: { 200: { body: "json" } },
       codes: needsMuteCodes,
       noEffect: ["invalid_body", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Muted => {
@@ -1402,7 +1402,7 @@ export interface NeedsSeenArgs {
   readonly body: seenRequest;
 }
 
-const needsSeenCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const needsSeenCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type NeedsSeenError = (typeof needsSeenCodes)[number];
 
@@ -1434,7 +1434,7 @@ export const needsSeenEndpoint = {
       answers: { 204: { body: "none" } },
       codes: needsSeenCodes,
       noEffect: ["store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -1458,7 +1458,7 @@ export interface NeedsUnmuteArgs {
   readonly body: unmuteRequest;
 }
 
-const needsUnmuteCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const needsUnmuteCodes = ["outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type NeedsUnmuteError = (typeof needsUnmuteCodes)[number];
 
@@ -1486,7 +1486,7 @@ export const needsUnmuteEndpoint = {
       answers: { 204: { body: "none" } },
       codes: needsUnmuteCodes,
       noEffect: ["store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -1506,7 +1506,7 @@ export function needsUnmute(args: NeedsUnmuteArgs, opts?: ClientOpts): globalThi
   return clientRequest<undefined, NeedsUnmuteError, 204>(buildSpec(() => needsUnmuteEndpoint.request(args)), needsUnmuteEndpoint.decode, opts);
 }
 
-const settingsBackupsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsBackupsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsBackupsGetError = (typeof settingsBackupsGetCodes)[number];
 
@@ -1533,7 +1533,7 @@ export const settingsBackupsGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsBackupsGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Settings => {
@@ -1559,7 +1559,7 @@ export interface SettingsBackupsSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsBackupsSaveCodes = ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsBackupsSaveCodes = ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsBackupsSaveError = (typeof settingsBackupsSaveCodes)[number];
 
@@ -1598,7 +1598,7 @@ export const settingsBackupsSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsBackupsSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -1623,7 +1623,7 @@ export interface SettingsBackupsSaveCheckArgs {
   readonly body: Save_Settings_NoSecrets;
 }
 
-const settingsBackupsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsBackupsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsBackupsSaveCheckError = (typeof settingsBackupsSaveCheckCodes)[number];
 
@@ -1655,7 +1655,7 @@ export const settingsBackupsSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsBackupsSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -1680,7 +1680,7 @@ export interface SettingsChangesArgs {
   readonly limit?: number;
 }
 
-const settingsChangesCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsChangesCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsChangesError = (typeof settingsChangesCodes)[number];
 
@@ -1707,7 +1707,7 @@ export const settingsChangesEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsChangesCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): List_Change => {
@@ -1732,7 +1732,7 @@ export interface SettingsConfirmArgs {
   readonly ifMatch: string;
 }
 
-const settingsConfirmCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsConfirmCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsConfirmError = (typeof settingsConfirmCodes)[number];
 
@@ -1770,7 +1770,7 @@ export const settingsConfirmEndpoint = {
       answers: { 204: { body: "none" } },
       codes: settingsConfirmCodes,
       noEffect: ["right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -1790,7 +1790,7 @@ export function settingsConfirm(args: SettingsConfirmArgs, opts?: ClientOpts): g
   return clientRequest<undefined, SettingsConfirmError, 204>(buildSpec(() => settingsConfirmEndpoint.request(args)), settingsConfirmEndpoint.decode, opts);
 }
 
-const settingsExportCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsExportCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsExportError = (typeof settingsExportCodes)[number];
 
@@ -1821,7 +1821,7 @@ export const settingsExportEndpoint = {
       answers: { 200: { body: "bytes", types: ["application/json"] } },
       codes: settingsExportCodes,
       noEffect: ["right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): globalThis.Blob => {
@@ -1841,7 +1841,7 @@ export function settingsExport(opts?: ClientOpts): globalThis.Promise<ClientResu
   return clientRequest<globalThis.Blob, SettingsExportError, 200>(buildSpec(() => settingsExportEndpoint.request()), settingsExportEndpoint.decode, opts);
 }
 
-const settingsGeneralGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsGeneralGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsGeneralGetError = (typeof settingsGeneralGetCodes)[number];
 
@@ -1868,7 +1868,7 @@ export const settingsGeneralGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsGeneralGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_GeneralSettings => {
@@ -1894,7 +1894,7 @@ export interface SettingsGeneralSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsGeneralSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsGeneralSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsGeneralSaveError = (typeof settingsGeneralSaveCodes)[number];
 
@@ -1929,7 +1929,7 @@ export const settingsGeneralSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsGeneralSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -1954,7 +1954,7 @@ export interface SettingsGeneralSaveCheckArgs {
   readonly body: Save_GeneralSettings_NoSecrets;
 }
 
-const settingsGeneralSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsGeneralSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsGeneralSaveCheckError = (typeof settingsGeneralSaveCheckCodes)[number];
 
@@ -1982,7 +1982,7 @@ export const settingsGeneralSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsGeneralSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2007,7 +2007,7 @@ export interface SettingsImportArgs {
   readonly body: globalThis.Blob;
 }
 
-const settingsImportCodes = ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "upload_over_cap", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsImportCodes = ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "upload_over_cap", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsImportError = (typeof settingsImportCodes)[number];
 
@@ -2039,7 +2039,7 @@ export const settingsImportEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsImportCodes,
       noEffect: ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Imported => {
@@ -2059,7 +2059,7 @@ export function settingsImport(args: SettingsImportArgs, opts?: ClientOpts): glo
   return clientRequest<Imported, SettingsImportError, 200>(buildSpec(() => settingsImportEndpoint.request(args)), settingsImportEndpoint.decode, opts);
 }
 
-const settingsLogGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsLogGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsLogGetError = (typeof settingsLogGetCodes)[number];
 
@@ -2086,7 +2086,7 @@ export const settingsLogGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsLogGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Log => {
@@ -2112,7 +2112,7 @@ export interface SettingsLogSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsLogSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsLogSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsLogSaveError = (typeof settingsLogSaveCodes)[number];
 
@@ -2147,7 +2147,7 @@ export const settingsLogSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsLogSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -2172,7 +2172,7 @@ export interface SettingsLogSaveCheckArgs {
   readonly body: Save_Log_NoSecrets;
 }
 
-const settingsLogSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsLogSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsLogSaveCheckError = (typeof settingsLogSaveCheckCodes)[number];
 
@@ -2200,7 +2200,7 @@ export const settingsLogSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsLogSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2220,7 +2220,7 @@ export function settingsLogSaveCheck(args: SettingsLogSaveCheckArgs, opts?: Clie
   return clientRequest<Checked, SettingsLogSaveCheckError, 200>(buildSpec(() => settingsLogSaveCheckEndpoint.request(args)), settingsLogSaveCheckEndpoint.decode, opts);
 }
 
-const settingsSectionsCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsSectionsCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsSectionsError = (typeof settingsSectionsCodes)[number];
 
@@ -2247,7 +2247,7 @@ export const settingsSectionsEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsSectionsCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Sections => {
@@ -2267,7 +2267,7 @@ export function settingsSections(opts?: ClientOpts): globalThis.Promise<ClientRe
   return clientRequest<Sections, SettingsSectionsError, 200>(buildSpec(() => settingsSectionsEndpoint.request()), settingsSectionsEndpoint.decode, opts);
 }
 
-const settingsShellGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsShellGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsShellGetError = (typeof settingsShellGetCodes)[number];
 
@@ -2294,7 +2294,7 @@ export const settingsShellGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsShellGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Shell => {
@@ -2320,7 +2320,7 @@ export interface SettingsShellSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsShellSaveCodes = ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsShellSaveCodes = ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsShellSaveError = (typeof settingsShellSaveCodes)[number];
 
@@ -2359,7 +2359,7 @@ export const settingsShellSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsShellSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -2384,7 +2384,7 @@ export interface SettingsShellSaveCheckArgs {
   readonly body: Save_Shell_NoSecrets;
 }
 
-const settingsShellSaveCheckCodes = ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsShellSaveCheckCodes = ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsShellSaveCheckError = (typeof settingsShellSaveCheckCodes)[number];
 
@@ -2416,7 +2416,7 @@ export const settingsShellSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsShellSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "command_not_found", "folder_not_there", "folder_not_enterable", "right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2436,7 +2436,7 @@ export function settingsShellSaveCheck(args: SettingsShellSaveCheckArgs, opts?: 
   return clientRequest<Checked, SettingsShellSaveCheckError, 200>(buildSpec(() => settingsShellSaveCheckEndpoint.request(args)), settingsShellSaveCheckEndpoint.decode, opts);
 }
 
-const settingsTabsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTabsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTabsGetError = (typeof settingsTabsGetCodes)[number];
 
@@ -2463,7 +2463,7 @@ export const settingsTabsGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTabsGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Tabs => {
@@ -2489,7 +2489,7 @@ export interface SettingsTabsSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsTabsSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTabsSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTabsSaveError = (typeof settingsTabsSaveCodes)[number];
 
@@ -2524,7 +2524,7 @@ export const settingsTabsSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTabsSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -2549,7 +2549,7 @@ export interface SettingsTabsSaveCheckArgs {
   readonly body: Save_Tabs_NoSecrets;
 }
 
-const settingsTabsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTabsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTabsSaveCheckError = (typeof settingsTabsSaveCheckCodes)[number];
 
@@ -2577,7 +2577,7 @@ export const settingsTabsSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTabsSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2597,7 +2597,7 @@ export function settingsTabsSaveCheck(args: SettingsTabsSaveCheckArgs, opts?: Cl
   return clientRequest<Checked, SettingsTabsSaveCheckError, 200>(buildSpec(() => settingsTabsSaveCheckEndpoint.request(args)), settingsTabsSaveCheckEndpoint.decode, opts);
 }
 
-const settingsTerminalsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTerminalsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTerminalsGetError = (typeof settingsTerminalsGetCodes)[number];
 
@@ -2624,7 +2624,7 @@ export const settingsTerminalsGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTerminalsGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Terminals => {
@@ -2650,7 +2650,7 @@ export interface SettingsTerminalsSaveArgs {
   readonly ifMatch: string;
 }
 
-const settingsTerminalsSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTerminalsSaveCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTerminalsSaveError = (typeof settingsTerminalsSaveCodes)[number];
 
@@ -2685,7 +2685,7 @@ export const settingsTerminalsSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTerminalsSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -2710,7 +2710,7 @@ export interface SettingsTerminalsSaveCheckArgs {
   readonly body: Save_Terminals_NoSecrets;
 }
 
-const settingsTerminalsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const settingsTerminalsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsTerminalsSaveCheckError = (typeof settingsTerminalsSaveCheckCodes)[number];
 
@@ -2738,7 +2738,7 @@ export const settingsTerminalsSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: settingsTerminalsSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2758,7 +2758,7 @@ export function settingsTerminalsSaveCheck(args: SettingsTerminalsSaveCheckArgs,
   return clientRequest<Checked, SettingsTerminalsSaveCheckError, 200>(buildSpec(() => settingsTerminalsSaveCheckEndpoint.request(args)), settingsTerminalsSaveCheckEndpoint.decode, opts);
 }
 
-const signinAddressGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinAddressGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninAddressGetError = (typeof signinAddressGetCodes)[number];
 
@@ -2785,7 +2785,7 @@ export const signinAddressGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinAddressGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Address => {
@@ -2811,7 +2811,7 @@ export interface SigninAddressSaveArgs {
   readonly ifMatch: string;
 }
 
-const signinAddressSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinAddressSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninAddressSaveError = (typeof signinAddressSaveCodes)[number];
 
@@ -2845,8 +2845,8 @@ export const signinAddressSaveEndpoint = {
       body: { kind: "json", value: args.body },
       answers: { 200: { body: "json" } },
       codes: signinAddressSaveCodes,
-      noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -2871,7 +2871,7 @@ export interface SigninAddressSaveCheckArgs {
   readonly body: Save_Address_NoSecrets;
 }
 
-const signinAddressSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinAddressSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninAddressSaveCheckError = (typeof signinAddressSaveCheckCodes)[number];
 
@@ -2898,8 +2898,8 @@ export const signinAddressSaveCheckEndpoint = {
       body: { kind: "json", value: args.body },
       answers: { 200: { body: "json" } },
       codes: signinAddressSaveCheckCodes,
-      noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -2924,7 +2924,7 @@ export interface SigninChangesArgs {
   readonly limit?: number;
 }
 
-const signinChangesCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinChangesCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninChangesError = (typeof signinChangesCodes)[number];
 
@@ -2951,7 +2951,7 @@ export const signinChangesEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinChangesCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "bad_query", "cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["cursor_invalid", "sealing_key_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): List_Change => {
@@ -2971,7 +2971,7 @@ export function signinChanges(args: SigninChangesArgs = {}, opts?: ClientOpts): 
   return clientRequest<List_Change, SigninChangesError, 200>(buildSpec(() => signinChangesEndpoint.request(args)), signinChangesEndpoint.decode, opts);
 }
 
-const signinExportCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinExportCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninExportError = (typeof signinExportCodes)[number];
 
@@ -3002,7 +3002,7 @@ export const signinExportEndpoint = {
       answers: { 200: { body: "bytes", types: ["application/json"] } },
       codes: signinExportCodes,
       noEffect: ["right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): globalThis.Blob => {
@@ -3022,7 +3022,7 @@ export function signinExport(opts?: ClientOpts): globalThis.Promise<ClientResult
   return clientRequest<globalThis.Blob, SigninExportError, 200>(buildSpec(() => signinExportEndpoint.request()), signinExportEndpoint.decode, opts);
 }
 
-const signinFactorsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinFactorsGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninFactorsGetError = (typeof signinFactorsGetCodes)[number];
 
@@ -3049,7 +3049,7 @@ export const signinFactorsGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinFactorsGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Factors => {
@@ -3075,7 +3075,7 @@ export interface SigninFactorsSaveArgs {
   readonly ifMatch: string;
 }
 
-const signinFactorsSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinFactorsSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninFactorsSaveError = (typeof signinFactorsSaveCodes)[number];
 
@@ -3110,7 +3110,7 @@ export const signinFactorsSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinFactorsSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -3135,7 +3135,7 @@ export interface SigninFactorsSaveCheckArgs {
   readonly body: Save_Factors_NoSecrets;
 }
 
-const signinFactorsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinFactorsSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninFactorsSaveCheckError = (typeof signinFactorsSaveCheckCodes)[number];
 
@@ -3163,7 +3163,7 @@ export const signinFactorsSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinFactorsSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "factors_owner_needs_one", "factors_yours_first", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -3188,7 +3188,7 @@ export interface SigninImportArgs {
   readonly body: globalThis.Blob;
 }
 
-const signinImportCodes = ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "factors_owner_needs_one", "factors_yours_first", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "upload_over_cap", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinImportCodes = ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "factors_owner_needs_one", "factors_yours_first", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "upload_over_cap", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninImportError = (typeof signinImportCodes)[number];
 
@@ -3219,8 +3219,8 @@ export const signinImportEndpoint = {
       body: { kind: "bytes", value: args.body, type: "application/json" },
       answers: { 200: { body: "json" } },
       codes: signinImportCodes,
-      noEffect: ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "factors_owner_needs_one", "factors_yours_first", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      noEffect: ["invalid_body", "right_missing", "settings_file_newer", "settings_file_too_old", "settings_file_breaks_rule", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "address_opened_elsewhere", "address_hidden_by_proxy", "address_needs_number", "address_old_name_missing", "address_shuts_this_page", "provider_needs_address", "factors_owner_needs_one", "factors_yours_first", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Imported => {
@@ -3240,7 +3240,7 @@ export function signinImport(args: SigninImportArgs, opts?: ClientOpts): globalT
   return clientRequest<Imported, SigninImportError, 200>(buildSpec(() => signinImportEndpoint.request(args)), signinImportEndpoint.decode, opts);
 }
 
-const signinReachGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinReachGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninReachGetError = (typeof signinReachGetCodes)[number];
 
@@ -3267,7 +3267,7 @@ export const signinReachGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinReachGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Reach => {
@@ -3293,7 +3293,7 @@ export interface SigninReachSaveArgs {
   readonly ifMatch: string;
 }
 
-const signinReachSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinReachSaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninReachSaveError = (typeof signinReachSaveCodes)[number];
 
@@ -3328,7 +3328,7 @@ export const signinReachSaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinReachSaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -3353,7 +3353,7 @@ export interface SigninReachSaveCheckArgs {
   readonly body: Save_Reach_NoSecrets;
 }
 
-const signinReachSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinReachSaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninReachSaveCheckError = (typeof signinReachSaveCheckCodes)[number];
 
@@ -3381,7 +3381,7 @@ export const signinReachSaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinReachSaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "certificate_bad_path", "certificate_expired", "certificate_half", "certificate_link_broken", "certificate_malformed", "certificate_mismatch", "certificate_missing", "certificate_no_host_name", "certificate_not_yet_valid", "certificate_unreadable", "reach_shuts_this_page", "reach_certificate_needs_number", "reach_addresses_unread", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -3401,7 +3401,7 @@ export function signinReachSaveCheck(args: SigninReachSaveCheckArgs, opts?: Clie
   return clientRequest<Checked, SigninReachSaveCheckError, 200>(buildSpec(() => signinReachSaveCheckEndpoint.request(args)), signinReachSaveCheckEndpoint.decode, opts);
 }
 
-const signinSectionsCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinSectionsCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninSectionsError = (typeof signinSectionsCodes)[number];
 
@@ -3428,7 +3428,7 @@ export const signinSectionsEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinSectionsCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Sections => {
@@ -3448,7 +3448,7 @@ export function signinSections(opts?: ClientOpts): globalThis.Promise<ClientResu
   return clientRequest<Sections, SigninSectionsError, 200>(buildSpec(() => signinSectionsEndpoint.request()), signinSectionsEndpoint.decode, opts);
 }
 
-const signinStayGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinStayGetCodes = ["stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninStayGetError = (typeof signinStayGetCodes)[number];
 
@@ -3475,7 +3475,7 @@ export const signinStayGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinStayGetCodes,
       noEffect: ["stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): View_Stay => {
@@ -3501,7 +3501,7 @@ export interface SigninStaySaveArgs {
   readonly ifMatch: string;
 }
 
-const signinStaySaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinStaySaveCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninStaySaveError = (typeof signinStaySaveCodes)[number];
 
@@ -3536,7 +3536,7 @@ export const signinStaySaveEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinStaySaveCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
       replay: { tag: true },
     };
   },
@@ -3561,7 +3561,7 @@ export interface SigninStaySaveCheckArgs {
   readonly body: Save_Stay_NoSecrets;
 }
 
-const signinStaySaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const signinStaySaveCheckCodes = ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SigninStaySaveCheckError = (typeof signinStaySaveCheckCodes)[number];
 
@@ -3589,7 +3589,7 @@ export const signinStaySaveCheckEndpoint = {
       answers: { 200: { body: "json" } },
       codes: signinStaySaveCheckCodes,
       noEffect: ["invalid_body", "secret_in_the_open", "auth_recent_auth_required", "auth_right_required", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["auth_recent_auth_required", "auth_right_required", "unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "auth_required", "auth_session_expired", "auth_key_invalid", "person_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Checked => {
@@ -3609,7 +3609,7 @@ export function signinStaySaveCheck(args: SigninStaySaveCheckArgs, opts?: Client
   return clientRequest<Checked, SigninStaySaveCheckError, 200>(buildSpec(() => signinStaySaveCheckEndpoint.request(args)), signinStaySaveCheckEndpoint.decode, opts);
 }
 
-const statusCodesAllCodes = ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const statusCodesAllCodes = ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type StatusCodesAllError = (typeof statusCodesAllCodes)[number];
 
@@ -3636,7 +3636,7 @@ export const statusCodesAllEndpoint = {
       answers: { 200: { body: "json" } },
       codes: statusCodesAllCodes,
       noEffect: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Code[] => {
@@ -3656,7 +3656,7 @@ export function statusCodesAll(opts?: ClientOpts): globalThis.Promise<ClientResu
   return clientRequest<Code[], StatusCodesAllError, 200>(buildSpec(() => statusCodesAllEndpoint.request()), statusCodesAllEndpoint.decode, opts);
 }
 
-const statusGetCodes = ["store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const statusGetCodes = ["store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type StatusGetError = (typeof statusGetCodes)[number];
 
@@ -3683,7 +3683,7 @@ export const statusGetEndpoint = {
       answers: { 200: { body: "json" } },
       codes: statusGetCodes,
       noEffect: ["store_unavailable", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): Status => {
@@ -3703,7 +3703,7 @@ export function statusGet(opts?: ClientOpts): globalThis.Promise<ClientResult<St
   return clientRequest<Status, StatusGetError, 200>(buildSpec(() => statusGetEndpoint.request()), statusGetEndpoint.decode, opts);
 }
 
-const terminalsAllCodes = ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsAllCodes = ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsAllError = (typeof terminalsAllCodes)[number];
 
@@ -3730,7 +3730,7 @@ export const terminalsAllEndpoint = {
       answers: { 200: { body: "json" } },
       codes: terminalsAllCodes,
       noEffect: ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): TerminalList => {
@@ -3754,7 +3754,7 @@ export interface TerminalsCloseArgs {
   readonly id: string;
 }
 
-const terminalsCloseCodes = ["terminal_unknown", "terminals_restoring", "terminal_close_unsaved", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsCloseCodes = ["terminal_unknown", "terminals_restoring", "terminal_close_unsaved", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsCloseError = (typeof terminalsCloseCodes)[number];
 
@@ -3785,7 +3785,7 @@ export const terminalsCloseEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsCloseCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -3809,7 +3809,7 @@ export interface TerminalsCreateArgs {
   readonly body: NewTerminal;
 }
 
-const terminalsCreateCodes = ["terminal_unknown", "terminal_limit", "terminal_rate_limited", "terminal_not_ready", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsCreateCodes = ["terminal_unknown", "terminal_limit", "terminal_rate_limited", "terminal_not_ready", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsCreateError = (typeof terminalsCreateCodes)[number];
 
@@ -3841,7 +3841,7 @@ export const terminalsCreateEndpoint = {
       answers: { 201: { body: "json" } },
       codes: terminalsCreateCodes,
       noEffect: ["terminal_unknown", "terminal_limit", "terminal_rate_limited", "terminal_not_ready", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): CreatedTerminal => {
@@ -3866,7 +3866,7 @@ export interface TerminalsHintArgs {
   readonly body: TerminalHint;
 }
 
-const terminalsHintCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsHintCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsHintError = (typeof terminalsHintCodes)[number];
 
@@ -3898,7 +3898,7 @@ export const terminalsHintEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsHintCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -3918,7 +3918,7 @@ export function terminalsHint(args: TerminalsHintArgs, opts?: ClientOpts): globa
   return clientRequest<undefined, TerminalsHintError, 204>(buildSpec(() => terminalsHintEndpoint.request(args)), terminalsHintEndpoint.decode, opts);
 }
 
-const terminalsMessagesCodes = ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsMessagesCodes = ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsMessagesError = (typeof terminalsMessagesCodes)[number];
 
@@ -3945,7 +3945,7 @@ export const terminalsMessagesEndpoint = {
       answers: { 200: { body: "json" } },
       codes: terminalsMessagesCodes,
       noEffect: ["terminals_stopping", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (v: unknown, status: number): TerminalMessages => {
@@ -3970,7 +3970,7 @@ export interface TerminalsMoveArgs {
   readonly body: TerminalMove;
 }
 
-const terminalsMoveCodes = ["terminal_unknown", "terminals_restoring", "terminal_order_stale", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsMoveCodes = ["terminal_unknown", "terminals_restoring", "terminal_order_stale", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsMoveError = (typeof terminalsMoveCodes)[number];
 
@@ -4002,7 +4002,7 @@ export const terminalsMoveEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsMoveCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminal_order_stale", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -4026,7 +4026,7 @@ export interface TerminalsOpenArgs {
   readonly id: string;
 }
 
-const terminalsOpenCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "websocket_required", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsOpenCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "websocket_required", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsOpenError = (typeof terminalsOpenCodes)[number];
 
@@ -4057,7 +4057,7 @@ export const terminalsOpenEndpoint = {
       answers: {},
       codes: terminalsOpenCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "websocket_required", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["websocket_required", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["websocket_required", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -4077,7 +4077,7 @@ export interface TerminalsOpenCheckArgs {
   readonly id: string;
 }
 
-const terminalsOpenCheckCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsOpenCheckCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsOpenCheckError = (typeof terminalsOpenCheckCodes)[number];
 
@@ -4108,7 +4108,7 @@ export const terminalsOpenCheckEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsOpenCheckCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "invalid_path", "idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["idempotency_key_unsupported", "rate_limited", "held_limit", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -4133,7 +4133,7 @@ export interface TerminalsRenameArgs {
   readonly body: TerminalName;
 }
 
-const terminalsRenameCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsRenameCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsRenameError = (typeof terminalsRenameCodes)[number];
 
@@ -4165,7 +4165,7 @@ export const terminalsRenameEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsRenameCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -4190,7 +4190,7 @@ export interface TerminalsSeenArgs {
   readonly body: TerminalSeen;
 }
 
-const terminalsSeenCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+const terminalsSeenCodes = ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type TerminalsSeenError = (typeof terminalsSeenCodes)[number];
 
@@ -4222,7 +4222,7 @@ export const terminalsSeenEndpoint = {
       answers: { 204: { body: "none" } },
       codes: terminalsSeenCodes,
       noEffect: ["terminal_unknown", "terminals_restoring", "terminals_stopping", "unsupported_media_type", "bad_body", "body_too_large", "invalid_body", "invalid_path", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_key_invalid", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
-      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+      preLookup: ["unsupported_media_type", "bad_body", "body_too_large", "idempotency_key_unsupported", "wire_mismatch", "rate_limited", "auth_required", "auth_session_expired", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
     };
   },
   decode: (_v: unknown, status: number): undefined => {
@@ -4342,7 +4342,6 @@ export const ERROR_CODES = {
   "rate_limited": { status: 429, remediation: "Wait for the Retry-After delay, then retry.", noEffect: true, preLookup: true },
   "auth_required": { status: 401, remediation: "Sign in to continue.", noEffect: true, preLookup: true },
   "auth_session_expired": { status: 401, remediation: "Your session has ended. Sign in again.", noEffect: false, preLookup: true },
-  "auth_invalid_credentials": { status: 401, remediation: "The credentials are not valid.", noEffect: false, preLookup: true },
   "auth_key_invalid": { status: 401, remediation: "The API key is not valid.", noEffect: true, preLookup: true },
   "auth_right_required": { status: 403, remediation: "A permission this needs is missing.", noEffect: true, preLookup: true },
   "auth_https_required": { status: 403, remediation: "This needs HTTPS.", noEffect: true, preLookup: true },
@@ -4393,20 +4392,21 @@ export const ERROR_CODES = {
   "address_needs_number": { status: 422, remediation: "Open the app by its number in your network, and take the address away there.", noEffect: true, preLookup: false },
   "address_old_name_missing": { status: 422, remediation: "Keep the old address among the other names. Remove it once nobody opens the app by it.", noEffect: true, preLookup: false },
   "address_shuts_this_page": { status: 422, remediation: "Keep the name you opened this page by, or open the app by another one and remove it there.", noEffect: true, preLookup: false },
+  "provider_needs_address": { status: 422, remediation: "Give the app an address first. While the login service is on, keep it.", noEffect: true, preLookup: false },
   "factors_owner_needs_one": { status: 422, remediation: "Let each owner set up an authenticator app first. A passkey does not work when the app is opened by a number.", noEffect: true, preLookup: false },
   "factors_yours_first": { status: 422, remediation: "Set up your own authenticator app first, then ask everybody for a second factor.", noEffect: true, preLookup: false },
-  "certificate_bad_path": { status: 422, remediation: "Enter the full path, which begins with a slash.", noEffect: true, preLookup: false },
+  "certificate_bad_path": { status: 422, remediation: "Enter the full path, which begins with a slash and has no .. in it.", noEffect: true, preLookup: false },
   "certificate_expired": { status: 422, remediation: "Let the program that renews the certificate run, and save again.", noEffect: true, preLookup: false },
   "certificate_half": { status: 422, remediation: "Enter both files, the certificate and its key, or none.", noEffect: true, preLookup: false },
-  "certificate_link_broken": { status: 422, remediation: "It is a link that leads out of what is mounted. Mount the whole folder, for certbot /etc/letsencrypt.", noEffect: true, preLookup: false },
+  "certificate_link_broken": { status: 422, remediation: "It is a link to a file that the app cannot find. Mount the whole folder, for certbot /etc/letsencrypt.", noEffect: true, preLookup: false },
   "certificate_malformed": { status: 422, remediation: "Choose a file in PEM form that holds the certificate, or a key without a password.", noEffect: true, preLookup: false },
   "certificate_mismatch": { status: 422, remediation: "Choose the key that belongs to this certificate. For certbot these are fullchain.pem and privkey.pem.", noEffect: true, preLookup: false },
   "certificate_missing": { status: 422, remediation: "Look whether the file is there and whether its folder is mounted into the app.", noEffect: true, preLookup: false },
   "certificate_no_host_name": { status: 422, remediation: "Choose a certificate that names the app's address.", noEffect: true, preLookup: false },
   "certificate_not_yet_valid": { status: 422, remediation: "Look whether the clock of the machine is right.", noEffect: true, preLookup: false },
-  "certificate_unreadable": { status: 422, remediation: "Let the app read the file. It is no larger than 1 MiB, and a share has to answer within ten seconds.", noEffect: true, preLookup: false },
-  "reach_shuts_this_page": { status: 422, remediation: "Keep the proxy that this page came through, or open the app by its number in your network and remove it there.", noEffect: true, preLookup: false },
-  "reach_certificate_needs_number": { status: 422, remediation: "Open the app by its number in your network, and remove the certificate there. A browser that knows this name does not accept the app's own.", noEffect: true, preLookup: false },
+  "certificate_unreadable": { status: 422, remediation: "The app cannot read it. Look whether the app may read the file, whether it is a file of 1 MiB at most, and whether its share answers within ten seconds.", noEffect: true, preLookup: false },
+  "reach_shuts_this_page": { status: 422, remediation: "With this list your app would refuse the page you are on now. Keep the proxy that you came through in the list and let it send X-Forwarded-Proto, or open the app by its IP address, from a device that is no proxy, and change it there.", noEffect: true, preLookup: false },
+  "reach_certificate_needs_number": { status: 422, remediation: "Open the app by its IP address, and change the certificate there. A browser that knows this name does not accept the app's own.", noEffect: true, preLookup: false },
   "reach_addresses_unread": { status: 422, remediation: "The app cannot read the addresses of its machine at the moment. Try again.", noEffect: true, preLookup: false },
   "terminals_stopping": { status: 503, remediation: "Try again once the server has started again.", noEffect: true, preLookup: false },
   "terminal_unknown": { status: 404, remediation: "Read the list of terminals again: this one was closed or never existed.", noEffect: true, preLookup: false },

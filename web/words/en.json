@@ -37,6 +37,10 @@
   "conditions": {
     "settings_unconfirmed": "Nobody has confirmed the settings yet, so some things wait: {effects}.",
     "settings_invalid": "This version does not take what is stored in one section of the settings. What rests on it waits until somebody saves that section again.",
+    "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Put it back at {path}, and start the app again.",
+    "key_file_foreign": "The key file at {path} belongs to another installation. Put the right one back, and start the app again.",
+    "second_factor_off": "Nobody has to have a second factor, so a password alone gets in. This is for an app that only your home network reaches. Turn the second factor on under Security.",
+    "second_factor_off_outside": "{person} signed in from the internet while nobody has to have a second factor. Turn it on, or close the way in from outside.",
     "store_unavailable": "The app's data does not open. The log says what to do.",
     "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
     "store_damaged": "The app's data is damaged. Bring back a backup.",

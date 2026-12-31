@@ -301,6 +301,7 @@ export const decodeFactors: Decoder<Factors> = (v) => {
   const out: Factors = {
     second_factor: reqBool(o, "second_factor", "$.factors"),
     owner_passwords_only: reqBool(o, "owner_passwords_only", "$.factors"),
+    refuse_breached: reqBool(o, "refuse_breached", "$.factors"),
   };
   return out;
 };
