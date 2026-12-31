@@ -1,22 +1,16 @@
 # Example compose for web-terminal-server. See the README for all configuration options and hardening.
 services:
   web-terminal-server:
-    image: ghcr.io/cplieger/web-terminal-server:v2
+    image: ghcr.io/cplieger/web-terminal-server:v3
     container_name: web-terminal-server
     restart: unless-stopped
 
-    environment:
-      # Change this before the first start. Without a password there is no login.
-      AUTH_PASSWORD: "your-terminal-password"
-      # Every host name or IP you open the terminal at. Any other name is refused.
-      ALLOWED_HOSTS: "localhost,term.example.com"
-      # The folder each new terminal starts in. It must exist in the container.
-      WORK_DIR: "/work"
-
     ports:
       # Reachable from this host only. Read README "Security" before opening it wider.
-      - "127.0.0.1:7681:7681"
+      - "127.0.0.1:7681:7681"  # HTTPS
 
     volumes:
+      # The accounts, the settings, the terminals and their backups. Without it the server does not start.
+      - "./data:/data"
       # The container runs as root, so files created here belong to root on the host.
       - "./work:/work"
