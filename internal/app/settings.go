@@ -68,12 +68,17 @@ type Tabs struct {
 	KeptInBrowser bool `json:"kept_in_browser"`
 }
 
+// current is what is in force.
+type current struct {
+	Shell
+	guessed bool // the stored Shell does not count, so this one is what it began with
+}
+
 // appSettings are the settings that only this app has.
 type appSettings struct {
 	shellSection *settings.Section[Shell]
 	tabs         *settings.Section[Tabs]
-	now          atomic.Pointer[Shell]
-	guessed      atomic.Bool // the stored Shell does not count, so now is what it began with
+	now          atomic.Pointer[current]
 	db           *sqlitestore.DB
 	m            *terminal.SessionManager
 }
@@ -139,8 +144,7 @@ func (s *appSettings) landed(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		s.now.Store(&shell)
-		s.guessed.Store(!sound)
+		s.now.Store(&current{Shell: shell, guessed: !sound})
 		s.m.SetIdleReaper(time.Duration(tabs.EndIdleAfter) * time.Millisecond)
 		s.m.SetKeptInBrowser(tabs.KeptInBrowser)
 		return nil
@@ -150,7 +154,7 @@ func (s *appSettings) landed(ctx context.Context) error {
 // waitsFor says why no terminal can start, nil when one can: none runs another command than the
 // one that somebody has chosen.
 func (s *appSettings) waitsFor() *terminal.NotReady {
-	if !s.guessed.Load() {
+	if now := s.now.Load(); now != nil && !now.guessed {
 		return nil
 	}
 	return &terminal.NotReady{Reason: terminal.NotReadySettings, Message: "somebody has to look at the settings: this version does not take what is stored of the shell"}
