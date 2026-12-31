@@ -6318,7 +6318,7 @@ Errors of status.get
 | 409 Conflict | [`account_mismatch`](#errors) |
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
-| 503 Service Unavailable | [`accounts_unavailable`](#errors) |
+| 503 Service Unavailable | [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
 
 ## Area `terminals`
 

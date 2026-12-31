@@ -49513,6 +49513,7 @@
                   "properties": {
                     "code": {
                       "enum": [
+                        "store_unavailable",
                         "accounts_unavailable"
                       ]
                     },
@@ -49525,6 +49526,7 @@
             },
             "description": "Service Unavailable",
             "x-error-codes": [
+              "store_unavailable",
               "accounts_unavailable"
             ]
           }

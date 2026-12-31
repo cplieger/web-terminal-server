@@ -55,8 +55,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN echo "OS package refresh: ${PKG_REFRESH}" \
     && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     bash ca-certificates curl tini \
-    && rm -rf /var/lib/apt/lists/* \
-    && install -d -m 0700 /run/web-terminal-server
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /web-terminal-server /usr/local/bin/web-terminal-server
 COPY --from=builder /out/usr/share/licenses /usr/share/licenses
