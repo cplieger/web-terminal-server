@@ -290,8 +290,8 @@ export interface Folders {
   gone: boolean;
 }
 
-/** General is the section "general". */
-export interface General {
+/** GeneralSettings is the section "general" of an app that has nothing of its own in it. */
+export interface GeneralSettings {
   time_zone: string;
 }
 
@@ -510,8 +510,8 @@ export interface Save_Factors_NoSecrets {
  * Save is a section as a save sends it, whole. S is a struct with one
  * [httpwire.Secret] for each secret of the section, or [NoSecrets].
  */
-export interface Save_General_NoSecrets {
-  value: General;
+export interface Save_GeneralSettings_NoSecrets {
+  value: GeneralSettings;
   /** Secrets are the ones to change. One that is left out or empty stays. */
   secrets?: NoSecrets;
   /** Clear names the secrets to remove. */
@@ -903,12 +903,12 @@ export interface View_Factors {
 }
 
 /** View is a section as its calls answer it. */
-export interface View_General {
+export interface View_GeneralSettings {
   /**
    * Value is what the app works with now. A field that has another type in this
    * version stands there with its default, and Invalid names it.
    */
-  value: General;
+  value: GeneralSettings;
   /** Tag comes back with a save, in If-Match. There is one before the first save too. */
   tag: string;
   /** Secrets says of each secret how it is, never what it is. */
@@ -919,7 +919,7 @@ export interface View_General {
    * Offered is what a backup or a file says of a section that belongs to this
    * installation. It has no effect until a person saves it.
    */
-  offered?: General;
+  offered?: GeneralSettings;
   /**
    * Invalid is what this version no longer takes of what is stored. It has to be
    * put right with the next save where it is the field's type that refuses it.

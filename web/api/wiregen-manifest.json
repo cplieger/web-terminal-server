@@ -1035,6 +1035,26 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "GeneralSettings"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeGeneralSettings"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "GeneralSettings"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "GeneralSettings"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
         "name": "Imported"
       },
       "ts": {
@@ -1109,7 +1129,7 @@
       },
       "ts": {
         "file": "types.gen.ts",
-        "export": "Save_General_NoSecrets"
+        "export": "Save_GeneralSettings_NoSecrets"
       }
     },
     {
@@ -1399,7 +1419,7 @@
       },
       "ts": {
         "file": "decoders.gen.ts",
-        "export": "decodeView_General"
+        "export": "decodeView_GeneralSettings"
       }
     },
     {
@@ -1499,7 +1519,7 @@
       },
       "ts": {
         "file": "types.gen.ts",
-        "export": "View_General"
+        "export": "View_GeneralSettings"
       }
     },
     {
@@ -1570,26 +1590,6 @@
       "ts": {
         "file": "types.gen.ts",
         "export": "View_Terminals"
-      }
-    },
-    {
-      "go": {
-        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
-        "name": "General"
-      },
-      "ts": {
-        "file": "decoders.gen.ts",
-        "export": "decodeGeneral"
-      }
-    },
-    {
-      "go": {
-        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
-        "name": "General"
-      },
-      "ts": {
-        "file": "types.gen.ts",
-        "export": "General"
       }
     },
     {
