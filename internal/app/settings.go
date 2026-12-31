@@ -140,6 +140,7 @@ func (s *appSettings) landed(ctx context.Context) error {
 		}
 		s.now.Store(&shell.Value)
 		s.m.SetIdleReaper(time.Duration(tabs.Value.EndIdleAfter) * time.Minute)
+		s.m.SetKeptInBrowser(tabs.Value.KeptInBrowser)
 		return nil
 	})
 }
