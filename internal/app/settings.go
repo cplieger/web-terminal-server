@@ -73,6 +73,7 @@ type appSettings struct {
 	shellSection *settings.Section[Shell]
 	tabs         *settings.Section[Tabs]
 	now          atomic.Pointer[Shell]
+	guessed      atomic.Bool // the stored Shell does not count, so now is what it began with
 	db           *sqlitestore.DB
 	m            *terminal.SessionManager
 }
@@ -130,19 +131,29 @@ func (s *appSettings) follow(ctx context.Context, db *sqlitestore.DB, m *termina
 
 func (s *appSettings) landed(ctx context.Context) error {
 	return s.db.Read(ctx, func(ctx context.Context, t *sqlitestore.Tx) error {
-		shell, err := s.shellSection.Get(ctx, t)
+		shell, sound, err := terminalapp.InForce(ctx, t, s.shellSection)
 		if err != nil {
 			return err
 		}
-		tabs, err := s.tabs.Get(ctx, t)
+		tabs, _, err := terminalapp.InForce(ctx, t, s.tabs)
 		if err != nil {
 			return err
 		}
-		s.now.Store(&shell.Value)
-		s.m.SetIdleReaper(time.Duration(tabs.Value.EndIdleAfter) * time.Millisecond)
-		s.m.SetKeptInBrowser(tabs.Value.KeptInBrowser)
+		s.now.Store(&shell)
+		s.guessed.Store(!sound)
+		s.m.SetIdleReaper(time.Duration(tabs.EndIdleAfter) * time.Millisecond)
+		s.m.SetKeptInBrowser(tabs.KeptInBrowser)
 		return nil
 	})
+}
+
+// waitsFor says why no terminal can start, nil when one can: none runs another command than the
+// one that somebody has chosen.
+func (s *appSettings) waitsFor() *terminal.NotReady {
+	if !s.guessed.Load() {
+		return nil
+	}
+	return &terminal.NotReady{Reason: terminal.NotReadySettings, Message: "somebody has to look at the settings: this version does not take what is stored of the shell"}
 }
 
 // shell is a new terminal by the settings of now.

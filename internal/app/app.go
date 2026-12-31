@@ -70,7 +70,7 @@ func (a *App) serve(ctx context.Context) error {
 	}
 	m := terminal.NewSessionManager(func(terminal.SessionID) *terminal.Handler {
 		return a.settings.shell(open.TerminalOptions())
-	}, open.ManagerOptions()...)
+	}, append(open.ManagerOptions(), terminal.WithReady(a.settings.waitsFor))...)
 	err = a.settings.follow(ctx, open.DB(), m)
 	if err != nil {
 		return errors.Join(err, m.Shutdown(ctx), open.Close(ctx))

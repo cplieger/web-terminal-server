@@ -7011,7 +7011,7 @@ Every error code
 | `backup_folder_closed` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Let the app write into this folder, or choose another one. |
 | `backup_folder_gone` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Mount the folder for the backups again, or choose another one. |
 | `backup_newer` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Update the app to the version that made this backup, or choose another one. |
-| `backup_not_agreed` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Ask the person about what the reason names, and send it in agreed. |
+| `backup_not_agreed` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Ask the person about what the reason names, and send in agreed what the asks of this backup have for it. |
 | `backup_older` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Only the version from before the update goes back to this state. Install it, and use the command on the server. |
 | `backup_other_app` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Choose a backup that this app has made. |
 | `backup_recent` | 429 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Use the backup that was made a moment ago, or wait for the time that is given. |
@@ -7071,7 +7071,7 @@ Every error code
 | `store_unavailable` | 503 | yes | no | | [the error envelope](#the-error-envelope) | Wait for the server's data store to open, then retry. |
 | `terminal_close_unsaved` | 503 | no | no | `terminals` | [the error envelope](#the-error-envelope) | The terminal is closed. Check the server's storage, or it may come back at the next start. |
 | `terminal_limit` | 409 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Close a terminal, then open this one again. |
-| `terminal_not_ready` | 503 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After. |
+| `terminal_not_ready` | 503 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the reason. With settings a person has to look at the settings first, with failed somebody has to repair the server, with any other try again after Retry-After. |
 | `terminal_order_stale` | 409 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the list of terminals again\: the one to move in front of is gone. |
 | `terminal_rate_limited` | 429 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Wait as long as Retry-After says, then open the terminal again. |
 | `terminal_unknown` | 404 | yes | no | `terminals` | [the error envelope](#the-error-envelope) | Read the list of terminals again\: this one was closed or never existed. |
@@ -7397,7 +7397,7 @@ Members of Condition
 
 ### Shape `ConditionCode`
 
-Type\: one of `"store_unavailable"`, `"settings_unconfirmed"`, `"store_end_unknown"`, `"store_gone"`, `"store_damaged"`, `"store_saves_failing"`, `"store_limit_reached"`, `"store_limit_near"`, `"store_disk_low"`, `"store_log_long"`, `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`, `"tls_root_expiring"`, `"tls_reissue_failed"`, `"tls_leaf_file_unwritten"`, `"tls_candidate_root_invalid"`, `"tls_files_failing"`, `"tls_files_expiring"`, `"trusted_proxies_refused"`, `"trusted_proxies_unverifiable"`, `"host_list_refused"`, `"host_list_empty"`, `"host_setting_refused"`, or a value a later version adds
+Type\: one of `"store_unavailable"`, `"settings_unconfirmed"`, `"settings_invalid"`, `"store_end_unknown"`, `"store_gone"`, `"store_damaged"`, `"store_saves_failing"`, `"store_limit_reached"`, `"store_limit_near"`, `"store_disk_low"`, `"store_log_long"`, `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`, `"tls_root_expiring"`, `"tls_reissue_failed"`, `"tls_leaf_file_unwritten"`, `"tls_candidate_root_invalid"`, `"tls_files_failing"`, `"tls_files_expiring"`, `"trusted_proxies_refused"`, `"trusted_proxies_unverifiable"`, `"host_list_refused"`, `"host_list_empty"`, `"host_setting_refused"`, or a value a later version adds
 
 ### Shape `CreatedTerminal`
 

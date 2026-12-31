@@ -4359,7 +4359,7 @@ export const ERROR_CODES = {
   "not_found": { status: 404, remediation: "Check the path; nothing is served at it.", noEffect: true, preLookup: false },
   "method_not_allowed": { status: 405, remediation: "Resend with a method the Allow header lists.", noEffect: false, preLookup: false },
   "account_mismatch": { status: 409, remediation: "Another account is signed in on this server now; reload, then act again as that account or sign in again.", noEffect: true, preLookup: true },
-  "backup_not_agreed": { status: 409, remediation: "Ask the person about what the reason names, and send it in agreed.", noEffect: true, preLookup: false },
+  "backup_not_agreed": { status: 409, remediation: "Ask the person about what the reason names, and send in agreed what the asks of this backup have for it.", noEffect: true, preLookup: false },
   "unsupported_media_type": { status: 415, remediation: "Send the body as JSON, with Content-Type: application/json.", noEffect: true, preLookup: true },
   "bad_body": { status: 400, remediation: "Fix the request body as the fields describe, then resend it.", noEffect: true, preLookup: true },
   "body_too_large": { status: 413, remediation: "Send a smaller request body.", noEffect: true, preLookup: true },
@@ -4414,7 +4414,7 @@ export const ERROR_CODES = {
   "terminal_close_unsaved": { status: 503, remediation: "The terminal is closed. Check the server's storage, or it may come back at the next start.", noEffect: false, preLookup: false },
   "terminal_limit": { status: 409, remediation: "Close a terminal, then open this one again.", noEffect: true, preLookup: false },
   "terminal_rate_limited": { status: 429, remediation: "Wait as long as Retry-After says, then open the terminal again.", noEffect: true, preLookup: false },
-  "terminal_not_ready": { status: 503, remediation: "Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After.", noEffect: true, preLookup: false },
+  "terminal_not_ready": { status: 503, remediation: "Read the reason. With settings a person has to look at the settings first, with failed somebody has to repair the server, with any other try again after Retry-After.", noEffect: true, preLookup: false },
   "terminal_order_stale": { status: 409, remediation: "Read the list of terminals again: the one to move in front of is gone.", noEffect: true, preLookup: false },
   "websocket_required": { status: 426, remediation: "Open a WebSocket at this address, over HTTP/1.1.", noEffect: true, preLookup: true },
 } as const;

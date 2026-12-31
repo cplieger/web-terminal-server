@@ -36,6 +36,7 @@
   },
   "conditions": {
     "settings_unconfirmed": "Nobody has confirmed the settings yet, so some things wait: {effects}.",
+    "settings_invalid": "This version does not take what is stored in one section of the settings. What rests on it waits until somebody saves that section again.",
     "store_unavailable": "The app's data does not open. The log says what to do.",
     "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
     "store_damaged": "The app's data is damaged. Bring back a backup.",

@@ -744,6 +744,7 @@
         "x-extensible-enum": [
           "store_unavailable",
           "settings_unconfirmed",
+          "settings_invalid",
           "store_end_unknown",
           "store_gone",
           "store_damaged",
@@ -55870,7 +55871,7 @@
     "backup_not_agreed": {
       "adapter": "backupapi",
       "no_effect": true,
-      "remediation": "Ask the person about what the reason names, and send it in agreed.",
+      "remediation": "Ask the person about what the reason names, and send in agreed what the asks of this backup have for it.",
       "status": 409
     },
     "backup_older": {
@@ -56203,7 +56204,7 @@
     "terminal_not_ready": {
       "adapter": "terminals",
       "no_effect": true,
-      "remediation": "Read the reason. With failed somebody has to repair the server, with any other try again after Retry-After.",
+      "remediation": "Read the reason. With settings a person has to look at the settings first, with failed somebody has to repair the server, with any other try again after Retry-After.",
       "status": 503
     },
     "terminal_order_stale": {

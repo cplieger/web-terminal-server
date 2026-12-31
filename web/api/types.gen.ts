@@ -3,7 +3,7 @@
 export type BackupCondition = "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay";
 
 /** The values ConditionCode lists. An answer may carry another one, which a later server added: show it as it is. */
-export type ConditionCodeListed = "store_unavailable" | "settings_unconfirmed" | "store_end_unknown" | "store_gone" | "store_damaged" | "store_saves_failing" | "store_limit_reached" | "store_limit_near" | "store_disk_low" | "store_log_long" | "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay" | "tls_root_expiring" | "tls_reissue_failed" | "tls_leaf_file_unwritten" | "tls_candidate_root_invalid" | "tls_files_failing" | "tls_files_expiring" | "trusted_proxies_refused" | "trusted_proxies_unverifiable" | "host_list_refused" | "host_list_empty" | "host_setting_refused";
+export type ConditionCodeListed = "store_unavailable" | "settings_unconfirmed" | "settings_invalid" | "store_end_unknown" | "store_gone" | "store_damaged" | "store_saves_failing" | "store_limit_reached" | "store_limit_near" | "store_disk_low" | "store_log_long" | "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay" | "tls_root_expiring" | "tls_reissue_failed" | "tls_leaf_file_unwritten" | "tls_candidate_root_invalid" | "tls_files_failing" | "tls_files_expiring" | "trusted_proxies_refused" | "trusted_proxies_unverifiable" | "host_list_refused" | "host_list_empty" | "host_setting_refused";
 
 export type ConditionCode = ConditionCodeListed | (string & {});
 
@@ -44,7 +44,7 @@ export type Why = "nightly" | "by_hand" | "by_key" | "unknown";
 
 export const ENUM_VALUES = {
   BackupCondition: ["backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay"],
-  ConditionCode: ["store_unavailable", "settings_unconfirmed", "store_end_unknown", "store_gone", "store_damaged", "store_saves_failing", "store_limit_reached", "store_limit_near", "store_disk_low", "store_log_long", "backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay", "tls_root_expiring", "tls_reissue_failed", "tls_leaf_file_unwritten", "tls_candidate_root_invalid", "tls_files_failing", "tls_files_expiring", "trusted_proxies_refused", "trusted_proxies_unverifiable", "host_list_refused", "host_list_empty", "host_setting_refused"],
+  ConditionCode: ["store_unavailable", "settings_unconfirmed", "settings_invalid", "store_end_unknown", "store_gone", "store_damaged", "store_saves_failing", "store_limit_reached", "store_limit_near", "store_disk_low", "store_log_long", "backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay", "tls_root_expiring", "tls_reissue_failed", "tls_leaf_file_unwritten", "tls_candidate_root_invalid", "tls_files_failing", "tls_files_expiring", "trusted_proxies_refused", "trusted_proxies_unverifiable", "host_list_refused", "host_list_empty", "host_setting_refused"],
   Effect: ["deletes", "trusts", "shares", "starts"],
   FactKind: ["number", "text", "instant"],
   Level: ["problem", "warning"],
@@ -602,7 +602,8 @@ export interface Run {
   missing: string[];
   /**
    * Asks is what a person has to agree to before it is brought back. With other_store
-   * in it, deleting it can take the backup of another server away.
+   * in it, deleting it can take the backup of another server away. A today_unreadable
+   * counts for a restore that takes its file, and for nothing else.
    */
   asks: string[];
 }
@@ -873,7 +874,10 @@ export interface State {
   running?: string;
   /** Change is what a person wanted back last, and how it went. */
   change?: BackupChange;
-  /** Counts are how many of each thing there are now, by the words of a run's. */
+  /**
+   * Counts are how many of each thing there are now, by the words of a run's. One whose
+   * file cannot be read is left out.
+   */
   counts: { [key: string]: number };
   /** Conditions are what is wrong, the one that says most first. */
   conditions: BackupCondition[];

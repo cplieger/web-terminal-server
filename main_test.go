@@ -81,6 +81,19 @@ func TestTheShellAsksForBothRights(t *testing.T) {
 	h.Call(200, "PUT", "/settings/shell", key, body, nil, "If-Match", tag)
 }
 
+// After an update a stored value can be one that this version does not take. No terminal then
+// starts another command than the one that somebody has chosen.
+func TestASettingThatNoLongerCountsStartsNoShell(t *testing.T) {
+	h, key := opened(t)
+	h.Save("/settings/shell", key, kit.Object{"command": "/bin/cat", "folder": ""})
+	h.Stop()
+	h.Spoil("senechal", `update settings_sections set body = replace(body, '"folder":""', '"folder":7') where name = 'shell'`)
+	h.Start()
+	h.Refused(503, "terminal_not_ready", "POST", "/terminals", key, kit.Object{"id": kit.NewID()})
+	h.Save("/settings/shell", key, kit.Object{"command": "/bin/cat", "folder": ""})
+	h.Open(key)
+}
+
 // A compose file of today still starts the app. The log names what counts for nothing now, and
 // never a value of it.
 func TestAnOldComposeFileStartsTheApp(t *testing.T) {
