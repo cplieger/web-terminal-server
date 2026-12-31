@@ -1463,6 +1463,69 @@ export function settingsChanges(args: SettingsChangesArgs = {}, opts?: ClientOpt
   return clientRequest<List_Change, SettingsChangesError, 200>(buildSpec(() => settingsChangesEndpoint.request(args)), settingsChangesEndpoint.decode, opts);
 }
 
+export interface SettingsConfirmArgs {
+  /** The tag a read of the row answered, sent as If-Match. */
+  readonly ifMatch: string;
+}
+
+const settingsConfirmCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
+
+export type SettingsConfirmError = (typeof settingsConfirmCodes)[number];
+
+export type SettingsConfirmFieldCode = SettingsConfirmError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
+
+export interface SettingsConfirmReasons {
+  readonly right_missing: (string & {});
+}
+
+/**
+ * Say that the settings are right
+ *
+ * The app may go by its settings from now on. Where its data is older than its settings, and after a restore, a file or a new version has changed what it goes by, it deletes, trusts, shares and starts nothing by them until somebody has looked at them. Whoever says it needs what a save of every section needs, since a start value can delete as well. If-Match has the tag of the list of the sections. Read that list first and the values after it, and show them, also after stale_version: then nobody says yes to a value they have not seen. Once more changes nothing.
+ */
+export const settingsConfirmEndpoint = {
+  name: "settings.confirm",
+  method: "POST",
+  path: "/api/settings/confirm",
+  codes: settingsConfirmCodes,
+  statuses: [204],
+  request(args: SettingsConfirmArgs): EndpointSpec<204, "POST"> | undefined {
+    const headers: globalThis.Record<string, string> = globalThis.Object.create(null);
+    const ifMatch = ifMatchHeader(args.ifMatch);
+    if (ifMatch === undefined) {
+      return undefined;
+    }
+    headers["If-Match"] = ifMatch;
+    return {
+      method: "POST",
+      path: "/api/settings/confirm",
+      operation: "settings.confirm",
+      route: "POST /api/settings/confirm",
+      wire: WIRE_VERSION,
+      headers,
+      answers: { 204: { body: "none" } },
+      codes: settingsConfirmCodes,
+      noEffect: ["right_missing", "stale_version", "settings_file_foreign", "store_full", "store_damaged", "store_unavailable", "if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "not_found", "account_mismatch"],
+      preLookup: ["if_match_required", "if_match_invalid", "idempotency_key_unsupported", "wire_mismatch", "person_required", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_recent_auth_required", "auth_right_required", "auth_https_required", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_not_run", "account_mismatch"],
+    };
+  },
+  decode: (_v: unknown, status: number): undefined => {
+    if (status !== 204) {
+      throw new globalThis.TypeError("$: expected status 204");
+    }
+    return undefined;
+  },
+} as const;
+
+/**
+ * Say that the settings are right
+ *
+ * The app may go by its settings from now on. Where its data is older than its settings, and after a restore, a file or a new version has changed what it goes by, it deletes, trusts, shares and starts nothing by them until somebody has looked at them. Whoever says it needs what a save of every section needs, since a start value can delete as well. If-Match has the tag of the list of the sections. Read that list first and the values after it, and show them, also after stale_version: then nobody says yes to a value they have not seen. Once more changes nothing.
+ */
+export function settingsConfirm(args: SettingsConfirmArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<undefined, SettingsConfirmError, 204>> {
+  return clientRequest<undefined, SettingsConfirmError, 204>(buildSpec(() => settingsConfirmEndpoint.request(args)), settingsConfirmEndpoint.decode, opts);
+}
+
 const settingsExportCodes = ["right_missing", "stale_version", "settings_file_foreign", "outcome_unknown", "store_full", "store_damaged", "store_unavailable", "http11_required", "idempotency_key_unsupported", "rate_limited", "auth_required", "auth_session_expired", "auth_invalid_credentials", "auth_key_invalid", "auth_right_required", "auth_https_required", "auth_forbidden", "accounts_unavailable", "auth_mixed_credentials", "host_not_allowed", "loopback_only", "non_canonical_path", "forwarded_proto_required", "cross_origin_refused", "internal_error", "internal_not_run", "not_found", "method_not_allowed", "account_mismatch"] as const;
 
 export type SettingsExportError = (typeof settingsExportCodes)[number];
@@ -1693,7 +1756,7 @@ export interface SettingsImportReasons {
 /**
  * Bring a file of settings in
  *
- * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something.
+ * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
  */
 export const settingsImportEndpoint = {
   name: "settings.import",
@@ -1726,7 +1789,7 @@ export const settingsImportEndpoint = {
 /**
  * Bring a file of settings in
  *
- * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something.
+ * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
  */
 export function settingsImport(args: SettingsImportArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<Imported, SettingsImportError, 200>> {
   return clientRequest<Imported, SettingsImportError, 200>(buildSpec(() => settingsImportEndpoint.request(args)), settingsImportEndpoint.decode, opts);
@@ -1902,7 +1965,7 @@ export type SettingsSectionsFieldCode = SettingsSectionsError | "malformed" | "r
 /**
  * List the sections of the settings
  *
- * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.
+ * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now, and whether somebody has confirmed the settings: until then the app deletes, trusts and shares nothing by them.
  */
 export const settingsSectionsEndpoint = {
   name: "settings.sections",
@@ -1934,7 +1997,7 @@ export const settingsSectionsEndpoint = {
 /**
  * List the sections of the settings
  *
- * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.
+ * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now, and whether somebody has confirmed the settings: until then the app deletes, trusts and shares nothing by them.
  */
 export function settingsSections(opts?: ClientOpts): globalThis.Promise<ClientResult<Sections, SettingsSectionsError, 200>> {
   return clientRequest<Sections, SettingsSectionsError, 200>(buildSpec(() => settingsSectionsEndpoint.request()), settingsSectionsEndpoint.decode, opts);
@@ -2874,7 +2937,7 @@ export interface SigninImportReasons {
 /**
  * Bring a file of settings in
  *
- * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something.
+ * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
  */
 export const signinImportEndpoint = {
   name: "signin.import",
@@ -2907,7 +2970,7 @@ export const signinImportEndpoint = {
 /**
  * Bring a file of settings in
  *
- * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something.
+ * Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings.
  */
 export function signinImport(args: SigninImportArgs, opts?: ClientOpts): globalThis.Promise<ClientResult<Imported, SigninImportError, 200>> {
   return clientRequest<Imported, SigninImportError, 200>(buildSpec(() => signinImportEndpoint.request(args)), signinImportEndpoint.decode, opts);
@@ -3083,7 +3146,7 @@ export type SigninSectionsFieldCode = SigninSectionsError | "malformed" | "requi
 /**
  * List the sections of the settings
  *
- * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.
+ * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now, and whether somebody has confirmed the settings: until then the app deletes, trusts and shares nothing by them.
  */
 export const signinSectionsEndpoint = {
   name: "signin.sections",
@@ -3115,7 +3178,7 @@ export const signinSectionsEndpoint = {
 /**
  * List the sections of the settings
  *
- * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now.
+ * Answers each section that the caller may read, without its values: whether anybody has saved it, whether something of it is no longer valid, and whether a secret has to be typed again. It says as well what the app cannot work without and is not set now, and whether somebody has confirmed the settings: until then the app deletes, trusts and shares nothing by them.
  */
 export function signinSections(opts?: ClientOpts): globalThis.Promise<ClientResult<Sections, SigninSectionsError, 200>> {
   return clientRequest<Sections, SigninSectionsError, 200>(buildSpec(() => signinSectionsEndpoint.request()), signinSectionsEndpoint.decode, opts);
@@ -3489,7 +3552,7 @@ export type TerminalsCreateError = (typeof terminalsCreateCodes)[number];
 export type TerminalsCreateFieldCode = TerminalsCreateError | "malformed" | "required" | "unknown" | "enum" | "union" | "range" | "pattern" | "duplicate";
 
 export interface TerminalsCreateReasons {
-  readonly terminal_not_ready: "starting" | "installing" | "retrying" | "failed";
+  readonly terminal_not_ready: "starting" | "installing" | "retrying" | "settings" | "failed";
 }
 
 /**
@@ -3944,6 +4007,7 @@ export const ENDPOINTS = {
   "settings.backups.save": settingsBackupsSaveEndpoint,
   "settings.backups.save.check": settingsBackupsSaveCheckEndpoint,
   "settings.changes": settingsChangesEndpoint,
+  "settings.confirm": settingsConfirmEndpoint,
   "settings.export": settingsExportEndpoint,
   "settings.general.get": settingsGeneralGetEndpoint,
   "settings.general.save": settingsGeneralSaveEndpoint,

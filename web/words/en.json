@@ -35,6 +35,7 @@
     }
   },
   "conditions": {
+    "settings_unconfirmed": "Nobody has confirmed the settings yet, so some things wait: {effects}.",
     "store_unavailable": "The app's data does not open. The log says what to do.",
     "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
     "store_damaged": "The app's data is damaged. Bring back a backup.",

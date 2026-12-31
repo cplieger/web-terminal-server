@@ -2,6 +2,8 @@
 
 export type BackupCondition = "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay";
 
+export type Effect = "deletes" | "trusts" | "shares" | "starts";
+
 export type FactKind = "number" | "text" | "instant";
 
 export type Level = "problem" | "warning";
@@ -9,7 +11,7 @@ export type Level = "problem" | "warning";
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 /** The values NotReadyReason lists. An answer may carry another one, which a later server added: show it as it is. */
-export type NotReadyReasonListed = "starting" | "installing" | "retrying" | "failed";
+export type NotReadyReasonListed = "starting" | "installing" | "retrying" | "settings" | "failed";
 
 export type NotReadyReason = NotReadyReasonListed | (string & {});
 
@@ -35,10 +37,11 @@ export type Why = "nightly" | "by_hand" | "by_key" | "unknown";
 
 export const ENUM_VALUES = {
   BackupCondition: ["backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay"],
+  Effect: ["deletes", "trusts", "shares", "starts"],
   FactKind: ["number", "text", "instant"],
   Level: ["problem", "warning"],
   LogLevel: ["debug", "info", "warn", "error"],
-  NotReadyReason: ["starting", "installing", "retrying", "failed"],
+  NotReadyReason: ["starting", "installing", "retrying", "settings", "failed"],
   Outcome: ["too_late", "cut_short", "unknown", "newer", "older", "damaged", "foreign", "today_unreadable", "no_room", "folder_gone", "withdrawn", "failed"],
   RangeUnit: ["value", "characters", "bytes", "items"],
   Refused: ["backup_newer", "backup_older", "backup_damaged", "backup_other_app"],
@@ -176,8 +179,9 @@ export interface CheckedField {
 }
 
 /**
- * CheckedWarning stops no save. Field is set where the save would refuse,
- * had anything the finding rests on been changed.
+ * CheckedWarning stops no save. Field is where it stands: at what the save would refuse, had
+ * anything the finding rests on been changed, or at what a library warns of, such as a field
+ * by which the save deletes something.
  */
 export interface CheckedWarning {
   code: string;
@@ -694,6 +698,16 @@ export interface Saved {
   by: string;
 }
 
+/**
+ * SectionEffect is an effect of a section and the fields that decide about it, such as "days"
+ * or "retention.days". In a section that is a map they are those of each entry, and without
+ * any the whole map decides. A map inside a section decides as a whole.
+ */
+export interface SectionEffect {
+  effect: Effect;
+  fields: string[];
+}
+
 /** SectionState is a section without its values. */
 export interface SectionState {
   /** Saved is left out while nobody has saved the section. */
@@ -709,6 +723,12 @@ export interface SectionState {
    * person.
    */
   offered: boolean;
+  /**
+   * Effects are what the app does by this section that nobody can take back, such as deleting
+   * what is older than a number of days. It does none of it before somebody has confirmed
+   * the settings.
+   */
+  effects: SectionEffect[];
 }
 
 /** Sections is what the list of the sections answers. */
@@ -721,6 +741,19 @@ export interface Sections {
    * sections that the caller may not read, too.
    */
   missing: string[][];
+  /**
+   * Confirmed is false until somebody has said that the settings are right: the app has data
+   * from before them, or a restore, a file or a new version has changed what it goes by.
+   * Waits are the effects it leaves alone until then. The set of the sign-in leaves both out.
+   */
+  confirmed?: boolean;
+  waits?: Effect[];
+  /**
+   * Tag is what a yes is about: all values that an effect rests on. Send it with
+   * settings.confirm, and read the values after this list. It is left out where the caller
+   * may not read each section.
+   */
+  tag?: string;
 }
 
 /**

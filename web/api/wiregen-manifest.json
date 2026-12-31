@@ -1175,6 +1175,26 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "Deletes"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Effect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "Effect"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Effect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
         "name": "Fault"
       },
       "ts": {
@@ -1395,6 +1415,26 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "SectionEffect"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeSectionEffect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "SectionEffect"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "SectionEffect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
         "name": "SectionState"
       },
       "ts": {
@@ -1450,6 +1490,36 @@
       "ts": {
         "file": "types.gen.ts",
         "export": "Sections"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "Shares"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Effect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "Starts"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Effect"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/settingsapi",
+        "name": "Trusts"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Effect"
       }
     },
     {
