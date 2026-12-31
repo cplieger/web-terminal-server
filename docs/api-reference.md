@@ -181,6 +181,7 @@ Version\: `1.0`
   - [Shape `Code`](#shape-code)
   - [Shape `CodeRequest`](#shape-coderequest)
   - [Shape `Condition`](#shape-condition)
+  - [Shape `ConditionCode`](#shape-conditioncode)
   - [Shape `CreatedTerminal`](#shape-createdterminal)
   - [Shape `CredentialParameter`](#shape-credentialparameter)
   - [Shape `CredentialSetResponse`](#shape-credentialsetresponse)
@@ -7180,12 +7181,16 @@ Members of Condition
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
-| `code` | string | yes | |
+| `code` | [`ConditionCode`](#shape-conditioncode) | yes | |
 | `facts` | [`Facts`](#shape-facts) | no | |
 | `id` | string | yes | |
 | `level` | [`Level`](#shape-level) | yes | |
 | `seen` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 | `since` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
+
+### Shape `ConditionCode`
+
+Type\: one of `"store_unavailable"`, `"settings_unconfirmed"`, `"store_end_unknown"`, `"store_gone"`, `"store_damaged"`, `"store_saves_failing"`, `"store_limit_reached"`, `"store_limit_near"`, `"store_disk_low"`, `"store_log_long"`, `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`, `"tls_root_expiring"`, `"tls_reissue_failed"`, `"tls_leaf_file_unwritten"`, `"tls_candidate_root_invalid"`, `"tls_files_failing"`, `"tls_files_expiring"`, `"trusted_proxies_refused"`, `"trusted_proxies_unverifiable"`, `"host_list_refused"`, `"host_list_empty"`, `"host_setting_refused"`, or a value a later version adds
 
 ### Shape `CreatedTerminal`
 
@@ -8493,10 +8498,10 @@ Members of Status
 
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
-| `conditions` | array of [`Condition`](#shape-condition) or null | yes | `0` to `1000` items |
+| `conditions` | array of [`Condition`](#shape-condition) or null | yes | |
 | `started_at` | string | yes | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 | `time_zone` | string | yes | |
-| `unknown` | array of string or null | yes | |
+| `unknown` | array of [`ConditionCode`](#shape-conditioncode) or null | yes | |
 | `version` | string | yes | |
 
 ### Shape `Stay`

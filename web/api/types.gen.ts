@@ -2,6 +2,11 @@
 
 export type BackupCondition = "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay";
 
+/** The values ConditionCode lists. An answer may carry another one, which a later server added: show it as it is. */
+export type ConditionCodeListed = "store_unavailable" | "settings_unconfirmed" | "store_end_unknown" | "store_gone" | "store_damaged" | "store_saves_failing" | "store_limit_reached" | "store_limit_near" | "store_disk_low" | "store_log_long" | "backup_folder_gone" | "backup_failed" | "backup_late" | "backup_old_stay" | "tls_root_expiring" | "tls_reissue_failed" | "tls_leaf_file_unwritten" | "tls_candidate_root_invalid" | "tls_files_failing" | "tls_files_expiring" | "trusted_proxies_refused" | "trusted_proxies_unverifiable" | "host_list_refused" | "host_list_empty" | "host_setting_refused";
+
+export type ConditionCode = ConditionCodeListed | (string & {});
+
 export type Effect = "deletes" | "trusts" | "shares" | "starts";
 
 export type FactKind = "number" | "text" | "instant";
@@ -37,6 +42,7 @@ export type Why = "nightly" | "by_hand" | "by_key" | "unknown";
 
 export const ENUM_VALUES = {
   BackupCondition: ["backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay"],
+  ConditionCode: ["store_unavailable", "settings_unconfirmed", "store_end_unknown", "store_gone", "store_damaged", "store_saves_failing", "store_limit_reached", "store_limit_near", "store_disk_low", "store_log_long", "backup_folder_gone", "backup_failed", "backup_late", "backup_old_stay", "tls_root_expiring", "tls_reissue_failed", "tls_leaf_file_unwritten", "tls_candidate_root_invalid", "tls_files_failing", "tls_files_expiring", "trusted_proxies_refused", "trusted_proxies_unverifiable", "host_list_refused", "host_list_empty", "host_setting_refused"],
   Effect: ["deletes", "trusts", "shares", "starts"],
   FactKind: ["number", "text", "instant"],
   Level: ["problem", "warning"],
@@ -227,31 +233,14 @@ export interface Code {
   meaning: string;
 }
 
-/**
- * Condition is one problem or warning an app serves in its status, in the
- * shared wire shape. The app derives its conditions at read time from one
- * function and stores none; Codes.Check holds each one to its code in the
- * app's tests. It carries no words and no link: the client words a code.
- */
+/** Condition is a [health.Condition] with the app's own type for its code. */
 export interface Condition {
-  /** Code is the kind, a name from the app's Codes. */
-  code: string;
-  /**
-   * ID is the instance, "" for a code with no Subject. It becomes a metric
-   * label value, so it is an opaque id or a reason code, never user text.
-   */
-  id: string;
-  /** Level is the code's Level. */
-  level: Level;
-  /** Since is when the condition began, in UTC with whole seconds. */
   since: string;
-  /**
-   * Seen is the last earlier observation, in UTC with whole seconds; it
-   * stays zero unless the code sets Code.Seen.
-   */
   seen?: string;
-  /** Facts are the condition's typed facts, as its code's FactSpecs declare. */
   facts?: Facts;
+  code: ConditionCode;
+  id: string;
+  level: Level;
 }
 
 /**
@@ -834,19 +823,21 @@ export interface State {
   time_zone?: string;
 }
 
-/** Status is how the app is. */
+/**
+ * Status is how the app is. What is wrong now comes the worst first, and status.codes.all says
+ * what each code means.
+ */
 export interface Status {
+  conditions: Condition[];
   started_at: string;
   version: string;
   /** TimeZone is the one of the app's nights and days. */
   time_zone: string;
-  /** Conditions are what is wrong now. status.codes.all says what each code means. */
-  conditions: Condition[];
   /**
    * Unknown are the codes of which nobody can tell now, such as those of a disk that does not
    * answer. None of them counts as over.
    */
-  unknown: string[];
+  unknown: ConditionCode[];
 }
 
 /**

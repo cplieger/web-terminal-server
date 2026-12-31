@@ -187,10 +187,10 @@ export const decodeCode: Decoder<Code> = (v) => {
 export const decodeCondition: Decoder<Condition> = (v) => {
   const o = asObject(v, "$.condition");
   const out: Condition = {
-    code: reqStr(o, "code", "$.condition"),
+    since: checkInstant(reqStr(o, "since", "$.condition"), "$.condition.since"),
+    code: checkBytes(reqStr(o, "code", "$.condition"), 1, 64, "$.condition.code"),
     id: reqStr(o, "id", "$.condition"),
     level: reqOneOf(o, "level", LEVELS, "$.condition"),
-    since: checkInstant(reqStr(o, "since", "$.condition"), "$.condition.since"),
   };
   {
     const $v = own(o, "seen");
@@ -614,11 +614,11 @@ export const decodeState: Decoder<State> = (v) => {
 export const decodeStatus: Decoder<Status> = (v) => {
   const o = asObject(v, "$.status");
   const out: Status = {
+    conditions: own(o, "conditions") === null ? [] : decodeArray(own(o, "conditions"), decodeCondition, "$.status.conditions"),
     started_at: checkInstant(reqStr(o, "started_at", "$.status"), "$.status.started_at"),
     version: reqStr(o, "version", "$.status"),
     time_zone: reqStr(o, "time_zone", "$.status"),
-    conditions: checkCount(own(o, "conditions") === null ? [] : decodeArray(own(o, "conditions"), decodeCondition, "$.status.conditions"), 0, 1000, "$.status.conditions"),
-    unknown: own(o, "unknown") === null ? [] : decodeArray(own(o, "unknown"), (v) => { if (typeof v !== "string") throw new globalThis.TypeError("expected string"); return v as string; }, "$.status.unknown"),
+    unknown: own(o, "unknown") === null ? [] : decodeArray(own(o, "unknown"), (v) => checkBytes(((v) => { if (typeof v !== "string") throw new globalThis.TypeError("expected string"); return v as string; })(v), 1, 64, "$.status.unknown"), "$.status.unknown"),
   };
   return out;
 };
