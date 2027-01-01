@@ -27762,10 +27762,9 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -27780,10 +27779,9 @@
             },
             "description": "Forbidden",
             "x-error-codes": [
-              "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -27870,6 +27868,29 @@
               "backup_damaged",
               "backup_other_app",
               "account_mismatch"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
             ]
           },
           "500": {
@@ -27974,7 +27995,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "settings"
+            ]
+          },
+          {
+            "key": [
+              "settings"
             ]
           }
         ],
@@ -27983,16 +28009,10 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "settings"
         },
-        "x-adapter": "backupapi",
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key."
-        }
+        "x-adapter": "backupapi"
       }
     },
     "/api/backups/make": {
@@ -28494,10 +28514,9 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -28512,10 +28531,9 @@
             },
             "description": "Forbidden",
             "x-error-codes": [
-              "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -28654,6 +28672,29 @@
               "unsupported_media_type"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -28756,7 +28797,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "settings"
+            ]
+          },
+          {
+            "key": [
+              "settings"
             ]
           }
         ],
@@ -28765,17 +28811,11 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "settings"
         },
         "x-adapter": "backupapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -36248,9 +36288,10 @@
                       "enum": [
                         "right_missing",
                         "person_required",
-                        "auth_recent_auth_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
+                        "auth_recent_auth_required",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -36267,9 +36308,10 @@
             "x-error-codes": [
               "right_missing",
               "person_required",
-              "auth_recent_auth_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
+              "auth_recent_auth_required",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -36463,6 +36505,29 @@
               "if_match_required"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -36567,7 +36632,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "settings"
+            ]
+          },
+          {
+            "key": [
+              "settings"
             ]
           }
         ],
@@ -36576,10 +36646,8 @@
           "settings"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "settings"
         },
         "x-adapter": "settingsapi",
         "x-check": {
@@ -36737,9 +36805,9 @@
                     "code": {
                       "enum": [
                         "right_missing",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -36755,9 +36823,9 @@
             "description": "Forbidden",
             "x-error-codes": [
               "right_missing",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -36928,6 +36996,29 @@
               "settings_file_foreign"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -37032,7 +37123,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "settings"
+            ]
+          },
+          {
+            "key": [
+              "settings"
             ]
           }
         ],
@@ -37041,16 +37137,11 @@
           "settings"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "settings"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key."
-        },
         "x-reasons": {
           "right_missing": {
             "listed": [],
@@ -37590,9 +37681,10 @@
                       "enum": [
                         "right_missing",
                         "person_required",
-                        "auth_recent_auth_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
+                        "auth_recent_auth_required",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -37609,9 +37701,10 @@
             "x-error-codes": [
               "right_missing",
               "person_required",
-              "auth_recent_auth_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
+              "auth_recent_auth_required",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -37757,6 +37850,29 @@
               "if_match_required"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -37861,7 +37977,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "settings"
+            ]
+          },
+          {
+            "key": [
+              "settings"
             ]
           }
         ],
@@ -37870,10 +37991,8 @@
           "settings"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "settings"
         },
         "x-adapter": "settingsapi",
         "x-person-only": {
