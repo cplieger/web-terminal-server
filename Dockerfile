@@ -68,17 +68,17 @@ COPY . ./
 # These tarballs ARE the served client bundle, so each is downloaded to a
 # file (a pipe cannot be hashed before it is consumed) and digest-verified.
 # renovate: datasource=npm depName=@cplieger/web-terminal-engine
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.145
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_VERSION=6.6.0-dev.157
 # repin: dep=@cplieger/web-terminal-engine url=https://registry.npmjs.org/@cplieger/web-terminal-engine/-/web-terminal-engine-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=cede022fec6d73cc1874dc85e92b18c45651d7ad14d38a34783a5b534443aa66
+ARG CPLIEGER_WEB_TERMINAL_ENGINE_SHA256=b1f16f374a1bcf4bd9621a6ae64a63b0190f1586861c015c2fd6012553163c58
 # renovate: datasource=npm depName=@cplieger/web-terminal-ui
-ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.48
+ARG CPLIEGER_WEB_TERMINAL_UI_VERSION=9.1.0-dev.49
 # repin: dep=@cplieger/web-terminal-ui url=https://registry.npmjs.org/@cplieger/web-terminal-ui/-/web-terminal-ui-{version}.tgz
-ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=318f258e7ec33b49566364abe10e3370661d72be4173ce985f39f698de0158b1
+ARG CPLIEGER_WEB_TERMINAL_UI_SHA256=4388a7332c58aef7c85bccc38fa8a5fbc05a20902383c4db0ccb172cd17edc81
 # renovate: datasource=npm depName=@cplieger/ui
-ARG CPLIEGER_UI_VERSION=1.3.0-dev.187
+ARG CPLIEGER_UI_VERSION=1.3.0-dev.190
 # repin: dep=@cplieger/ui url=https://registry.npmjs.org/@cplieger/ui/-/ui-{version}.tgz
-ARG CPLIEGER_UI_SHA256=e303919a19a1751aec26fa98fd20cd4280786071cefb097bb9acc13af13376fe
+ARG CPLIEGER_UI_SHA256=64f2bfc367683862ca39addf8f262b672576afe0c7af1e424ff681147e3692a6
 # The forms of ui's settings page run on it.
 # renovate: datasource=npm depName=@cplieger/reactive
 ARG CPLIEGER_REACTIVE_VERSION=3.0.0-dev.22
