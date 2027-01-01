@@ -43,7 +43,8 @@
   "conditions": {
     "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Stop the app, put it back at {path}, and start it again.",
     "key_file_foreign": "The key file at {path} belongs to another installation. Stop the app, put the right one back, and start it again.",
-    "key_file_unusable": "The app cannot read a key out of the key file at {path}, so it goes on without the secrets it has stored. Its log says why. Stop the app, put the right file there, and start it again."
+    "key_file_unusable": "The app cannot read a key out of the key file at {path}, so it goes on without the secrets it has stored. Its log says why. Stop the app, put the right file there, and start it again.",
+    "key_file_older": "The key file at {path} is one from before. The one that is needed is of {later_key_at}. Stop the app, put that one in its place, and start it again. If it is lost for good, the command “admin new-key” goes on with this one, and what was saved since has to be typed in again."
   },
   "errors": {
     "command_not_found": "There is no such program on the server.",
