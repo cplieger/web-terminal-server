@@ -37,8 +37,8 @@
   "conditions": {
     "settings_unconfirmed": "Nobody has confirmed the settings yet, so some things wait: {effects}.",
     "settings_invalid": "This version does not take what is stored in one section of the settings. What rests on it waits until somebody saves that section again.",
-    "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Put it back at {path}, and start the app again.",
-    "key_file_foreign": "The key file at {path} belongs to another installation. Put the right one back, and start the app again.",
+    "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Stop the app, put it back at {path}, and start it again.",
+    "key_file_foreign": "The key file at {path} belongs to another installation. Stop the app, put the right one back, and start it again.",
     "second_factor_off": "Nobody has to have a second factor, so a password alone gets in. This is for an app that only your home network reaches. Turn the second factor on under Security.",
     "second_factor_off_outside": "{person} signed in from the internet while nobody has to have a second factor. Turn it on, or close the way in from outside.",
     "store_unavailable": "The app's data does not open. The log says what to do.",
@@ -67,7 +67,7 @@
     "host_setting_refused": "One of the app's names is not valid, so it does not count."
   },
   "errors": {
-    "secret_without_key": "The app cannot keep a secret while its key file is gone. Put the key file back, and start the app again.",
+    "secret_without_key": "The app cannot keep a secret while its key file is gone. Stop the app, put the key file back, and start it again.",
     "command_not_found": "There is no such program on the server.",
     "folder_not_there": "There is no such folder on the server.",
     "folder_not_enterable": "The server may not open this folder."

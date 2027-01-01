@@ -29,7 +29,7 @@ const (
 	codeFolderClosed    errcode.Code = "folder_not_enterable"
 )
 
-func codes() map[errcode.Code]httpwire.Spec {
+func refusals() map[errcode.Code]httpwire.Spec {
 	refused := func(remediation string) httpwire.Spec {
 		return httpwire.Spec{Status: http.StatusUnprocessableEntity, NoEffect: true, Remediation: remediation}
 	}

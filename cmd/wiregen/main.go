@@ -25,10 +25,6 @@ func main() {
 func write(ctx context.Context, root string) error {
 	r, err := wirespec.Registry[terminalapp.ConditionCode](ctx, app.New("", nil).Config, wirespec.Own{
 		Description: "The API of Web Terminal: everything a person can do has a call, and a program does the same with an API key.",
-		Rows: func(*terminalapp.App) *terminalapp.Rows {
-			rows := app.Rows()
-			return &rows
-		},
 	})
 	if err != nil {
 		return err

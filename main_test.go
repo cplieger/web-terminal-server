@@ -110,3 +110,11 @@ func TestAnOldComposeFileStartsTheApp(t *testing.T) {
 		t.Errorf("the log:\n%s", log)
 	}
 }
+
+// On the day the file with the settings is damaged, its owner still gets in.
+func TestADamagedFileLeavesTheSignIn(t *testing.T) {
+	h := kit.New(t, binary)
+	h.Start()
+	secret := h.SetUp()
+	h.OutlivesADamagedFile(h.Key("everything", "view", "screen", "tabs", "commands", "settings"), secret)
+}

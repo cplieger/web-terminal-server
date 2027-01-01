@@ -33,16 +33,13 @@ func New(version string, page fs.FS) *App {
 		Ports: terminalapp.Ports{Product: ":7681", Plain: ":7682", Ops: ":7683"},
 		Page:  page, PageStyle: "app",
 		Schema: docs.OpenAPI, Reference: docs.Reference,
-		Sections: s.sections(), Rows: s.rows(), Landed: s.landed,
+		Sections: s.sections(), Rows: s.rows(), Landed: s.landed, Refusals: refusals(),
 		Gone: []string{
 			"SESSION_CMD", "WORK_DIR", "IDLE_TIMEOUT", "MAX_SESSIONS", "SCROLLBACK", "PERSIST_SCROLLBACK",
 			"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_PASSWORD_FILE", "ALLOWED_HOSTS", "TRUSTED_PROXIES", "LOG_LEVEL",
 		},
 	}}
 }
-
-// Rows are what the app adds to the calls of every terminal app: the codes of its settings.
-func Rows() terminalapp.Rows { return terminalapp.Rows{Codes: codes()} }
 
 // Run runs the command that args name, or the server without one, and answers the exit code.
 func (a *App) Run(args []string, stdout, stderr io.Writer) int {
@@ -75,5 +72,5 @@ func (a *App) serve(ctx context.Context) error {
 	if err != nil {
 		return errors.Join(err, m.Shutdown(ctx), open.Close(ctx))
 	}
-	return open.Run(ctx, &terminalapp.Serving{Manager: m, Rows: Rows()})
+	return open.Run(ctx, &terminalapp.Serving{Manager: m})
 }
