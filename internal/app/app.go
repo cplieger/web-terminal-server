@@ -12,7 +12,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/cplieger/go/core/slogx"
 	"github.com/cplieger/web-terminal-engine/terminalapp"
 	"github.com/cplieger/web-terminal-engine/v6/terminal"
 	"github.com/cplieger/web-terminal-server/docs"
@@ -50,7 +49,7 @@ func (a *App) Run(args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stderr, "usage: web-terminal-server [health | admin | store | version]\n")
 		return 2
 	}
-	a.Config.Level = slogx.Setup(slogx.Options{Output: stderr})
+	a.Config.SetUpLog(stderr)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 	if err := a.serve(ctx); err != nil && !errors.Is(err, terminalapp.ErrStopped) {
