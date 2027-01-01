@@ -18,9 +18,6 @@
     "settings.terminals.save": {
       "max_open": "Open at once",
       "kept_lines": "Lines of history"
-    },
-    "signin.factors.save": {
-      "refuse_breached": "Refuse passwords that were leaked somewhere"
     }
   },
   "help": {
@@ -35,23 +32,12 @@
     "settings.terminals.save": {
       "max_open": "How many terminals there can be. 0 is no limit.",
       "kept_lines": "For each terminal. One that runs already keeps the number it began with."
-    },
-    "signin.factors.save": {
-      "refuse_breached": "The app then asks haveibeenpwned.com about each new password. It sends five characters of its hash and never the password."
     }
-  },
-  "conditions": {
-    "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Stop the app, put it back at {path}, and start it again.",
-    "key_file_foreign": "The key file at {path} belongs to another installation. Stop the app, put the right one back, and start it again.",
-    "key_file_unusable": "The app cannot read a key out of the key file at {path}, so it goes on without the secrets it has stored. Its log says why. Stop the app, put the right file there, and start it again.",
-    "key_file_older": "The key file at {path} is one from before. The one that is needed is of {later_key_at}. Stop the app, put that one in its place, and start it again. If it is lost for good, the command “admin new-key” goes on with this one, and what was saved since has to be typed in again."
   },
   "errors": {
     "command_not_found": "There is no such program on the server.",
     "folder_not_there": "There is no such folder on the server.",
-    "folder_not_enterable": "The server may not open this folder.",
-    "provider_needs_address": "The login service sends people back to this address, so the app needs one. Keep it while the login service is on.",
-    "provider_new_return_address": "The login service has to learn the new address to come back to. Nobody can sign in through it until then."
+    "folder_not_enterable": "The server may not open this folder."
   },
   "first_start": {
     "end": "Your first terminal opens now."
