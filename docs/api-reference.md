@@ -549,7 +549,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -601,7 +601,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -660,7 +660,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -870,7 +870,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -979,7 +979,7 @@ Access\: a signed-in session, after a recent full sign-in, a person's own sessio
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -1032,7 +1032,7 @@ Access\: a signed-in session, after a recent full sign-in, a person's own sessio
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -1092,7 +1092,7 @@ Access\: a signed-in session, after a recent full sign-in, a person's own sessio
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -1188,7 +1188,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -1229,7 +1229,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -1280,7 +1280,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2007,7 +2007,7 @@ Access\: a signed-in session, a person's own session and never an API key, not c
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2048,7 +2048,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2089,7 +2089,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2149,7 +2149,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -2209,7 +2209,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2270,7 +2270,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2380,7 +2380,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2439,7 +2439,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -2723,7 +2723,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2780,7 +2780,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -2841,7 +2841,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2937,7 +2937,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -2987,7 +2987,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3037,7 +3037,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3078,7 +3078,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3129,7 +3129,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3187,7 +3187,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3325,7 +3325,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3384,7 +3384,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3436,7 +3436,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3494,7 +3494,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3554,7 +3554,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -3608,7 +3608,7 @@ Access\: a signed-in session, after a recent step-up, a person's own session and
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Shown once\: the answer carries a secret shown once, which no later call answers again
 
@@ -3670,7 +3670,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3730,7 +3730,7 @@ Access\: a signed-in session, a person's own session and never an API key
 
 Credentials\: `session` (cookie `__Host-senechal_session`)
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `access`
 
@@ -3872,7 +3872,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `backupapi`
 
@@ -4078,7 +4078,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `backupapi`
 
@@ -4160,7 +4160,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `backupapi`
 
@@ -4205,7 +4205,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `backupapi`
 
@@ -4478,7 +4478,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `backupapi`
 
@@ -4816,7 +4816,7 @@ Access\: a signed-in session with scope `view`, a person's own session and never
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `view`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `needsapi`
 
@@ -4951,7 +4951,7 @@ Access\: an API key with scope `settings`
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key. Actions\: `keep_fewer_backups`.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it. Actions\: `keep_fewer_backups`.
 
 Adapter\: `settingsapi`
 
@@ -5110,7 +5110,7 @@ Access\: an API key with scope `settings`
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `settings` or `key` (HTTP bearer) with scope `settings`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key. Actions\: `keep_fewer_backups`.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it. Actions\: `keep_fewer_backups`.
 
 Adapter\: `settingsapi`
 
@@ -6097,7 +6097,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6151,7 +6151,7 @@ Access\: a signed-in session with scope `owner`, a person's own session and neve
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6323,7 +6323,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6377,7 +6377,7 @@ Access\: a signed-in session with scope `owner`, a person's own session and neve
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6427,7 +6427,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6520,7 +6520,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6574,7 +6574,7 @@ Access\: a signed-in session with scope `owner`, a person's own session and neve
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6696,7 +6696,7 @@ Access\: a signed-in session with scope `owner`, after a recent full sign-in, a 
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
@@ -6750,7 +6750,7 @@ Access\: a signed-in session with scope `owner`, a person's own session and neve
 
 Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
 
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; never by an API key.
+Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
 
 Adapter\: `settingsapi`
 
