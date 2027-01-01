@@ -954,6 +954,7 @@
           "key_file_older",
           "key_file_unusable",
           "key_file_gone",
+          "store_lost",
           "store_end_unknown",
           "store_gone",
           "store_damaged",
@@ -1267,17 +1268,13 @@
           "owner_passwords_only": {
             "type": "boolean"
           },
-          "refuse_breached": {
-            "type": "boolean"
-          },
           "second_factor": {
             "type": "boolean"
           }
         },
         "required": [
           "second_factor",
-          "owner_passwords_only",
-          "refuse_breached"
+          "owner_passwords_only"
         ],
         "type": "object"
       },
@@ -1287,17 +1284,13 @@
           "owner_passwords_only": {
             "type": "boolean"
           },
-          "refuse_breached": {
-            "type": "boolean"
-          },
           "second_factor": {
             "type": "boolean"
           }
         },
         "required": [
           "second_factor",
-          "owner_passwords_only",
-          "refuse_breached"
+          "owner_passwords_only"
         ],
         "type": "object"
       },
@@ -1313,22 +1306,10 @@
             "minimum": 0,
             "type": "integer"
           },
-          "last_at": {
-            "format": "date-time",
-            "maxLength": 35,
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})$",
-            "type": "string"
-          },
           "locked": {
             "type": "boolean"
           },
           "method": {
-            "type": "string"
-          },
-          "wait_until": {
-            "format": "date-time",
-            "maxLength": 35,
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})$",
             "type": "string"
           }
         },
@@ -1930,9 +1911,6 @@
           "password": {
             "type": "string"
           },
-          "solved_task": {
-            "type": "string"
-          },
           "username": {
             "type": "string"
           }
@@ -1940,18 +1918,6 @@
         "required": [
           "username",
           "password"
-        ],
-        "type": "object"
-      },
-      "LoginTaskResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "task": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "task"
         ],
         "type": "object"
       },
@@ -3002,6 +2968,9 @@
           "allows": {
             "type": "string"
           },
+          "keys_only": {
+            "type": "boolean"
+          },
           "label": {
             "type": "string"
           },
@@ -4048,13 +4017,7 @@
               "null"
             ]
           },
-          "login_task": {
-            "type": "boolean"
-          },
           "oidc_provider": {
-            "type": "string"
-          },
-          "oidc_unreachable": {
             "type": "string"
           },
           "owner_passwords_only": {
@@ -4087,9 +4050,6 @@
           "setup_token_required": {
             "type": "boolean"
           },
-          "single_user": {
-            "type": "boolean"
-          },
           "sso": {
             "maxLength": 32,
             "type": "string",
@@ -4108,9 +4068,7 @@
           "setup_token_required",
           "restored",
           "owner_passwords_only",
-          "single_user",
           "password_link",
-          "login_task",
           "passkeys",
           "passkey_login",
           "secure",
@@ -12290,7 +12248,6 @@
                         "auth_invalid_credentials",
                         "auth_https_required",
                         "auth_forbidden",
-                        "auth_task_required",
                         "auth_second_factor_required",
                         "auth_cross_origin",
                         "host_not_allowed",
@@ -12310,7 +12267,6 @@
               "auth_invalid_credentials",
               "auth_https_required",
               "auth_forbidden",
-              "auth_task_required",
               "auth_second_factor_required",
               "auth_cross_origin",
               "host_not_allowed",
@@ -14771,274 +14727,6 @@
           "by": "never"
         },
         "x-shown-once": true
-      }
-    },
-    "/api/auth/login/task": {
-      "post": {
-        "description": "Answers a task whose proof a password sign-in brings when it is asked for one; it names nobody, counts once, and is there only in an app that asks for such proofs.",
-        "operationId": "auth.login.task",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Wire-Version",
-            "required": false,
-            "schema": {
-              "maxLength": 13,
-              "minLength": 3,
-              "pattern": "^[1-9][0-9]{0,5}\\.(?:0|[1-9][0-9]{0,5})$",
-              "type": "string"
-            }
-          },
-          {
-            "description": "The account the request was built for, as an RFC 9651 String: the Account-Hint of the answer the screen was built from, \"\" signed out. The adapter access reads it where this row acts on the session or the API key of the request: a write by a signed-in session must name its account, a key none, and another account is refused account_mismatch. Where nobody is known yet, such as at a sign-in, it is ignored.",
-            "in": "header",
-            "name": "Account-Expect",
-            "required": false,
-            "schema": {
-              "minLength": 2,
-              "pattern": "^[\\x20-\\x7E]*$",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginTaskResponse"
-                }
-              }
-            },
-            "description": "OK",
-            "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Location": {
-                "schema": {
-                  "format": "uri-reference",
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "auth_mixed_credentials",
-                        "non_canonical_path",
-                        "forwarded_proto_required"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Bad Request",
-            "x-error-codes": [
-              "auth_mixed_credentials",
-              "non_canonical_path",
-              "forwarded_proto_required"
-            ]
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "auth_https_required",
-                        "auth_cross_origin",
-                        "host_not_allowed",
-                        "loopback_only",
-                        "cross_origin_refused"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Forbidden",
-            "x-error-codes": [
-              "auth_https_required",
-              "auth_cross_origin",
-              "host_not_allowed",
-              "loopback_only",
-              "cross_origin_refused"
-            ]
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "not_found"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Not Found",
-            "x-error-codes": [
-              "not_found"
-            ]
-          },
-          "405": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "method_not_allowed"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Method Not Allowed",
-            "x-error-codes": [
-              "method_not_allowed"
-            ]
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "wire_mismatch"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Conflict",
-            "x-error-codes": [
-              "wire_mismatch"
-            ]
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "rate_limited"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Too Many Requests",
-            "x-error-codes": [
-              "rate_limited"
-            ]
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "internal_error",
-                        "internal_not_run"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Internal Server Error",
-            "x-error-codes": [
-              "internal_error",
-              "internal_not_run"
-            ]
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope",
-                  "properties": {
-                    "code": {
-                      "enum": [
-                        "auth_busy",
-                        "accounts_unavailable"
-                      ]
-                    },
-                    "detail": {
-                      "not": {}
-                    }
-                  }
-                }
-              }
-            },
-            "description": "Service Unavailable",
-            "x-error-codes": [
-              "auth_busy",
-              "accounts_unavailable"
-            ]
-          }
-        },
-        "security": [],
-        "summary": "Answers a task whose proof a password sign-in brings when it is asked for one; it names nobody, counts once, and is there only in an app that asks for such proofs",
-        "tags": [
-          "auth"
-        ],
-        "x-access": {
-          "class": "public"
-        },
-        "x-adapter": "access",
-        "x-admitted-by": "access",
-        "x-resend": {
-          "by": "never"
-        }
       }
     },
     "/api/auth/logout": {
@@ -27384,9 +27072,9 @@
                     "code": {
                       "enum": [
                         "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -27402,9 +27090,9 @@
             "description": "Forbidden",
             "x-error-codes": [
               "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -27543,6 +27231,29 @@
               "unsupported_media_type"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -27645,7 +27356,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "backups"
+            ]
+          },
+          {
+            "key": [
+              "backups"
             ]
           }
         ],
@@ -27654,17 +27370,12 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "backups"
         },
         "x-adapter": "backupapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -29300,9 +29011,9 @@
                     "code": {
                       "enum": [
                         "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -29318,9 +29029,9 @@
             "description": "Forbidden",
             "x-error-codes": [
               "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -29459,6 +29170,29 @@
               "unsupported_media_type"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -29561,7 +29295,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "backups"
+            ]
+          },
+          {
+            "key": [
+              "backups"
             ]
           }
         ],
@@ -29570,17 +29309,12 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "backups"
         },
         "x-adapter": "backupapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -30055,9 +29789,9 @@
                     "code": {
                       "enum": [
                         "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -30073,9 +29807,9 @@
             "description": "Forbidden",
             "x-error-codes": [
               "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -30166,6 +29900,29 @@
               "backup_other_app",
               "wire_mismatch",
               "account_mismatch"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
             ]
           },
           "500": {
@@ -30270,7 +30027,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "backups"
+            ]
+          },
+          {
+            "key": [
+              "backups"
             ]
           }
         ],
@@ -30279,16 +30041,11 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "backups"
         },
         "x-adapter": "backupapi",
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -30426,9 +30183,9 @@
                       "enum": [
                         "right_missing",
                         "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -30445,9 +30202,9 @@
             "x-error-codes": [
               "right_missing",
               "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -30586,6 +30343,29 @@
               "unsupported_media_type"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -30688,7 +30468,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "backups"
+            ]
+          },
+          {
+            "key": [
+              "backups"
             ]
           }
         ],
@@ -30697,17 +30482,12 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "backups"
         },
         "x-adapter": "backupapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -32892,9 +32672,9 @@
                     "code": {
                       "enum": [
                         "auth_recent_auth_required",
-                        "person_required",
                         "auth_right_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -32910,9 +32690,9 @@
             "description": "Forbidden",
             "x-error-codes": [
               "auth_recent_auth_required",
-              "person_required",
               "auth_right_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -33049,6 +32829,29 @@
               "unsupported_media_type"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -33151,7 +32954,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "backups"
+            ]
+          },
+          {
+            "key": [
+              "backups"
             ]
           }
         ],
@@ -33160,17 +32968,12 @@
           "backups"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "backups"
         },
         "x-adapter": "backupapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -47101,8 +46904,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -47119,8 +46922,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -47280,7 +47083,6 @@
                         "address_needs_number",
                         "address_old_name_missing",
                         "address_shuts_this_page",
-                        "provider_needs_address",
                         "settings_file_foreign"
                       ]
                     },
@@ -47299,7 +47101,6 @@
               "address_needs_number",
               "address_old_name_missing",
               "address_shuts_this_page",
-              "provider_needs_address",
               "settings_file_foreign"
             ]
           },
@@ -47324,6 +47125,29 @@
             "description": "Precondition Required",
             "x-error-codes": [
               "if_match_required"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
             ]
           },
           "500": {
@@ -47430,7 +47254,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -47439,10 +47268,9 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-check": {
@@ -47450,14 +47278,10 @@
           "warns": [
             "address_passkeys_stop",
             "address_people_locked_out",
-            "provider_new_return_address"
+            "mail_needs_address"
           ]
         },
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "tag"
         }
@@ -47595,8 +47419,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -47613,8 +47437,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -47774,7 +47598,6 @@
                         "address_needs_number",
                         "address_old_name_missing",
                         "address_shuts_this_page",
-                        "provider_needs_address",
                         "settings_file_foreign"
                       ]
                     },
@@ -47793,8 +47616,30 @@
               "address_needs_number",
               "address_old_name_missing",
               "address_shuts_this_page",
-              "provider_needs_address",
               "settings_file_foreign"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
             ]
           },
           "500": {
@@ -47901,7 +47746,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -47910,16 +47760,11 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -49244,8 +49089,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -49262,8 +49107,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -49461,6 +49306,29 @@
               "if_match_required"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -49565,7 +49433,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -49574,10 +49447,9 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-check": {
@@ -49588,10 +49460,6 @@
           ]
         },
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "tag"
         }
@@ -49729,8 +49597,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -49747,8 +49615,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -49923,6 +49791,29 @@
               "settings_file_foreign"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -50027,7 +49918,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -50036,16 +49932,11 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -50195,8 +50086,8 @@
                         "right_missing",
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -50214,8 +50105,8 @@
               "right_missing",
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -50380,7 +50271,6 @@
                         "address_needs_number",
                         "address_old_name_missing",
                         "address_shuts_this_page",
-                        "provider_needs_address",
                         "factors_owner_needs_one",
                         "factors_yours_first",
                         "certificate_bad_path",
@@ -50417,7 +50307,6 @@
               "address_needs_number",
               "address_old_name_missing",
               "address_shuts_this_page",
-              "provider_needs_address",
               "factors_owner_needs_one",
               "factors_yours_first",
               "certificate_bad_path",
@@ -50434,6 +50323,29 @@
               "reach_certificate_needs_number",
               "reach_addresses_unread",
               "settings_file_foreign"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
             ]
           },
           "500": {
@@ -50540,7 +50452,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -50549,17 +50466,12 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 16778240,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-reasons": {
           "right_missing": {
             "listed": [],
@@ -51090,8 +51002,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -51108,8 +51020,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -51329,6 +51241,29 @@
               "if_match_required"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -51433,7 +51368,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -51442,10 +51382,9 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-check": {
@@ -51456,10 +51395,6 @@
           ]
         },
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "tag"
         }
@@ -51597,8 +51532,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -51615,8 +51550,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -51813,6 +51748,29 @@
               "settings_file_foreign"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -51917,7 +51875,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -51926,16 +51889,11 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -52839,8 +52797,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -52857,8 +52815,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -53052,6 +53010,29 @@
               "if_match_required"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -53156,7 +53137,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -53165,20 +53151,15 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
+          "class": "scoped",
           "recent_auth": "full_sign_in",
-          "scope": "owner"
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-check": {
           "operation": "signin.stay.save.check"
         },
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "tag"
         }
@@ -53316,8 +53297,8 @@
                       "enum": [
                         "auth_recent_auth_required",
                         "auth_right_required",
-                        "person_required",
                         "auth_https_required",
+                        "auth_forbidden",
                         "host_not_allowed",
                         "loopback_only",
                         "cross_origin_refused"
@@ -53334,8 +53315,8 @@
             "x-error-codes": [
               "auth_recent_auth_required",
               "auth_right_required",
-              "person_required",
               "auth_https_required",
+              "auth_forbidden",
               "host_not_allowed",
               "loopback_only",
               "cross_origin_refused"
@@ -53506,6 +53487,29 @@
               "settings_file_foreign"
             ]
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "detail": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
           "500": {
             "content": {
               "application/json": {
@@ -53610,7 +53614,12 @@
         "security": [
           {
             "session": [
-              "owner"
+              "sign_in"
+            ]
+          },
+          {
+            "key": [
+              "sign_in"
             ]
           }
         ],
@@ -53619,16 +53628,11 @@
           "signin"
         ],
         "x-access": {
-          "class": "session",
-          "person_only": true,
-          "scope": "owner"
+          "class": "scoped",
+          "scope": "sign_in"
         },
         "x-adapter": "settingsapi",
         "x-max-body-bytes": 65536,
-        "x-person-only": {
-          "actions": [],
-          "description": "Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it."
-        },
         "x-resend": {
           "by": "never"
         }
@@ -57935,7 +57939,7 @@
     "accounts_unavailable": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "The service is unavailable. Try again shortly.",
+      "remediation": "Wait, for as long as Retry-After says if it is there. Before you repeat a change, look whether it was made, and ask if you cannot. If it goes on, the app's owner finds in its guide which command repairs the accounts.",
       "status": 503
     },
     "address_hidden_by_proxy": {
@@ -57970,156 +57974,156 @@
     },
     "auth_assertion_failed": {
       "no_effect": false,
-      "remediation": "The passkey could not be verified.",
+      "remediation": "Begin again. If that fails too, use another way that this step offers.",
       "status": 403
     },
     "auth_breach_check_unavailable": {
       "no_effect": true,
-      "remediation": "The password check is unavailable. Try again shortly.",
+      "remediation": "Wait, for as long as Retry-After says, then try again. If it goes on, the app's owner checks whether the app reaches the service that knows leaked passwords.",
       "status": 503
     },
     "auth_busy": {
       "no_effect": false,
-      "remediation": "The server is busy. Try again shortly.",
+      "remediation": "Wait, for as long as Retry-After says. Then try again, a few times at most.",
       "status": 503
     },
     "auth_ceremony_invalid": {
       "no_effect": false,
-      "remediation": "The passkey request expired. Try again.",
+      "remediation": "Begin again, and answer the new options soon, in the same browser and session.",
       "status": 400
     },
     "auth_code_invalid": {
       "no_effect": false,
-      "remediation": "That code is not right.",
+      "remediation": "Read the reason. code_reused: wait for the next code. code_expired: ask for a new one. method_locked: stop, and use another way. Otherwise check which code this step asks for, and the clock of the phone that makes it. Wrong codes are counted, and too many lock it.",
       "status": 403
     },
     "auth_cross_origin": {
       "no_effect": true,
-      "remediation": "Cross-origin requests are refused.",
+      "remediation": "Send the request from the app's own page. A program that holds a session sends Sec-Fetch-Site: same-origin.",
       "status": 403
     },
     "auth_duplicate_credential": {
       "no_effect": true,
-      "remediation": "That passkey is already registered.",
+      "remediation": "Use the passkey that is there, or make one on another device.",
       "status": 409
     },
     "auth_forbidden": {
       "no_effect": false,
       "pre_lookup": true,
-      "remediation": "This action is not allowed.",
+      "remediation": "Read the reason, if there is one, and change what it names. Use another account or API key only where this one may not do it.",
       "status": 403
     },
     "auth_https_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "This needs HTTPS.",
+      "remediation": "Use the app's https address. What was sent without https counts as known to others: delete that API key, change that password, end that sign-in. If https through a proxy is refused, the app's owner checks that the app trusts the proxy and that the proxy says the request came by https.",
       "status": 403
     },
     "auth_invalid_credentials": {
       "no_effect": false,
-      "remediation": "The credentials are not valid.",
+      "remediation": "Do not send the same again: wrong tries are counted, and too many lock it. Check what this step asked for. If it is right, use another way to sign in or ask an admin.",
       "status": 403
     },
     "auth_key_invalid": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "The API key is not valid.",
+      "remediation": "Check that the API key is complete and belongs to this app. It can also have been replaced, paused or deleted, or have ended. If it still fails, ask its owner for another one.",
       "status": 401
     },
     "auth_key_label_taken": {
       "no_effect": true,
-      "remediation": "A key with this label already exists.",
+      "remediation": "Look at the API key that has this label first. If you made it and its answer was lost, delete that one and make it again. For another key, choose another label.",
       "status": 409
     },
     "auth_key_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "This route needs an API key.",
+      "remediation": "Send an API key as Authorization: Bearer KEY, and no session cookie beside it.",
       "status": 403
     },
     "auth_last_method": {
       "no_effect": false,
-      "remediation": "The last sign-in method cannot be removed.",
+      "remediation": "Add what would be missing, then repeat the request: a second factor for last_second_factor, a password with an authenticator app or a recovery code for owner_needs_break_glass, and otherwise another way to sign in.",
       "status": 409
     },
     "auth_mixed_credentials": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "Send one credential, a session cookie or an API key, not both.",
+      "remediation": "Send one credential: the session cookie, or one Authorization header with the API key.",
       "status": 400
     },
     "auth_not_discoverable": {
       "no_effect": true,
-      "remediation": "The authenticator did not create a passkey.",
+      "remediation": "Use a device that keeps passkeys, such as a phone or a newer security key.",
       "status": 400
     },
     "auth_origin_refused": {
       "no_effect": true,
-      "remediation": "The request origin is refused.",
+      "remediation": "Open the app at the address that its passkeys belong to, then begin again.",
       "status": 400
     },
     "auth_passkeys_unavailable": {
       "no_effect": true,
-      "remediation": "Passkeys are not available.",
+      "remediation": "Use another way that this step offers. If passkeys should work, the app's owner checks the app's address.",
       "status": 400
     },
     "auth_password_owner_only": {
       "no_effect": true,
-      "remediation": "Only the owner may use a password here.",
+      "remediation": "Use a passkey or the login service. Who may use a password is a setting of the app's owner.",
       "status": 403
     },
     "auth_password_rejected": {
       "no_effect": true,
-      "remediation": "The password is not allowed.",
+      "remediation": "Choose another password. The reason says what is wrong with this one.",
       "status": 400
     },
     "auth_recent_auth_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "Confirm it is you to continue.",
+      "remediation": "Sign in again, or confirm it is you with a passkey at /stepup/passkey/begin, or with your password at /stepup/password and a code beside it if you have an authenticator app. Unless the reason is full_sign_in, a code alone at /stepup/code is enough. Then repeat the request if it is still wanted. These paths stand below that of the app's sign-in calls, such as /api/auth.",
       "status": 403
     },
     "auth_registration_closed": {
       "no_effect": true,
-      "remediation": "Sign-ups are closed.",
+      "remediation": "Ask an admin of the app for an invitation.",
       "status": 403
     },
     "auth_registration_failed": {
       "no_effect": true,
-      "remediation": "The passkey could not be registered.",
+      "remediation": "Begin again. If that fails too, use another device.",
       "status": 400
     },
     "auth_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "Sign in to continue.",
+      "remediation": "Sign in. Where the call takes an API key, send it as Authorization: Bearer KEY.",
       "status": 401
     },
     "auth_right_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "A permission this needs is missing.",
+      "remediation": "Use an account or an API key that has the right, or ask somebody who may give it. The right owner is an owner's alone, and no API key has it.",
       "status": 403
     },
     "auth_second_factor_required": {
       "no_effect": false,
-      "remediation": "A second factor is required.",
+      "remediation": "Use what this step offers: a code, a passkey or the recovery code. If you have lost them, ask an admin to take them away. If you never had one, set one up in a browser you have signed in on before, or ask an admin for a temporary password.",
       "status": 403
     },
     "auth_second_factor_unavailable": {
       "no_effect": false,
-      "remediation": "The second factor cannot be checked right now. Try again later.",
+      "remediation": "Use a passkey or the recovery code if you have one. Otherwise tell the app's owner: the app cannot open what it keeps of your authenticator app.",
       "status": 503
     },
     "auth_session_expired": {
       "no_effect": false,
       "pre_lookup": true,
-      "remediation": "Your session has ended. Sign in again.",
+      "remediation": "Sign in again. Before you repeat a change, look whether it was made, and begin a sign-in step or a confirmation anew.",
       "status": 401
     },
     "auth_setup_complete": {
       "no_effect": true,
-      "remediation": "Setup is already complete.",
+      "remediation": "Sign in. Somebody has set the app up already.",
       "status": 409
     },
     "auth_setup_refused": {
@@ -58130,47 +58134,42 @@
     },
     "auth_setup_token_required": {
       "no_effect": true,
-      "remediation": "A setup token is required.",
+      "remediation": "Begin the setup again with the setup token. A command on the app's server prints it.",
       "status": 403
     },
     "auth_sso_only": {
       "no_effect": false,
-      "remediation": "Use your organisation's sign-in.",
-      "status": 403
-    },
-    "auth_task_required": {
-      "no_effect": true,
-      "remediation": "Solve a task first, then send the same sign-in again with its proof.",
+      "remediation": "This account belongs to the login service. Sign in there, or change it there.",
       "status": 403
     },
     "auth_token_invalid": {
       "no_effect": false,
-      "remediation": "The link is not valid or has expired.",
+      "remediation": "Begin again with the step that gave you this token: the sign-in, the set-up of the authenticator app, or a new link. For the first setup, a command on the app's server prints a new one.",
       "status": 403
     },
     "auth_totp_disabled": {
       "no_effect": true,
-      "remediation": "Authenticator apps are turned off in this app.",
+      "remediation": "Use another way that this step offers. An owner can turn authenticator apps on, or put the app's key file back if it is missing.",
       "status": 403
     },
     "auth_unknown_credential": {
       "no_effect": false,
-      "remediation": "That passkey is not registered.",
+      "remediation": "Use a passkey of this account, or another way that this step offers.",
       "status": 403
     },
     "auth_unknown_right": {
       "no_effect": true,
-      "remediation": "This app has no such permission.",
+      "remediation": "Choose a right of this app. A signed-in person reads the list at /rights, below the path of the app's sign-in calls. An API key reads its own at /apikeys/self, and can give no others.",
       "status": 400
     },
     "auth_username_invalid": {
       "no_effect": true,
-      "remediation": "The username is not valid.",
+      "remediation": "Choose another name. The reason says what is wrong with this one.",
       "status": 400
     },
     "auth_username_taken": {
       "no_effect": true,
-      "remediation": "The username is taken.",
+      "remediation": "Choose another name.",
       "status": 409
     },
     "backup_damaged": {
@@ -58410,7 +58409,7 @@
     },
     "mail_busy": {
       "no_effect": true,
-      "remediation": "Too many mails wait to be sent. Try again in a few minutes.",
+      "remediation": "Wait, for as long as Retry-After says. If it goes on, the app's owner checks the mail server.",
       "status": 503
     },
     "method_not_allowed": {
@@ -58437,14 +58436,8 @@
     "person_required": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "This needs a person's signed-in session.",
+      "remediation": "Do this from a signed-in session, and a sign-in with a login service from the session that began it. An API key cannot.",
       "status": 403
-    },
-    "provider_needs_address": {
-      "adapter": "settingsapi",
-      "no_effect": true,
-      "remediation": "Give the app an address first. While the login service is on, keep it.",
-      "status": 422
     },
     "rate_limited": {
       "no_effect": true,

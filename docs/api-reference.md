@@ -43,7 +43,6 @@ Version\: `1.0`
   - [`POST /api/auth/login/set-passkey/begin` auth.login.set\_passkey.begin](#post-apiauthloginset-passkeybegin-authloginset_passkeybegin) - Starts the passkey registration that replaces a temporary password, or the password a link by mail is for, unless the request's Origin header names another page
   - [`POST /api/auth/login/set-passkey/finish` auth.login.set\_passkey.finish](#post-apiauthloginset-passkeyfinish-authloginset_passkeyfinish) - Finishes the passkey registration that replaces a temporary password, or the password a link by mail is for, and answers the credential set, with no session
   - [`POST /api/auth/login/set-password` auth.login.set\_password](#post-apiauthloginset-password-authloginset_password) - Sets the password chosen after a temporary password or a link by mail and answers the credential set, with no session, or a pending sign-in
-  - [`POST /api/auth/login/task` auth.login.task](#post-apiauthlogintask-authlogintask) - Answers a task whose proof a password sign-in brings when it is asked for one; it names nobody, counts once, and is there only in an app that asks for such proofs
   - [`POST /api/auth/logout` auth.logout](#post-apiauthlogout-authlogout) - Ends the presented session and clears its cookie
   - [`GET /api/auth/me` auth.me](#get-apiauthme-authme) - Answers the signed-in account, its session and its sign-in methods
   - [`GET /api/auth/passkeys` auth.passkeys](#get-apiauthpasskeys-authpasskeys) - Lists the account's passkeys
@@ -236,7 +235,6 @@ Version\: `1.0`
   - [Shape `LogLevel`](#shape-loglevel)
   - [Shape `LogOrder`](#shape-logorder)
   - [Shape `LoginRequest`](#shape-loginrequest)
-  - [Shape `LoginTaskResponse`](#shape-logintaskresponse)
   - [Shape `Marked`](#shape-marked)
   - [Shape `MeResponse`](#shape-meresponse)
   - [Shape `MethodsView`](#shape-methodsview)
@@ -1580,7 +1578,7 @@ Errors of auth.login.password
 | Status | Codes |
 | --- | --- |
 | 400 Bad Request | [`auth_mixed_credentials`](#errors), [`bad_body`](#errors), [`invalid_body`](#errors), [`auth_username_invalid`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
-| 403 Forbidden | [`auth_invalid_credentials`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`auth_task_required`](#errors), [`auth_second_factor_required`](#errors), [`auth_cross_origin`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_invalid_credentials`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`auth_second_factor_required`](#errors), [`auth_cross_origin`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors) |
@@ -1917,46 +1915,6 @@ Errors of auth.login.set\_password
 | 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 503 Service Unavailable | [`auth_busy`](#errors), [`accounts_unavailable`](#errors), [`auth_breach_check_unavailable`](#errors) |
-
-### `POST /api/auth/login/task` auth.login.task
-
-Answers a task whose proof a password sign-in brings when it is asked for one; it names nobody, counts once, and is there only in an app that asks for such proofs
-
-Answers a task whose proof a password sign-in brings when it is asked for one; it names nobody, counts once, and is there only in an app that asks for such proofs.
-
-Access\: public\: no credential
-
-Adapter\: `access`
-
-Admitted by\: `access`, which decides itself who may call this
-
-After a lost answer\: [`x-resend`](#sending-a-write-again) no client sends it again by itself
-
-Parameters of auth.login.task
-
-| Name | In | Required | Type | Constraints | Description |
-| --- | --- | --- | --- | --- | --- |
-| `Wire-Version` | header | no | string | `3` to `13` characters; pattern `"^[1-9][0-9]{0,5}\\.(?:0\|[1-9][0-9]{0,5})$"` | |
-| `Account-Expect` | header | no | string | at least `2` characters; pattern `"^[\\x20-\\x7E]*$"` | The account the request was built for, as an RFC 9651 String\: the Account-Hint of the answer the screen was built from, "" signed out. The adapter access reads it where this row acts on the session or the API key of the request\: a write by a signed-in session must name its account, a key none, and another account is refused account\_mismatch. Where nobody is known yet, such as at a sign-in, it is ignored. |
-
-Answers of auth.login.task
-
-| Status | Answer |
-| --- | --- |
-| 200 OK | JSON [`LoginTaskResponse`](#shape-logintaskresponse) |
-
-Errors of auth.login.task
-
-| Status | Codes |
-| --- | --- |
-| 400 Bad Request | [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
-| 403 Forbidden | [`auth_https_required`](#errors), [`auth_cross_origin`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
-| 404 Not Found | [`not_found`](#errors) |
-| 405 Method Not Allowed | [`method_not_allowed`](#errors) |
-| 409 Conflict | [`wire_mismatch`](#errors) |
-| 429 Too Many Requests | [`rate_limited`](#errors) |
-| 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
-| 503 Service Unavailable | [`auth_busy`](#errors), [`accounts_unavailable`](#errors) |
 
 ### `POST /api/auth/logout` auth.logout
 
@@ -3868,11 +3826,9 @@ Go back to an earlier state
 
 Replaces all data of the app with that of an earlier state, as bringing a backup back does.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `backups`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `backups` or `key` (HTTP bearer) with scope `backups`
 
 Adapter\: `backupapi`
 
@@ -3899,12 +3855,13 @@ Errors of backups.back
 | --- | --- |
 | 400 Bad Request | [`bad_body`](#errors), [`invalid_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`backup_unknown`](#errors), [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`backup_running`](#errors), [`backup_not_agreed`](#errors), [`backup_newer`](#errors), [`backup_older`](#errors), [`backup_damaged`](#errors), [`backup_other_app`](#errors), [`backup_folder_gone`](#errors), [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -4074,11 +4031,9 @@ Bring a backup back
 
 Replaces all data of the app with that of the backup. The app starts again for it. What was there before stays among the earlier states. The state of the backups says how it went, under the time that this call answers.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `backups`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `backups` or `key` (HTTP bearer) with scope `backups`
 
 Adapter\: `backupapi`
 
@@ -4105,12 +4060,13 @@ Errors of backups.restore
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`backup_unknown`](#errors), [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`backup_folder_gone`](#errors), [`backup_running`](#errors), [`backup_not_agreed`](#errors), [`backup_newer`](#errors), [`backup_older`](#errors), [`backup_damaged`](#errors), [`backup_other_app`](#errors), [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -4156,11 +4112,9 @@ Delete a backup
 
 Deletes a backup with all its files, for good.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `backups`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `backups` or `key` (HTTP bearer) with scope `backups`
 
 Adapter\: `backupapi`
 
@@ -4186,10 +4140,11 @@ Errors of backups.runs.delete
 | --- | --- |
 | 400 Bad Request | [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`backup_unknown`](#errors), [`invalid_path`](#errors), [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`backup_running`](#errors), [`backup_folder_gone`](#errors), [`backup_newer`](#errors), [`backup_older`](#errors), [`backup_damaged`](#errors), [`backup_other_app`](#errors), [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -4201,11 +4156,9 @@ Bring back the settings of a backup alone
 
 Begins to bring back the settings of a backup and answers the name of the attempt. Read that attempt until it has ended. The data of today stays, and the app goes on running. What belongs to this installation, such as its address, stays, and the values of the backup are offered. A backup has no secrets, so the attempt names those that a person has to type. It asks for the rights that bringing in a file of settings asks for.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `backups`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `backups` or `key` (HTTP bearer) with scope `backups`
 
 Adapter\: `backupapi`
 
@@ -4232,12 +4185,13 @@ Errors of backups.settings
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`right_missing`](#errors), [`auth_recent_auth_required`](#errors), [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`right_missing`](#errors), [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`backup_unknown`](#errors), [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`backup_running`](#errors), [`backup_folder_gone`](#errors), [`backup_not_agreed`](#errors), [`backup_newer`](#errors), [`backup_damaged`](#errors), [`backup_other_app`](#errors), [`backup_older`](#errors), [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -4474,11 +4428,9 @@ Take back what waits for the restart
 
 Takes back a wish for a backup or an earlier state that waits because the app has not started again. It names the one it means, and is refused when that one does not wait any more.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `backups`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `backups` or `key` (HTTP bearer) with scope `backups`
 
 Adapter\: `backupapi`
 
@@ -4505,12 +4457,13 @@ Errors of backups.withdraw
 | --- | --- |
 | 400 Bad Request | [`bad_body`](#errors), [`invalid_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`person_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`backup_unknown`](#errors), [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`backup_running`](#errors), [`backup_folder_gone`](#errors), [`backup_newer`](#errors), [`backup_older`](#errors), [`backup_damaged`](#errors), [`backup_other_app`](#errors), [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6093,17 +6046,15 @@ Save the settings Address
 
 Saves the section whole and answers it as it is then. A secret that is left out or empty stays, and clear removes one.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `sign_in`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
 After a lost answer\: [`x-resend`](#sending-a-write-again) a client sends it again by itself, with the same tag
 
-Check\: [`signin.address.save.check`](#post-apisigninaddresscheck-signinaddresssavecheck) takes the same request, changes nothing and says what this call would refuse; it warns with `address_passkeys_stop`, `address_people_locked_out`, `provider_new_return_address`
+Check\: [`signin.address.save.check`](#post-apisigninaddresscheck-signinaddresssavecheck) takes the same request, changes nothing and says what this call would refuse; it warns with `address_passkeys_stop`, `address_people_locked_out`, `mail_needs_address`
 
 Request body\: JSON [`Save_Address_NoSecrets`](#shape-save_address_nosecrets)
 
@@ -6127,15 +6078,16 @@ Errors of signin.address.save
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`if_match_invalid`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 412 Precondition Failed | [`stale_version`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
-| 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`provider_needs_address`](#errors), [`settings_file_foreign`](#errors) |
+| 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`settings_file_foreign`](#errors) |
 | 428 Precondition Required | [`if_match_required`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6147,11 +6099,9 @@ Check signin.address.save
 
 Takes what signin.address.save takes and saves nothing. It answers which fields that call would refuse, which values cannot be chosen now, and what it warns of.
 
-Access\: a signed-in session with scope `owner`, a person's own session and never an API key
+Access\: an API key with scope `sign_in`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6178,14 +6128,15 @@ Errors of signin.address.save.check
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 412 Precondition Failed | [`stale_version`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
-| 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`provider_needs_address`](#errors), [`settings_file_foreign`](#errors) |
+| 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6319,11 +6270,9 @@ Save the settings How people sign in
 
 Saves the section whole and answers it as it is then. A secret that is left out or empty stays, and clear removes one.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `sign_in`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6353,7 +6302,7 @@ Errors of signin.factors.save
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`if_match_invalid`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6362,6 +6311,7 @@ Errors of signin.factors.save
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`settings_file_foreign`](#errors) |
 | 428 Precondition Required | [`if_match_required`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6373,11 +6323,9 @@ Check signin.factors.save
 
 Takes what signin.factors.save takes and saves nothing. It answers which fields that call would refuse, which values cannot be chosen now, and what it warns of.
 
-Access\: a signed-in session with scope `owner`, a person's own session and never an API key
+Access\: an API key with scope `sign_in`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6404,7 +6352,7 @@ Errors of signin.factors.save.check
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6412,6 +6360,7 @@ Errors of signin.factors.save.check
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6423,11 +6372,9 @@ Bring a file of settings in
 
 Takes a file that this app has written, all of it or nothing, in place of what is there. What belongs to this installation, such as its address, stays, and the values of the file are offered where the caller may save all of them. A field that is refused is named by its section, such as mail.port. It asks for the right of every other section, and for what a deletion asks for when a value of it deletes something. What the app deletes, trusts, shares or starts by a value that the file has changed waits until somebody confirms the settings. With the tag of signin.import.check it is refused for another file, and when anything has been saved since that check.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `sign_in`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6461,14 +6408,15 @@ Errors of signin.import
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`bad_query`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`right_missing`](#errors), [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`right_missing`](#errors), [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
 | 412 Precondition Failed | [`stale_version`](#errors) |
 | 413 Request Entity Too Large | [`body_too_large`](#errors), [`upload_over_cap`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
-| 422 Unprocessable Entity | [`settings_file_newer`](#errors), [`settings_file_too_old`](#errors), [`settings_file_breaks_rule`](#errors), [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`provider_needs_address`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
+| 422 Unprocessable Entity | [`settings_file_newer`](#errors), [`settings_file_too_old`](#errors), [`settings_file_breaks_rule`](#errors), [`secret_in_the_open`](#errors), [`address_opened_elsewhere`](#errors), [`address_hidden_by_proxy`](#errors), [`address_needs_number`](#errors), [`address_old_name_missing`](#errors), [`address_shuts_this_page`](#errors), [`factors_owner_needs_one`](#errors), [`factors_yours_first`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6516,11 +6464,9 @@ Save the settings Proxies, certificate and monitoring
 
 Saves the section whole and answers it as it is then. A secret that is left out or empty stays, and clear removes one.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `sign_in`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6550,7 +6496,7 @@ Errors of signin.reach.save
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`if_match_invalid`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6559,6 +6505,7 @@ Errors of signin.reach.save
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
 | 428 Precondition Required | [`if_match_required`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6570,11 +6517,9 @@ Check signin.reach.save
 
 Takes what signin.reach.save takes and saves nothing. It answers which fields that call would refuse, which values cannot be chosen now, and what it warns of.
 
-Access\: a signed-in session with scope `owner`, a person's own session and never an API key
+Access\: an API key with scope `sign_in`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6601,7 +6546,7 @@ Errors of signin.reach.save.check
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6609,6 +6554,7 @@ Errors of signin.reach.save.check
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`certificate_bad_path`](#errors), [`certificate_expired`](#errors), [`certificate_half`](#errors), [`certificate_link_broken`](#errors), [`certificate_malformed`](#errors), [`certificate_mismatch`](#errors), [`certificate_missing`](#errors), [`certificate_no_host_name`](#errors), [`certificate_not_yet_valid`](#errors), [`certificate_unreadable`](#errors), [`reach_shuts_this_page`](#errors), [`reach_certificate_needs_number`](#errors), [`reach_addresses_unread`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6692,11 +6638,9 @@ Save the settings How long somebody stays signed in
 
 Saves the section whole and answers it as it is then. A secret that is left out or empty stays, and clear removes one.
 
-Access\: a signed-in session with scope `owner`, after a recent full sign-in, a person's own session and never an API key
+Access\: an API key with scope `sign_in`, after a recent full sign-in
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6726,7 +6670,7 @@ Errors of signin.stay.save
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`if_match_invalid`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6735,6 +6679,7 @@ Errors of signin.stay.save
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`settings_file_foreign`](#errors) |
 | 428 Precondition Required | [`if_match_required`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -6746,11 +6691,9 @@ Check signin.stay.save
 
 Takes what signin.stay.save takes and saves nothing. It answers which fields that call would refuse, which values cannot be chosen now, and what it warns of.
 
-Access\: a signed-in session with scope `owner`, a person's own session and never an API key
+Access\: an API key with scope `sign_in`
 
-Credentials\: `session` (cookie `__Host-senechal_session`) with scope `owner`
-
-Person only\: Reachable only by a person's own session, stepped up where the row requires recent authentication, or by the owner's admin principal; by an API key only where the row takes keys and the app lets this one do it.
+Credentials\: `session` (cookie `__Host-senechal_session`) with scope `sign_in` or `key` (HTTP bearer) with scope `sign_in`
 
 Adapter\: `settingsapi`
 
@@ -6777,7 +6720,7 @@ Errors of signin.stay.save.check
 | --- | --- |
 | 400 Bad Request | [`invalid_body`](#errors), [`bad_body`](#errors), [`idempotency_key_unsupported`](#errors), [`auth_mixed_credentials`](#errors), [`non_canonical_path`](#errors), [`forwarded_proto_required`](#errors) |
 | 401 Unauthorized | [`auth_required`](#errors), [`auth_session_expired`](#errors), [`auth_key_invalid`](#errors) |
-| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`person_required`](#errors), [`auth_https_required`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
+| 403 Forbidden | [`auth_recent_auth_required`](#errors), [`auth_right_required`](#errors), [`auth_https_required`](#errors), [`auth_forbidden`](#errors), [`host_not_allowed`](#errors), [`loopback_only`](#errors), [`cross_origin_refused`](#errors) |
 | 404 Not Found | [`not_found`](#errors) |
 | 405 Method Not Allowed | [`method_not_allowed`](#errors) |
 | 409 Conflict | [`wire_mismatch`](#errors), [`account_mismatch`](#errors) |
@@ -6785,6 +6728,7 @@ Errors of signin.stay.save.check
 | 413 Request Entity Too Large | [`body_too_large`](#errors) |
 | 415 Unsupported Media Type | [`unsupported_media_type`](#errors) |
 | 422 Unprocessable Entity | [`secret_in_the_open`](#errors), [`settings_file_foreign`](#errors) |
+| 429 Too Many Requests | [`rate_limited`](#errors) |
 | 500 Internal Server Error | [`internal_error`](#errors), [`internal_not_run`](#errors) |
 | 502 Bad Gateway | [`outcome_unknown`](#errors) |
 | 503 Service Unavailable | [`secret_without_key`](#errors), [`store_damaged`](#errors), [`store_unavailable`](#errors), [`accounts_unavailable`](#errors) |
@@ -7287,51 +7231,50 @@ Every error code
 | Code | Status | No effect | Before lookup | Adapter | Body | Remediation |
 | --- | --- | --- | --- | --- | --- | --- |
 | `account_mismatch` | 409 | yes | yes | | [the error envelope](#the-error-envelope) | Another account is signed in on this server now; reload, then act again as that account or sign in again. |
-| `accounts_unavailable` | 503 | yes | yes | | [the error envelope](#the-error-envelope) | The service is unavailable. Try again shortly. |
+| `accounts_unavailable` | 503 | yes | yes | | [the error envelope](#the-error-envelope) | Wait, for as long as Retry-After says if it is there. Before you repeat a change, look whether it was made, and ask if you cannot. If it goes on, the app's owner finds in its guide which command repairs the accounts. |
 | `address_hidden_by_proxy` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | The proxy in front of the app hides the name it is opened by. Let it pass on the Host header, with its port, and save again. |
 | `address_needs_number` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Open the app by its number in your network, and take the address away there. |
 | `address_old_name_missing` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Keep the old address among the other names. Remove it once nobody opens the app by it. |
 | `address_opened_elsewhere` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Open the app under the new address, and save it there. |
 | `address_shuts_this_page` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Keep the name you opened this page by, or open the app by another one and remove it there. |
-| `auth_assertion_failed` | 403 | no | no | | [the error envelope](#the-error-envelope) | The passkey could not be verified. |
-| `auth_breach_check_unavailable` | 503 | yes | no | | [the error envelope](#the-error-envelope) | The password check is unavailable. Try again shortly. |
-| `auth_busy` | 503 | no | no | | [the error envelope](#the-error-envelope) | The server is busy. Try again shortly. |
-| `auth_ceremony_invalid` | 400 | no | no | | [the error envelope](#the-error-envelope) | The passkey request expired. Try again. |
-| `auth_code_invalid` | 403 | no | no | | [the error envelope](#the-error-envelope) | That code is not right. |
-| `auth_cross_origin` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Cross-origin requests are refused. |
-| `auth_duplicate_credential` | 409 | yes | no | | [the error envelope](#the-error-envelope) | That passkey is already registered. |
-| `auth_forbidden` | 403 | no | yes | | [the error envelope](#the-error-envelope) | This action is not allowed. |
-| `auth_https_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | This needs HTTPS. |
-| `auth_invalid_credentials` | 403 | no | no | | [the error envelope](#the-error-envelope) | The credentials are not valid. |
-| `auth_key_invalid` | 401 | yes | yes | | [the error envelope](#the-error-envelope) | The API key is not valid. |
-| `auth_key_label_taken` | 409 | yes | no | | [the error envelope](#the-error-envelope) | A key with this label already exists. |
-| `auth_key_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | This route needs an API key. |
-| `auth_last_method` | 409 | no | no | | [the error envelope](#the-error-envelope) | The last sign-in method cannot be removed. |
-| `auth_mixed_credentials` | 400 | yes | yes | | [the error envelope](#the-error-envelope) | Send one credential, a session cookie or an API key, not both. |
-| `auth_not_discoverable` | 400 | yes | no | | [the error envelope](#the-error-envelope) | The authenticator did not create a passkey. |
-| `auth_origin_refused` | 400 | yes | no | | [the error envelope](#the-error-envelope) | The request origin is refused. |
-| `auth_passkeys_unavailable` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Passkeys are not available. |
-| `auth_password_owner_only` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Only the owner may use a password here. |
-| `auth_password_rejected` | 400 | yes | no | | [the error envelope](#the-error-envelope) | The password is not allowed. |
-| `auth_recent_auth_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Confirm it is you to continue. |
-| `auth_registration_closed` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Sign-ups are closed. |
-| `auth_registration_failed` | 400 | yes | no | | [the error envelope](#the-error-envelope) | The passkey could not be registered. |
-| `auth_required` | 401 | yes | yes | | [the error envelope](#the-error-envelope) | Sign in to continue. |
-| `auth_right_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | A permission this needs is missing. |
-| `auth_second_factor_required` | 403 | no | no | | [the error envelope](#the-error-envelope) | A second factor is required. |
-| `auth_second_factor_unavailable` | 503 | no | no | | [the error envelope](#the-error-envelope) | The second factor cannot be checked right now. Try again later. |
-| `auth_session_expired` | 401 | no | yes | | [the error envelope](#the-error-envelope) | Your session has ended. Sign in again. |
-| `auth_setup_complete` | 409 | yes | no | | [the error envelope](#the-error-envelope) | Setup is already complete. |
+| `auth_assertion_failed` | 403 | no | no | | [the error envelope](#the-error-envelope) | Begin again. If that fails too, use another way that this step offers. |
+| `auth_breach_check_unavailable` | 503 | yes | no | | [the error envelope](#the-error-envelope) | Wait, for as long as Retry-After says, then try again. If it goes on, the app's owner checks whether the app reaches the service that knows leaked passwords. |
+| `auth_busy` | 503 | no | no | | [the error envelope](#the-error-envelope) | Wait, for as long as Retry-After says. Then try again, a few times at most. |
+| `auth_ceremony_invalid` | 400 | no | no | | [the error envelope](#the-error-envelope) | Begin again, and answer the new options soon, in the same browser and session. |
+| `auth_code_invalid` | 403 | no | no | | [the error envelope](#the-error-envelope) | Read the reason. code\_reused\: wait for the next code. code\_expired\: ask for a new one. method\_locked\: stop, and use another way. Otherwise check which code this step asks for, and the clock of the phone that makes it. Wrong codes are counted, and too many lock it. |
+| `auth_cross_origin` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Send the request from the app's own page. A program that holds a session sends Sec-Fetch-Site\: same-origin. |
+| `auth_duplicate_credential` | 409 | yes | no | | [the error envelope](#the-error-envelope) | Use the passkey that is there, or make one on another device. |
+| `auth_forbidden` | 403 | no | yes | | [the error envelope](#the-error-envelope) | Read the reason, if there is one, and change what it names. Use another account or API key only where this one may not do it. |
+| `auth_https_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Use the app's https address. What was sent without https counts as known to others\: delete that API key, change that password, end that sign-in. If https through a proxy is refused, the app's owner checks that the app trusts the proxy and that the proxy says the request came by https. |
+| `auth_invalid_credentials` | 403 | no | no | | [the error envelope](#the-error-envelope) | Do not send the same again\: wrong tries are counted, and too many lock it. Check what this step asked for. If it is right, use another way to sign in or ask an admin. |
+| `auth_key_invalid` | 401 | yes | yes | | [the error envelope](#the-error-envelope) | Check that the API key is complete and belongs to this app. It can also have been replaced, paused or deleted, or have ended. If it still fails, ask its owner for another one. |
+| `auth_key_label_taken` | 409 | yes | no | | [the error envelope](#the-error-envelope) | Look at the API key that has this label first. If you made it and its answer was lost, delete that one and make it again. For another key, choose another label. |
+| `auth_key_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Send an API key as Authorization\: Bearer KEY, and no session cookie beside it. |
+| `auth_last_method` | 409 | no | no | | [the error envelope](#the-error-envelope) | Add what would be missing, then repeat the request\: a second factor for last\_second\_factor, a password with an authenticator app or a recovery code for owner\_needs\_break\_glass, and otherwise another way to sign in. |
+| `auth_mixed_credentials` | 400 | yes | yes | | [the error envelope](#the-error-envelope) | Send one credential\: the session cookie, or one Authorization header with the API key. |
+| `auth_not_discoverable` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Use a device that keeps passkeys, such as a phone or a newer security key. |
+| `auth_origin_refused` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Open the app at the address that its passkeys belong to, then begin again. |
+| `auth_passkeys_unavailable` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Use another way that this step offers. If passkeys should work, the app's owner checks the app's address. |
+| `auth_password_owner_only` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Use a passkey or the login service. Who may use a password is a setting of the app's owner. |
+| `auth_password_rejected` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Choose another password. The reason says what is wrong with this one. |
+| `auth_recent_auth_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Sign in again, or confirm it is you with a passkey at /stepup/passkey/begin, or with your password at /stepup/password and a code beside it if you have an authenticator app. Unless the reason is full\_sign\_in, a code alone at /stepup/code is enough. Then repeat the request if it is still wanted. These paths stand below that of the app's sign-in calls, such as /api/auth. |
+| `auth_registration_closed` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Ask an admin of the app for an invitation. |
+| `auth_registration_failed` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Begin again. If that fails too, use another device. |
+| `auth_required` | 401 | yes | yes | | [the error envelope](#the-error-envelope) | Sign in. Where the call takes an API key, send it as Authorization\: Bearer KEY. |
+| `auth_right_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Use an account or an API key that has the right, or ask somebody who may give it. The right owner is an owner's alone, and no API key has it. |
+| `auth_second_factor_required` | 403 | no | no | | [the error envelope](#the-error-envelope) | Use what this step offers\: a code, a passkey or the recovery code. If you have lost them, ask an admin to take them away. If you never had one, set one up in a browser you have signed in on before, or ask an admin for a temporary password. |
+| `auth_second_factor_unavailable` | 503 | no | no | | [the error envelope](#the-error-envelope) | Use a passkey or the recovery code if you have one. Otherwise tell the app's owner\: the app cannot open what it keeps of your authenticator app. |
+| `auth_session_expired` | 401 | no | yes | | [the error envelope](#the-error-envelope) | Sign in again. Before you repeat a change, look whether it was made, and begin a sign-in step or a confirmation anew. |
+| `auth_setup_complete` | 409 | yes | no | | [the error envelope](#the-error-envelope) | Sign in. Somebody has set the app up already. |
 | `auth_setup_refused` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Send the setup code that the app's command on the server prints. It works for one day, and the command prints a new one. After the setup, sign in instead. |
-| `auth_setup_token_required` | 403 | yes | no | | [the error envelope](#the-error-envelope) | A setup token is required. |
-| `auth_sso_only` | 403 | no | no | | [the error envelope](#the-error-envelope) | Use your organisation's sign-in. |
-| `auth_task_required` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Solve a task first, then send the same sign-in again with its proof. |
-| `auth_token_invalid` | 403 | no | no | | [the error envelope](#the-error-envelope) | The link is not valid or has expired. |
-| `auth_totp_disabled` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Authenticator apps are turned off in this app. |
-| `auth_unknown_credential` | 403 | no | no | | [the error envelope](#the-error-envelope) | That passkey is not registered. |
-| `auth_unknown_right` | 400 | yes | no | | [the error envelope](#the-error-envelope) | This app has no such permission. |
-| `auth_username_invalid` | 400 | yes | no | | [the error envelope](#the-error-envelope) | The username is not valid. |
-| `auth_username_taken` | 409 | yes | no | | [the error envelope](#the-error-envelope) | The username is taken. |
+| `auth_setup_token_required` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Begin the setup again with the setup token. A command on the app's server prints it. |
+| `auth_sso_only` | 403 | no | no | | [the error envelope](#the-error-envelope) | This account belongs to the login service. Sign in there, or change it there. |
+| `auth_token_invalid` | 403 | no | no | | [the error envelope](#the-error-envelope) | Begin again with the step that gave you this token\: the sign-in, the set-up of the authenticator app, or a new link. For the first setup, a command on the app's server prints a new one. |
+| `auth_totp_disabled` | 403 | yes | no | | [the error envelope](#the-error-envelope) | Use another way that this step offers. An owner can turn authenticator apps on, or put the app's key file back if it is missing. |
+| `auth_unknown_credential` | 403 | no | no | | [the error envelope](#the-error-envelope) | Use a passkey of this account, or another way that this step offers. |
+| `auth_unknown_right` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Choose a right of this app. A signed-in person reads the list at /rights, below the path of the app's sign-in calls. An API key reads its own at /apikeys/self, and can give no others. |
+| `auth_username_invalid` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Choose another name. The reason says what is wrong with this one. |
+| `auth_username_taken` | 409 | yes | no | | [the error envelope](#the-error-envelope) | Choose another name. |
 | `backup_damaged` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Choose another backup. This one cannot be read. |
 | `backup_folder_closed` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Let the app write into this folder, or choose another one. |
 | `backup_folder_gone` | 409 | yes | no | `backupapi` | [the error envelope](#the-error-envelope) | Mount the folder for the backups again, or choose another one. |
@@ -7374,13 +7317,12 @@ Every error code
 | `invalid_body` | 400 | yes | no | | [the error envelope](#the-error-envelope) | Fix the fields the error names, then send the request again. |
 | `invalid_path` | 404 | yes | no | | [the error envelope](#the-error-envelope) | Check the path's values; nothing is served at them. |
 | `loopback_only` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Call this endpoint from the server's own host. |
-| `mail_busy` | 503 | yes | no | | [the error envelope](#the-error-envelope) | Too many mails wait to be sent. Try again in a few minutes. |
+| `mail_busy` | 503 | yes | no | | [the error envelope](#the-error-envelope) | Wait, for as long as Retry-After says. If it goes on, the app's owner checks the mail server. |
 | `method_not_allowed` | 405 | no | no | | [the error envelope](#the-error-envelope) | Resend with a method the Allow header lists. |
 | `non_canonical_path` | 400 | yes | yes | | [the error envelope](#the-error-envelope) | Resend the path exactly as the API documents it, with no empty, "." or ".." segment, written or percent-encoded, no percent-encoded "/" or "\\" inside a segment, and every byte but a letter, a digit and -.\_\~\!\$\&'()\*+,;=\:\@ percent-encoded. |
 | `not_found` | 404 | yes | no | | [the error envelope](#the-error-envelope) | Check the path; nothing is served at it. |
 | `outcome_unknown` | 502 | no | no | | [the error envelope](#the-error-envelope) | The request may have run. Read its result before you send it again. |
-| `person_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | This needs a person's signed-in session. |
-| `provider_needs_address` | 422 | yes | no | `settingsapi` | [the error envelope](#the-error-envelope) | Give the app an address first. While the login service is on, keep it. |
+| `person_required` | 403 | yes | yes | | [the error envelope](#the-error-envelope) | Do this from a signed-in session, and a sign-in with a login service from the session that began it. An API key cannot. |
 | `rate_limited` | 429 | yes | yes | | [the error envelope](#the-error-envelope) | Wait for the Retry-After delay, then retry. |
 | `reach_addresses_unread` | 422 | yes | no | | [the error envelope](#the-error-envelope) | The app cannot read the addresses of its machine at the moment. Try again. |
 | `reach_certificate_needs_number` | 422 | yes | no | | [the error envelope](#the-error-envelope) | Open the app by its IP address, and change the certificate there. A browser that knows this name does not accept the app's own. |
@@ -7791,7 +7733,7 @@ Members of Condition
 
 ### Shape `ConditionCode`
 
-Type\: one of `"store_unavailable"`, `"settings_unconfirmed"`, `"settings_invalid"`, `"second_factor_off"`, `"second_factor_off_outside"`, `"key_file_missing"`, `"key_file_foreign"`, `"key_file_older"`, `"key_file_unusable"`, `"key_file_gone"`, `"store_end_unknown"`, `"store_gone"`, `"store_damaged"`, `"store_saves_failing"`, `"store_limit_reached"`, `"store_limit_near"`, `"store_disk_low"`, `"store_log_long"`, `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`, `"tls_root_expiring"`, `"tls_reissue_failed"`, `"tls_leaf_file_unwritten"`, `"tls_candidate_root_invalid"`, `"tls_files_failing"`, `"tls_files_expiring"`, `"trusted_proxies_refused"`, `"trusted_proxies_unverifiable"`, `"host_list_refused"`, `"host_list_empty"`, `"host_setting_refused"`, or a value a later version adds
+Type\: one of `"store_unavailable"`, `"settings_unconfirmed"`, `"settings_invalid"`, `"second_factor_off"`, `"second_factor_off_outside"`, `"key_file_missing"`, `"key_file_foreign"`, `"key_file_older"`, `"key_file_unusable"`, `"key_file_gone"`, `"store_lost"`, `"store_end_unknown"`, `"store_gone"`, `"store_damaged"`, `"store_saves_failing"`, `"store_limit_reached"`, `"store_limit_near"`, `"store_disk_low"`, `"store_log_long"`, `"backup_folder_gone"`, `"backup_failed"`, `"backup_late"`, `"backup_old_stay"`, `"tls_root_expiring"`, `"tls_reissue_failed"`, `"tls_leaf_file_unwritten"`, `"tls_candidate_root_invalid"`, `"tls_files_failing"`, `"tls_files_expiring"`, `"trusted_proxies_refused"`, `"trusted_proxies_unverifiable"`, `"host_list_refused"`, `"host_list_empty"`, `"host_setting_refused"`, or a value a later version adds
 
 ### Shape `CreatedTerminal`
 
@@ -7954,7 +7896,6 @@ Members of Factors
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `owner_passwords_only` | boolean | yes | |
-| `refuse_breached` | boolean | yes | |
 | `second_factor` | boolean | yes | |
 
 ### Shape `FactorsInput`
@@ -7966,7 +7907,6 @@ Members of FactorsInput
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `owner_passwords_only` | boolean | yes | |
-| `refuse_breached` | boolean | yes | |
 | `second_factor` | boolean | yes | |
 
 ### Shape `Facts`
@@ -7982,10 +7922,8 @@ Members of FailedTriesView
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `count` | integer | yes | `0` to `9007199254740991` |
-| `last_at` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 | `locked` | boolean | yes | |
 | `method` | string | yes | |
-| `wait_until` | string | no | at most `35` characters; pattern `"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z\|[+-][0-9]{2}:[0-9]{2})$"`; format `"date-time"` |
 
 ### Shape `Fault`
 
@@ -8238,18 +8176,7 @@ Members of LoginRequest
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `password` | string | yes | |
-| `solved_task` | string | no | |
 | `username` | string | yes | |
-
-### Shape `LoginTaskResponse`
-
-An answer may carry members not listed here; a client ignores them.
-
-Members of LoginTaskResponse
-
-| Member | Type | Required | Constraints |
-| --- | --- | --- | --- |
-| `task` | string | yes | |
 
 ### Shape `Marked`
 
@@ -8740,6 +8667,7 @@ Members of Right
 | Member | Type | Required | Constraints |
 | --- | --- | --- | --- |
 | `allows` | string | yes | |
+| `keys_only` | boolean | no | |
 | `label` | string | yes | |
 | `name` | string | yes | |
 | `warning` | boolean | no | |
@@ -9192,9 +9120,7 @@ Members of StateResponse
 | --- | --- | --- | --- |
 | `https_origin` | string | no | |
 | `https_required` | array of string or null | yes | |
-| `login_task` | boolean | yes | |
 | `oidc_provider` | string | no | |
-| `oidc_unreachable` | string | no | |
 | `owner_passwords_only` | boolean | yes | |
 | `passkey_login` | boolean | yes | |
 | `passkeys` | boolean | yes | |
@@ -9205,7 +9131,6 @@ Members of StateResponse
 | `secure` | boolean | yes | |
 | `setup_required` | boolean | yes | |
 | `setup_token_required` | boolean | yes | |
-| `single_user` | boolean | yes | |
 | `sso` | string | yes | at most `32` bytes |
 | `totp` | boolean | yes | |
 
