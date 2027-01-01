@@ -951,6 +951,7 @@
           "second_factor_off_outside",
           "key_file_missing",
           "key_file_foreign",
+          "key_file_unusable",
           "store_end_unknown",
           "store_gone",
           "store_damaged",
