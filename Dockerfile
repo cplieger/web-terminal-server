@@ -29,9 +29,8 @@ COPY --from=page /build/node_modules/@cplieger/web-terminal-engine/wire-compatib
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -o /tmp/wirecheck ./scripts/wirecheck && /tmp/wirecheck -manifest /tmp/wire.json
 
-ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /web-terminal-server .
+    go build -trimpath -ldflags="-s -w" -o /web-terminal-server .
 RUN --mount=type=cache,target=/go/pkg/mod \
     sh scripts/collect-licenses.sh --name web-terminal-server . && \
     mkdir -p /out/usr/share/licenses/web-terminal-server/page && \

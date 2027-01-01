@@ -8,10 +8,11 @@ package main
 import (
 	"os"
 
+	"github.com/cplieger/web-terminal-engine/terminalapp"
 	"github.com/cplieger/web-terminal-server/internal/app"
 )
 
-// version is the build's, set by the linker.
-var version = "dev"
+// version comes with the finished image, which is built and tested before it has one.
+var version = terminalapp.BuildVersion()
 
 func main() { os.Exit(app.New(version, page()).Run(os.Args[1:], os.Stdout, os.Stderr)) }
