@@ -18,6 +18,9 @@
     "settings.terminals.save": {
       "max_open": "Open at once",
       "kept_lines": "Lines of history"
+    },
+    "signin.factors.save": {
+      "refuse_breached": "Refuse passwords that were leaked somewhere"
     }
   },
   "help": {
@@ -32,44 +35,23 @@
     "settings.terminals.save": {
       "max_open": "How many terminals there can be. 0 is no limit.",
       "kept_lines": "For each terminal. One that runs already keeps the number it began with."
+    },
+    "signin.factors.save": {
+      "refuse_breached": "The app then asks haveibeenpwned.com about each new password. It sends five characters of its hash and never the password."
     }
   },
   "conditions": {
-    "settings_unconfirmed": "Nobody has confirmed the settings yet, so some things wait: {effects}.",
-    "settings_invalid": "This version does not take what is stored in one section of the settings. What rests on it waits until somebody saves that section again.",
     "key_file_missing": "The key file is gone, so the app goes on without the secrets it has stored. Stop the app, put it back at {path}, and start it again.",
-    "key_file_foreign": "The key file at {path} belongs to another installation. Stop the app, put the right one back, and start it again.",
-    "second_factor_off": "Nobody has to have a second factor, so a password alone gets in. This is for an app that only your home network reaches. Turn the second factor on under Security.",
-    "second_factor_off_outside": "{person} signed in from the internet while nobody has to have a second factor. Turn it on, or close the way in from outside.",
-    "store_unavailable": "The app's data does not open. The log says what to do.",
-    "store_end_unknown": "Nobody knows whether the last change was saved. Restart the app.",
-    "store_damaged": "The app's data is damaged. Bring back a backup.",
-    "store_gone": "The data folder is not in its place, so nothing can be saved. Bring the disk or the folder back.",
-    "store_saves_failing": "Nothing can be saved. Look at the disk.",
-    "store_limit_reached": "The app's data has reached its limit: {in_use_bytes} of {max_bytes}.",
-    "store_limit_near": "The app's data is near its limit: {in_use_bytes} of {max_bytes}.",
-    "store_disk_low": "The disk is nearly full: {disk_free_bytes} are left.",
-    "store_log_long": "The disk is slow, or a read does not end: {log_bytes} wait to be put in order.",
-    "backup_folder_gone": "The folder for the backups is not there.",
-    "backup_failed": "The last backup failed.",
-    "backup_late": "The nightly backup is late.",
-    "backup_old_stay": "An old backup could not be deleted, so their folder grows.",
-    "tls_root_expiring": "The app's own certificate authority runs out: {not_after_at}. Trust its successor on your devices.",
-    "tls_reissue_failed": "A new certificate could not be made. The old one is still used.",
-    "tls_leaf_file_unwritten": "The certificate could not be written to its file.",
-    "tls_candidate_root_invalid": "The new certificate authority cannot be read.",
-    "tls_files_failing": "Your own certificate cannot be used ({reason}). The last good one stays until it runs out.",
-    "tls_files_expiring": "Your own certificate runs out: {not_after_at}.",
-    "trusted_proxies_refused": "One of the trusted proxies is not an address, so it does not count.",
-    "trusted_proxies_unverifiable": "The network of this host cannot be read, so no trusted network counts. Single addresses do.",
-    "host_list_refused": "One of the app's addresses is not valid, so it does not count.",
-    "host_list_empty": "The app has no valid name, so it opens only by its IP address.",
-    "host_setting_refused": "One of the app's names is not valid, so it does not count."
+    "key_file_foreign": "The key file at {path} belongs to another installation. Stop the app, put the right one back, and start it again."
   },
   "errors": {
-    "secret_without_key": "The app cannot keep a secret while its key file is gone. Stop the app, put the key file back, and start it again.",
     "command_not_found": "There is no such program on the server.",
     "folder_not_there": "There is no such folder on the server.",
-    "folder_not_enterable": "The server may not open this folder."
+    "folder_not_enterable": "The server may not open this folder.",
+    "provider_needs_address": "The login service sends people back to this address, so the app needs one. Keep it while the login service is on.",
+    "provider_new_return_address": "The login service has to learn the new address to come back to. Nobody can sign in through it until then."
+  },
+  "first_start": {
+    "end": "Your first terminal opens now."
   }
 }

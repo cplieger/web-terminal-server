@@ -9,6 +9,11 @@
     "calls": ["terminals"],
     "with": { "persistScrollback": true }
   },
+  "first_start": {
+    "steps": [],
+    "command": "docker exec web-terminal-server web-terminal-server admin setup-token",
+    "mount": "-v ./backups:/backups/old"
+  },
   "settings": {
     "shell": { "fields": ["command", "folder"] },
     "terminals": { "fields": ["max_open", "kept_lines"] },
