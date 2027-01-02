@@ -12,8 +12,8 @@ github.com/cplieger/go/proxyrule v1.0.0-dev.6 h1:WYjFVRRnuV/HUCqwrf921XESCdUYw0z
 github.com/cplieger/go/proxyrule v1.0.0-dev.6/go.mod h1:rcgJsKk+gAduuXZwUAuzQwXDorhfkVJ0XWn1zuNrIT8=
 github.com/cplieger/go/sse/v3 v3.0.0-dev.58 h1:EDtke/C0tDsXi8nLTkrB+VZRRKESaxn1/wo6/xw4uY0=
 github.com/cplieger/go/sse/v3 v3.0.0-dev.58/go.mod h1:w5O0KrzADUm2L7Zc8Yczqd6fg6J8fndNgu8WcbVtyKA=
-github.com/cplieger/go/ssrf/v2 v2.0.0-dev.32 h1:rSLUq0De/07ooYkgxGWGo7y4Wg0GdrQKjyeRXq5nM7g=
-github.com/cplieger/go/ssrf/v2 v2.0.0-dev.32/go.mod h1:Gx+S3HVtssHWoBZVCb9sq6pR1LDOVFSPjTIL/L5vZoc=
+github.com/cplieger/go/ssrf/v2 v2.0.0-dev.33 h1:Bq0Tw7YtvwyqMHbxMQBCPcMsPeZxovdvgSGfW+CGUtw=
+github.com/cplieger/go/ssrf/v2 v2.0.0-dev.33/go.mod h1:tKLopaD3cSAOY7QCEaxbHKoJpkuROoj83pXAfndnSeA=
 github.com/cplieger/go/textfold v1.0.0-dev.2 h1:o6d6j0QPWPln7HuVkBlv+KvUp8wnLPcDLoOMv+C8jVQ=
 github.com/cplieger/go/textfold v1.0.0-dev.2/go.mod h1:jwHNCuvW8wlPcYijK0ustcylA/qS+bV8VExQ3hRT78c=
 github.com/cplieger/web-terminal-engine/v6 v6.6.0-dev.158 h1:534NZ6kNq2Bhto0EL52zpjJR1E7EjN7lSsos5H2TCWk=
