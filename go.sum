@@ -12,10 +12,10 @@ github.com/cplieger/go/slogx v1.1.1 h1:UQEJmAeosNM90G9yLg4K6E9VpIXW6bGef9SHlCU5r
 github.com/cplieger/go/slogx v1.1.1/go.mod h1:r0VpGqAAjjlX2zGtTlXxeA5LAku/UX0sKonsSUmTlYs=
 github.com/cplieger/go/textsafe v1.1.1 h1:dSR1D6YniUGjzSHoJuny+NN5ws5WrOHhDz2vEZk0EcA=
 github.com/cplieger/go/textsafe v1.1.1/go.mod h1:Rtaf+NDDYytxacLjtKbcyyf1BByRHr89W4Dr0FZ6dfI=
-github.com/cplieger/web-terminal-engine/v6 v6.5.2 h1:hmJrJ74ajp9BLyZY0UbXCiueKXWQPkR1O0eYreSudG0=
-github.com/cplieger/web-terminal-engine/v6 v6.5.2/go.mod h1:u4p3YDeFQOIqheIiUOiQeZGMrmkx2th6L/AND/P4vGg=
-github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
-github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
+github.com/cplieger/web-terminal-engine/v6 v6.5.3 h1:6NQIUET4qOOYgtdKz7x/FVIFvzTXSRukaEn29LoSvCI=
+github.com/cplieger/web-terminal-engine/v6 v6.5.3/go.mod h1:AHd0UKkFMTVWoRCybLLEVbCIwrgt9AMSKNKKPrvHxoY=
+github.com/creack/pty v1.1.25 h1:CYUNp4Mcd7W4CVCy+zlsCp/bN3L0VVm0VbYDt/FqJK0=
+github.com/creack/pty v1.1.25/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
 golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
 pgregory.net/rapid v1.3.0 h1:vBvO0VSqti75J1jjYqpgPNBLKMd1+gxa9fYo7vk/Exc=
