@@ -4429,7 +4429,7 @@ export const ERROR_CODES = {
   "auth_recent_auth_required": { status: 403, remediation: "Sign in again, or confirm it is you with a passkey at /stepup/passkey/begin, or with your password at /stepup/password and a code beside it if you have an authenticator app. Unless the reason is full_sign_in, a code alone at /stepup/code is enough. Then repeat the request if it is still wanted. These paths stand below that of the app's sign-in calls, such as /api/auth.", noEffect: true, preLookup: true },
   "backup_recent": { status: 429, remediation: "Use the backup that was made a moment ago, or wait for the time that is given.", noEffect: true, preLookup: false },
   "backup_folder_closed": { status: 409, remediation: "Let the app write into this folder, or choose another one.", noEffect: true, preLookup: false },
-  "right_missing": { status: 403, remediation: "Ask an administrator for the right that the message names.", noEffect: true, preLookup: false },
+  "right_missing": { status: 403, remediation: "Use a key that has the right which the message names, or make the call as somebody who has it. An owner can give it.", noEffect: true, preLookup: false },
   "auth_setup_refused": { status: 403, remediation: "Send the setup code that the app's command on the server prints. It works for one day, and the command prints a new one. After the setup, sign in instead.", noEffect: true, preLookup: true },
   "http11_required": { status: 426, remediation: "Retry over HTTP/1.1 or HTTP/2.", noEffect: true, preLookup: true },
   "bad_query": { status: 400, remediation: "Fix the query parameters as the fields describe, then resend the request.", noEffect: true, preLookup: false },

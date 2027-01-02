@@ -995,6 +995,16 @@
     {
       "go": {
         "package": "github.com/cplieger/go/storewire/backupapi",
+        "name": "TroubleLost"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Trouble"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/go/storewire/backupapi",
         "name": "TroubleNoRoom"
       },
       "ts": {
@@ -2110,6 +2120,16 @@
       "ts": {
         "file": "types.gen.ts",
         "export": "Log"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/cplieger/web-terminal-engine/terminalapp",
+        "name": "LogFormat"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "LogFormat"
       }
     },
     {

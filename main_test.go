@@ -106,7 +106,7 @@ func TestASettingThatNoLongerCountsStartsNoShell(t *testing.T) {
 func TestAnOldComposeFileStartsTheApp(t *testing.T) {
 	h, _ := opened(t, "AUTH_PASSWORD=sentinel-made-up", "IDLE_TIMEOUT=2h", "MAX_SESSIONS=nonsense")
 	log := h.Stop()
-	if !strings.Contains(log, "msg=app.env.not_read") || !strings.Contains(log, "IDLE_TIMEOUT MAX_SESSIONS AUTH_PASSWORD") || strings.Contains(log, "sentinel-made-up") {
+	if !strings.Contains(log, `"msg":"app.env.not_read"`) || !strings.Contains(log, `"IDLE_TIMEOUT","MAX_SESSIONS","AUTH_PASSWORD"`) || strings.Contains(log, "sentinel-made-up") {
 		t.Errorf("the log:\n%s", log)
 	}
 }
