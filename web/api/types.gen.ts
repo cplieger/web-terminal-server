@@ -28,7 +28,7 @@ export type Outcome = "too_late" | "cut_short" | "unknown" | "newer" | "older" |
 
 export type RangeUnit = "value" | "characters" | "bytes" | "items";
 
-export type Refused = "backup_newer" | "backup_older" | "backup_damaged" | "backup_other_app";
+export type Refused = "backup_newer" | "backup_older" | "backup_damaged" | "backup_other_app" | "backup_no_access";
 
 export type Replacer = "update" | "restore" | "back" | "reset";
 
@@ -56,7 +56,7 @@ export const ENUM_VALUES = {
   NotReadyReason: ["starting", "installing", "retrying", "settings", "failed"],
   Outcome: ["too_late", "cut_short", "unknown", "newer", "older", "damaged", "foreign", "today_unreadable", "no_room", "folder_gone", "withdrawn", "failed"],
   RangeUnit: ["value", "characters", "bytes", "items"],
-  Refused: ["backup_newer", "backup_older", "backup_damaged", "backup_other_app"],
+  Refused: ["backup_newer", "backup_older", "backup_damaged", "backup_other_app", "backup_no_access"],
   Replacer: ["update", "restore", "back", "reset"],
   SecretState: ["not_set", "usable", "again"],
   TerminalActivity: ["working", "waiting", "input"],
