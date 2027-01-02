@@ -18,6 +18,9 @@
     "settings.terminals.save": {
       "max_open": "Open at once",
       "kept_lines": "Lines of history"
+    },
+    "settings.log.save": {
+      "format": "Form of a line"
     }
   },
   "help": {
@@ -32,6 +35,9 @@
     "settings.terminals.save": {
       "max_open": "How many terminals there can be. 0 is no limit.",
       "kept_lines": "For each terminal. One that runs already keeps the number it began with."
+    },
+    "settings.log.save": {
+      "format": "A log store or an alert reads JSON best."
     }
   },
   "errors": {
@@ -41,5 +47,11 @@
   },
   "first_start": {
     "end": "Your first terminal opens now."
+  },
+  "values": {
+    "LogFormat": {
+      "json": "JSON",
+      "text": "Text, a name and its value in turn"
+    }
   }
 }
