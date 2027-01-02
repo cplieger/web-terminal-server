@@ -6,8 +6,8 @@ github.com/cplieger/go/health/v2 v2.1.0-dev.31 h1:5PcfY3uCw2czGtRqIBJPn8wngVgZjx
 github.com/cplieger/go/health/v2 v2.1.0-dev.31/go.mod h1:/LG7DLU7CD8/IA5hHjQmuAHqusU8DDFq/a7YUaz1HDY=
 github.com/cplieger/go/httpserver/v3 v3.0.0-dev.102 h1:4shXSPEnO7SiQJ5OdsaMbVxYGzWWr4ygyMWqXM/3Vr8=
 github.com/cplieger/go/httpserver/v3 v3.0.0-dev.102/go.mod h1:PQYYKBFRbEZc1qAtVoKfsofPv7V4TGTbux/qXLIw80I=
-github.com/cplieger/go/httpwire v1.0.0-dev.146 h1:7GT1RGXEvSTyt0glJhRO/cC04Vrlz1ZWuR3RUFtyHPE=
-github.com/cplieger/go/httpwire v1.0.0-dev.146/go.mod h1:RVdscNKMh4KwS2nSgGoH4gWollVQ+xblCpu4Oawln9w=
+github.com/cplieger/go/httpwire v1.0.0-dev.149 h1:iS8S9bRb6lskhLZMGZ/z0LESBwFOoRaLGJOb0tFRbmY=
+github.com/cplieger/go/httpwire v1.0.0-dev.149/go.mod h1:8QYKgCCnmRaZzuS34JLnhoYoxoGvI6BF63OSlpcHfww=
 github.com/cplieger/go/proxyrule v1.0.0-dev.6 h1:WYjFVRRnuV/HUCqwrf921XESCdUYw0zPFryAEjjekDA=
 github.com/cplieger/go/proxyrule v1.0.0-dev.6/go.mod h1:rcgJsKk+gAduuXZwUAuzQwXDorhfkVJ0XWn1zuNrIT8=
 github.com/cplieger/go/sse/v3 v3.0.0-dev.58 h1:EDtke/C0tDsXi8nLTkrB+VZRRKESaxn1/wo6/xw4uY0=
